@@ -86,32 +86,6 @@
     <!-- 联机模式 -->
     <OnlinePanel />
 
-    <!-- 周目跃迁 -->
-    <Card v-if="gameStore.player.cycle && gameStore.player.cycle > 1 || gameStore.player.technologies.astrophysics >= 1">
-      <CardHeader>
-        <CardTitle>{{ t('settings.cycleJumpTitle') }}</CardTitle>
-        <CardDescription>{{ t('settings.cycleJumpDesc') }}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div class="flex items-center justify-between gap-3">
-          <span class="text-sm text-muted-foreground">
-            {{ t('cycle.current') }}: {{ gameStore.player.cycle ?? 1 }}
-            <template v-if="gameStore.player.cycleJumpAt">
-              · 倒计时
-              {{ Math.max(0, Math.ceil((gameStore.player.cycleJumpAt - Date.now()) / 3600000)) }}h
-            </template>
-          </span>
-          <Button
-            variant="destructive"
-            :disabled="!!gameStore.player.cycleJumpAt"
-            @click="handleCycleJump"
-          >
-            {{ gameStore.player.cycleJumpAt ? t('settings.cycleJumpConfirm') : t('settings.cycleJumpButton') }}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
-
     <!-- 游戏设置 -->
     <Card>
       <CardHeader>
@@ -385,7 +359,6 @@
   import { saveStorage, flushSaveStorage } from '@/services/saveStorage'
   import { LayoutGrid } from 'lucide-vue-next'
   import { useGameStore } from '@/stores/gameStore'
-import { dispatchCommand } from '@/core/runtime'
   import { useNetStore } from '@/stores/netStore'
   import { useI18n } from '@/composables/useI18n'
   import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
@@ -516,19 +489,6 @@ import { dispatchCommand } from '@/core/runtime'
       gameStore.notificationSettings.browser = false
     }
   }
-
-  const handleCycleJump = () => {
-  if (!window.confirm(t('settings.cycleJumpConfirm'))) return
-  const result = dispatchCommand({ type: 'galaxy.jump' })
-  if (!result.ok) {
-    toast.error(result.reason ? t(result.reason) : t('errors.requirementsNotMet'))
-    return
-  }
-  // 联机模式下服务端可能拒绝，乐观成功提示会与 reject 冲突，交给补丁/倒计时反馈
-  if (!netStore.isOnline) {
-    toast.success(t('settings.cycleJumpTitle'))
-  }
-}
 
   const openGithub = () => {
     window.open(`https://github.com/${pkg.author.name}/${pkg.name}`, '_blank')

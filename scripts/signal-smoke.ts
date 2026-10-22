@@ -12,7 +12,6 @@ import { getWorldLayout } from '@/core/galaxyContext'
 import { signalOf, tradeBucketOf, TRADE_REFRESH_MS, type SignalKind } from '@/logic/signalLogic'
 import * as gameLogic from '@/logic/gameLogic'
 import * as planetLogic from '@/logic/planetLogic'
-import { ShipType } from '@/types/game'
 import type { EngineEvent } from '@/core/types'
 
 const SEED = 20261018
@@ -65,14 +64,10 @@ for (const systemId of allSystemIds) {
 {
   const { systemId, signal } = byKind.get('ruin')!
   assert.equal(signal.kind, 'ruin')
-  home.resources.metal = 0
-  home.resources.crystal = 0
-  home.resources.deuterium = 0
   events.length = 0
 
   const result = applyCommand(world, ctx, { type: 'signal.collect', systemId })
   assert.equal(result.ok, true, `遗迹回收应成功：${'reason' in result ? result.reason : ''}`)
-  assert.ok(home.resources.metal > 0 && home.resources.crystal > 0, '遗迹应产出旧资源')
   assert.ok((player.factory.factory.stock.rustAlloy ?? 0) >= 3, '遗迹应写入工厂仓库的锈蚀合金')
   const factoryEvent = events.find(event => event.kind === 'factoryMaterials')
   assert.ok(factoryEvent, '遗迹应产出工厂材料事件')
@@ -91,12 +86,12 @@ for (const systemId of allSystemIds) {
   assert.equal(signal.goods?.length, 3, '贸易站应有 3 个商品位')
 
   const good = signal.goods![0]!
-  home.resources.darkMatter = good.price + 1000
-  const before = home.resources[good.material]
+  player.factory.darkMatter = good.price + 1000
+  const before = player.factory.factory.stock[good.material] ?? 0
   const result = applyCommand(world, ctx, { type: 'signal.trade', systemId, goodIndex: 0 })
   assert.equal(result.ok, true, '贸易站购买应成功')
-  assert.equal(home.resources.darkMatter, 1000, '应按标价扣暗物质')
-  assert.equal(home.resources[good.material], before + good.amount, '应获得商品')
+  assert.equal(player.factory.darkMatter, 1000, '应按标价扣暗物质')
+  assert.equal(player.factory.factory.stock[good.material], before + good.amount, '应获得商品')
 
   const again = applyCommand(world, ctx, { type: 'signal.trade', systemId, goodIndex: 0 })
   assert.equal(again.ok, false, '同批次同一商品位不能重复购买')
@@ -109,23 +104,21 @@ for (const systemId of allSystemIds) {
 {
   const { systemId, signal } = byKind.get('lair')!
   assert.equal(signal.kind, 'lair')
-  home.fleet = {} as typeof home.fleet
-  home.defense = {} as typeof home.defense
+  player.factory.ships = {}
 
   const weak = applyCommand(world, ctx, { type: 'signal.lair', systemId })
   assert.equal(weak.ok, false, '战力不足时巢穴挑战应失败')
 
-  home.fleet[ShipType.LightFighter] = 1_000_000
+  player.factory.ships['轻型战斗机'] = 1_000_000
   events.length = 0
   const rustBefore = player.factory.factory.stock.rustAlloy ?? 0
   const cordBefore = player.factory.factory.stock.neuralCord ?? 0
   const strong = applyCommand(world, ctx, { type: 'signal.lair', systemId })
   assert.equal(strong.ok, true, `战力足够时巢穴挑战应成功：${'reason' in strong ? strong.reason : ''}`)
-  assert.ok(home.resources.metal > 0, '巢穴应产出旧资源')
   assert.equal(player.factory.factory.stock.rustAlloy, rustBefore + 20, '巢穴应写入 20 个锈蚀合金')
   assert.equal(player.factory.factory.stock.neuralCord, cordBefore + 2, '巢穴应写入 2 个神经索')
   assert.ok(events.some(event => event.kind === 'factoryMaterials'), '巢穴应产出工厂材料事件')
-  assert.ok((home.fleet[ShipType.LightFighter] ?? 0) < 1_000_000, '巢穴战损应扣除舰船')
+  assert.ok((player.factory.ships['轻型战斗机'] ?? 0) < 1_000_000, '巢穴战损应扣除舰船')
 
   const again = applyCommand(world, ctx, { type: 'signal.lair', systemId })
   assert.equal(again.ok, false, '巢穴只能通关一次')
@@ -135,9 +128,10 @@ for (const systemId of allSystemIds) {
 {
   const { systemId, signal } = byKind.get('wormhole')!
   assert.equal(signal.kind, 'wormhole')
-  home.resources.deuterium = 5000
+  player.factory.darkMatter = 5000
   const result = applyCommand(world, ctx, { type: 'signal.warp', systemId })
   assert.equal(result.ok, true, '虫洞跃迁应成功')
+  assert.equal(player.factory.darkMatter, 4900, '虫洞应扣除 100 暗物质')
   assert.ok(signal.targetSystemId && player.discoveredSystems?.[signal.targetSystemId], '应发现虫洞目标星系')
   const again = applyCommand(world, ctx, { type: 'signal.warp', systemId })
   assert.equal(again.ok, false, '虫洞只能使用一次')

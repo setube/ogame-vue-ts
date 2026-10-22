@@ -178,8 +178,6 @@ const main = async () => {
   const player = gameLogic.initializePlayer('p_scan', 'Scanner')
   const home = planetLogic.createInitialPlanet('p_scan', 'Test Home')
   home.position = { galaxy: 1, system: 1, position: 1 }
-  home.fleet[ShipType.EspionageProbe] = 5
-  home.resources.deuterium = 10_000
   player.planets = [home]
 
   const scanWorld = createWorld({
@@ -195,7 +193,6 @@ const main = async () => {
   const homeSystemId = '1:1:1'
   const firstScan = applyCommand(scanWorld, ctx, { type: 'galaxy.scan', planetId: home.id, targetSystemId: homeSystemId })
   assert.equal(firstScan.ok, true, '扫描自己的恒星系应该成功')
-  assert.equal(home.fleet[ShipType.EspionageProbe], 4, '扫描应消耗 1 个探测卫星')
   assert.ok(player.discoveredSystems?.[homeSystemId], '扫描后应记录发现')
   assert.equal(player.discoveredSystems![homeSystemId]!.scans, 1)
 
@@ -559,7 +556,7 @@ const main = async () => {
         '贸易站商品数值应为正'
       )
     } else {
-      assert.ok(signal.reward.metal + signal.reward.crystal + signal.reward.deuterium > 0, '奖励应为正')
+      assert.ok(Object.values(signal.reward).reduce<number>((sum, value) => sum + (value ?? 0), 0) > 0, '奖励应为正')
       if (signal.kind === 'lair') {
         assert.ok((signal.lairPower ?? 0) > 0, '巢穴战力应为正')
       }
@@ -581,12 +578,13 @@ const main = async () => {
     layoutSeed: layout.seed
   })
   player.discoveredSystems = { [collectible!.systemId]: { at: Date.now(), scans: 1 } } as never
-  const metalBefore = player.planets[0]!.resources.metal
+  const stockBefore = Object.values(player.factory.factory.stock).reduce<number>((sum, value) => sum + (value ?? 0), 0)
   const signalCtx = { now: () => Date.now(), t: (key: string) => key, emit: () => {} } as never
 
   const collectResult = applyCommand(signalWorld, signalCtx, { type: 'signal.collect', systemId: collectible!.systemId })
   assert.equal(collectResult.ok, true, '领取信号应成功')
-  assert.ok(player.planets[0]!.resources.metal > metalBefore, '奖励应到账')
+  const stockAfter = Object.values(player.factory.factory.stock).reduce<number>((sum, value) => sum + (value ?? 0), 0)
+  assert.ok(stockAfter > stockBefore, '奖励应到账')
 
   const againResult = applyCommand(signalWorld, signalCtx, { type: 'signal.collect', systemId: collectible!.systemId })
   assert.equal(againResult.ok, false, '信号不可重复领取')
@@ -622,18 +620,17 @@ const main = async () => {
     layoutSeed: layout.seed
   })
   player.discoveredSystems = { [wormhole!.systemId]: { at: Date.now(), scans: 1 } } as never
-  player.planets[0]!.resources.deuterium = 5000
-  const duetBefore = player.planets[0]!.resources.deuterium
+  player.factory.darkMatter = 5000
   const warpCtx = { now: () => Date.now(), t: (key: string) => key, emit: () => {} } as never
 
   const warpResult = applyCommand(warpWorld, warpCtx, { type: 'signal.warp', systemId: wormhole!.systemId })
   assert.equal(warpResult.ok, true, '虫洞穿越应成功')
-  assert.ok(player.planets[0]!.resources.deuterium < duetBefore, '应扣除重氢')
+  assert.equal(player.factory.darkMatter, 4900, '应扣除 100 暗物质')
   assert.ok(player.discoveredSystems?.[wormhole!.targetSystemId!], '应发现虫洞目标星系')
 
   const warpAgain = applyCommand(warpWorld, warpCtx, { type: 'signal.warp', systemId: wormhole!.systemId })
   assert.equal(warpAgain.ok, false, '虫洞不可重复使用')
-  console.log(`[signal] 虫洞：穿越消耗重氢，发现目标 ${wormhole!.targetSystemId}`)
+  console.log(`[signal] 虫洞：穿越消耗暗物质，发现目标 ${wormhole!.targetSystemId}`)
 
   // 27) 商队快照：协议层暴露给客户端
   const snapWorld = createWorld({

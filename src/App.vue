@@ -317,8 +317,6 @@
     <div class="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
       <!-- 返回顶部 -->
       <BackToTop />
-      <!-- 队列通知 -->
-      <QueueNotifications />
 
       <!-- 星际通讯站（仅联机模式） -->
       <ChatPanel v-if="netStore.enabled" />
@@ -388,7 +386,6 @@
   import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
   import { Input } from '@/components/ui/input'
   import LowEnergyWarning from '@/components/notifications/LowEnergyWarning.vue'
-  import QueueNotifications from '@/components/notifications/QueueNotifications.vue'
   import {
     Sidebar,
     SidebarContent,
@@ -443,7 +440,6 @@
   } from 'lucide-vue-next'
   import * as gameLogic from '@/logic/gameLogic'
   import * as planetLogic from '@/logic/planetLogic'
-  import * as publicLogic from '@/logic/publicLogic'
   // 无头核心：游戏推进逻辑（可同时在浏览器与 Node 服务端运行）
   import { createWorld as createGameWorld } from '@/core/world'
   import { tick } from '@/core/engine'
@@ -496,7 +492,6 @@
 
   // 游戏循环定时器
   const gameLoop = ref<ReturnType<typeof setInterval> | null>(null)
-  const pointsUpdateInterval = ref<ReturnType<typeof setInterval> | null>(null)
   const konamiCleanup = ref<(() => void) | null>(null)
   const versionCheckInterval = ref<ReturnType<typeof setInterval> | null>(null) // 重命名星球相关状态
   const renameDialogOpen = ref(false)
@@ -623,8 +618,6 @@
     const initialPlanet = planetLogic.createInitialPlanet(gameStore.player.id, t('planet.homePlanet'))
     gameStore.player.planets = [initialPlanet]
     gameStore.currentPlanetId = initialPlanet.id
-    // 初始化玩家积分
-    gameStore.player.points = publicLogic.calculatePlayerPoints(gameStore.player)
   }
 
   // ============================================================
@@ -747,29 +740,6 @@
     }
   }
 
-  // 启动积分更新定时器（每10秒更新一次）
-  const startPointsUpdate = () => {
-    if (pointsUpdateInterval.value) {
-      clearInterval(pointsUpdateInterval.value)
-    }
-    pointsUpdateInterval.value = setInterval(() => {
-      // 联机模式的积分由服务端计算并随补丁下发
-      if (!gameStore.isPaused && !netStore.enabled) {
-        gameStore.player.points = publicLogic.calculatePlayerPoints(gameStore.player)
-      }
-    }, 10000) // 10秒更新一次
-  }
-
-  // 处理取消建造事件
-  const handleCancelBuildEvent = (event: CustomEvent) => {
-    handleCancelBuild(event.detail)
-  }
-
-  // 处理取消研究事件
-  const handleCancelResearchEvent = (event: CustomEvent) => {
-    handleCancelResearch(event.detail)
-  }
-
   // 科乐美秘籍：上上下下左左右右BA
   const setupKonamiCode = () => {
     const konamiCode = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowLeft', 'ArrowRight', 'ArrowRight', 'b', 'a']
@@ -854,36 +824,6 @@
     sidebarOpen.value = open
   }
 
-  // 取消建造
-  const handleCancelBuild = (queueId: string) => {
-    confirmDialogTitle.value = t('queue.cancelBuild')
-    confirmDialogMessage.value = t('queue.confirmCancel')
-    confirmDialogAction.value = () => {
-      if (!gameStore.currentPlanet) return false
-      return dispatchCommand({
-        type: 'building.cancel',
-        planetId: gameStore.currentPlanet.id,
-        queueId
-      }).ok
-    }
-    confirmDialogOpen.value = true
-  }
-
-  // 取消研究
-  const handleCancelResearch = (queueId: string) => {
-    confirmDialogTitle.value = t('queue.cancelResearch')
-    confirmDialogMessage.value = t('queue.confirmCancel')
-    confirmDialogAction.value = () => {
-      if (!gameStore.currentPlanet) return false
-      return dispatchCommand({
-        type: 'research.cancel',
-        planetId: gameStore.currentPlanet.id,
-        queueId
-      }).ok
-    }
-    confirmDialogOpen.value = true
-  }
-
   // 监听暂停状态变化
   watch(
     () => gameStore.isPaused,
@@ -915,16 +855,8 @@
       startGameLoop()
       // 检测站点是否部署了新构建（版本号或构建时间变化）
       appUpdate.start()
-      // 启动积分更新定时器（联机模式积分由服务端计算）
-      if (!online) {
-        startPointsUpdate()
-      }
       // 启动科乐美秘籍监听
       konamiCleanup.value = setupKonamiCode()
-
-      // 添加队列取消事件监听
-      window.addEventListener('cancel-build', handleCancelBuildEvent as EventListener)
-      window.addEventListener('cancel-research', handleCancelResearchEvent as EventListener)
 
       // 首次检查版本（被动检测）
       const versionInfo = await checkLatestVersion(gameStore.player.lastVersionCheckTime || 0, (time: number) => {
@@ -973,13 +905,9 @@
   // 清理定时器
   onUnmounted(() => {
     if (gameLoop.value) clearInterval(gameLoop.value)
-    if (pointsUpdateInterval.value) clearInterval(pointsUpdateInterval.value)
     if (konamiCleanup.value) konamiCleanup.value()
     if (versionCheckInterval.value) clearInterval(versionCheckInterval.value)
     appUpdate.stop()
-    // 移除队列取消事件监听
-    window.removeEventListener('cancel-build', handleCancelBuildEvent as EventListener)
-    window.removeEventListener('cancel-research', handleCancelResearchEvent as EventListener)
   })
 </script>
 

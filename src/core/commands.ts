@@ -12,59 +12,19 @@
  * - 成功返回 `{ ok: true }`（需要时带产物）；
  * - 失败返回 `{ ok: false, reason? }`，reason 是 i18n key，缺省时由调用方给出兜底文案。
  */
-import type {
-  BuildQueueItem,
-  ChatMessage,
-  DefenseType,
-  ExpeditionZone,
-  Fleet,
-  FleetMission,
-  MissileAttack,
-  OfficerType,
-  Planet,
-  Player,
-  PlayerTradeResources,
-  Position,
-  Resources
-} from '@/types/game'
-import { BuildingType, MissionType, ShipType, TechnologyType } from '@/types/game'
+import type { ChatMessage, Planet, Player } from '@/types/game'
 import type { EngineContext, World } from './types'
-import { allPlayers, collectAllPlanets, findPlanetAt, findPlayerById, replaceArray } from './world'
-import { getWorldLayout, hopsBetween, systemIdAt } from './galaxyContext'
+import { allPlayers, findPlayerById } from './world'
+import { getWorldLayout, systemIdAt } from './galaxyContext'
 import { laneHops } from '@/logic/hyperlaneLogic'
-import { planMissionRoute, resolveDistance } from '@/logic/fleetRouteLogic'
-import { computeRouteTolls } from '@/logic/tollLogic'
-import { scheduleCycleJump } from '@/logic/cycleLogic'
 import { signalOf, tradeBucketOf } from '@/logic/signalLogic'
-import { getRouteMode } from '@/config/routeMode'
-import * as buildingLogic from '@/logic/buildingLogic'
-import * as buildingValidation from '@/logic/buildingValidation'
-import * as researchLogic from '@/logic/researchLogic'
-import * as researchValidation from '@/logic/researchValidation'
-import * as shipLogic from '@/logic/shipLogic'
-import * as shipValidation from '@/logic/shipValidation'
-import * as fleetLogic from '@/logic/fleetLogic'
-import * as fleetStorageLogic from '@/logic/fleetStorageLogic'
-import * as missileLogic from '@/logic/missileLogic'
-import * as officerLogic from '@/logic/officerLogic'
-import * as planetLogic from '@/logic/planetLogic'
-import * as resourceLogic from '@/logic/resourceLogic'
-import * as waitingQueueLogic from '@/logic/waitingQueueLogic'
 import * as messageLogic from '@/logic/messageLogic'
-import * as playerTradeLogic from '@/logic/playerTradeLogic'
 import type { MessageCollection } from '@/logic/messageLogic'
-import * as gameLogic from '@/logic/gameLogic'
-import { EXPEDITION_ZONES } from '@/config/gameConfig'
 import type { BuildingId, EquipmentId, InfiniteResearchId, LaunchSelection, MaterialId, ModuleType, TechId } from '@/types/factory'
 import type { OrderSide } from '@/logic/factory/market'
 import type { FreeFleetEventType } from '@/logic/factory/factions'
 import * as factoryActions from '@/logic/factory/actions'
 
-/** 传感器阵列单次扫描消耗的重氢（原先硬编码在 GalaxyView 中） */
-export const PHALANX_SCAN_COST = 5000
-
-/** 星图扫描：每跳消耗的重氢 */
-export const GALAXY_SCAN_DEUTERIUM_PER_HOP = 25
 /** 星图扫描：同一恒星系的冷却时间 */
 export const GALAXY_SCAN_COOLDOWN_MS = 10 * 60 * 1000
 /** 星图扫描：基础射程（跳），再叠加天体物理等级 */
@@ -77,82 +37,22 @@ export const CHAT_COOLDOWN_MS = 1000
 /** 每个玩家保留的聊天记录条数 */
 export const MAX_CHAT_HISTORY = 100
 
-/** 舰队派遣命令参数 */
-export interface FleetSendCommand {
-  type: 'fleet.send'
-  originPlanetId: string
-  targetPosition: Position
-  missionType: MissionType
-  fleet: Partial<Fleet>
-  cargo?: Resources
-  /** 目标是否为月球 */
-  isMoonTarget?: boolean
-  /** 探险区域（仅探险任务） */
-  expeditionZone?: ExpeditionZone
-}
-
 /** 所有可派发的游戏命令 */
 export type GameCommand =
-  // 建筑
-  | { type: 'building.upgrade'; planetId: string; buildingType: BuildingType }
-  | { type: 'building.demolish'; planetId: string; buildingType: BuildingType }
-  | { type: 'building.cancel'; planetId: string; queueId: string }
-  // 研究
-  | { type: 'research.start'; planetId: string; techType: TechnologyType }
-  | { type: 'research.cancel'; planetId: string; queueId: string }
-  // 船厂 / 防御
-  | { type: 'ship.build'; planetId: string; shipType: ShipType; quantity: number }
-  | { type: 'ship.scrap'; planetId: string; shipType: ShipType; quantity: number }
-  | { type: 'defense.build'; planetId: string; defenseType: DefenseType; quantity: number }
-  // 舰队 / 导弹
-  | FleetSendCommand
-  | { type: 'fleet.recall'; missionId: string }
-  | { type: 'fleet.abort'; missionId: string }
-  | {
-      type: 'missile.launch'
-      planetId: string
-      targetPosition: Position
-      targetPlanetId?: string
-      missileCount: number
-    }
-  // 传感器阵列扫描
-  | { type: 'phalanx.scan'; moonId: string; targetPosition: Position }
-  // 军官
-  | { type: 'officer.hire'; planetId: string; officerType: OfficerType; duration?: number }
-  | { type: 'officer.renew'; planetId: string; officerType: OfficerType; duration?: number }
-  | { type: 'officer.dismiss'; officerType: OfficerType }
-  // 星球
-  | { type: 'planet.abandon'; planetId: string }
-  // 等待队列
-  | { type: 'queue.removeWaiting'; itemId: string; isResearch: boolean; planetId?: string }
   // 聊天（联机模式）
   | { type: 'chat.send'; text: string; toPlayerId?: string }
   // 星图（扫描 / 命名）
   | { type: 'galaxy.scan'; planetId: string; targetSystemId: string }
   | { type: 'galaxy.rename'; systemId: string; name: string }
-  | { type: 'galaxy.jump' }
   | { type: 'signal.collect'; systemId: string }
   | { type: 'signal.warp'; systemId: string }
   | { type: 'signal.trade'; systemId: string; goodIndex: number }
   | { type: 'signal.lair'; systemId: string }
   | { type: 'planet.rename'; planetId: string; name: string }
-  | { type: 'queue.addWaiting'; kind: 'building'; planetId: string; itemType: BuildingType; targetLevel: number }
-  | { type: 'queue.addWaiting'; kind: 'research'; itemType: TechnologyType; targetLevel: number }
-  | { type: 'queue.addWaiting'; kind: 'ship'; planetId: string; itemType: ShipType; quantity: number }
-  | { type: 'queue.addWaiting'; kind: 'defense'; planetId: string; itemType: DefenseType; quantity: number }
   // 消息 / 通知（服务端权威数组）
   | { type: 'messages.clear'; collections: MessageCollection[] }
   | { type: 'messages.delete'; collection: MessageCollection; id: string }
   | { type: 'messages.markRead'; collections: MessageCollection[]; id?: string }
-  // 玩家间交易
-  | {
-      type: 'player.trade.create'
-      toPlayerId: string
-      offer: PlayerTradeResources
-      request: PlayerTradeResources
-    }
-  | { type: 'player.trade.respond'; offerId: string; action: 'accept' | 'decline' }
-  | { type: 'player.trade.cancel'; offerId: string }
   // 工厂（§14.1：全部通过命令层，服务端与单机共用）
   | { type: 'factory.build'; buildingType: BuildingId; level?: number }
   | { type: 'factory.upgrade'; instanceId: string }
@@ -195,11 +95,6 @@ export type GameCommand =
 /** 命令成功 */
 export interface CommandSuccess {
   ok: true
-  queueItem?: BuildQueueItem
-  mission?: FleetMission
-  missileAttack?: MissileAttack
-  /** 传感器阵列扫描结果（只在 phalanx.scan 时返回） */
-  scan?: FleetMission[]
   /** 星图扫描结果（只在 galaxy.scan 时返回） */
   galaxyScan?: { systemId: string; scans: number; tier: 1 | 2 }
   /** 工厂蓝图价格等返回数据 */
@@ -222,42 +117,6 @@ const fail = (reason?: string): CommandFailure => ({ ok: false, reason })
 const findOwnPlanet = (world: World, planetId: string): Planet | undefined =>
   world.player.planets.find(planet => planet.id === planetId)
 
-const isAtPosition = (
-  position: { galaxy: number; system: number; position: number },
-  target: { galaxy: number; system: number; position: number }
-): boolean =>
-  position.galaxy === target.galaxy && position.system === target.system && position.position === target.position
-
-/** 是否处于新手保护期 */
-const isProtected = (player: Player, now: number): boolean => (player.protectionUntil ?? 0) > now
-
-/**
- * 收集与目标坐标相关的舰队任务（出发地或目的地在该坐标）
- *
- * 这是传感器阵列的「可见范围」：扫描一个有舰队停靠/进出的坐标，
- * 能看到所有经过这里的任务（NPC 与其它玩家的都算）。
- */
-export const collectFleetsAt = (world: World, target: Position): FleetMission[] => {
-  const planets = collectAllPlanets(world)
-  const originAtTarget = (planetId: string): boolean => {
-    const planet = planets.find(candidate => candidate.id === planetId)
-    return planet ? isAtPosition(planet.position, target) : false
-  }
-
-  const result: FleetMission[] = []
-  const push = (missions?: FleetMission[]): void => {
-    for (const mission of missions ?? []) {
-      if (mission.status === 'arrived') continue
-      if (isAtPosition(mission.targetPosition, target) || originAtTarget(mission.originPlanetId)) {
-        result.push(mission)
-      }
-    }
-  }
-
-  for (const player of allPlayers(world)) push(player.fleetMissions)
-  return result
-}
-
 /**
  * 执行一条命令
  *
@@ -271,397 +130,6 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
 
   switch (command.type) {
     /* ---------------------------------- 建筑 ---------------------------------- */
-    case 'building.upgrade': {
-      const planet = findOwnPlanet(world, command.planetId)
-      if (!planet) return fail()
-
-      const validation = buildingValidation.validateBuildingUpgrade(planet, command.buildingType, player.technologies, player.officers)
-      if (!validation.valid) return fail(validation.reason)
-
-      // 追踪资源消耗（必须在扣除前计算成本）
-      const currentLevel = planet.buildings[command.buildingType] || 0
-      const cost = buildingLogic.calculateBuildingCost(command.buildingType, currentLevel + 1)
-      gameLogic.trackResourceConsumption(player, cost)
-
-      const queueItem = buildingValidation.executeBuildingUpgrade(planet, command.buildingType, player.officers)
-      planet.buildQueue.push(queueItem)
-      return succeed({ queueItem })
-    }
-
-    case 'building.demolish': {
-      const planet = findOwnPlanet(world, command.planetId)
-      if (!planet) return fail()
-
-      const validation = buildingValidation.validateBuildingDemolish(planet, command.buildingType, player.officers)
-      if (!validation.valid) return fail(validation.reason)
-
-      const queueItem = buildingValidation.executeBuildingDemolish(planet, command.buildingType, player.officers)
-      planet.buildQueue.push(queueItem)
-      return succeed({ queueItem })
-    }
-
-    case 'building.cancel': {
-      const planet = findOwnPlanet(world, command.planetId)
-      if (!planet) return fail()
-
-      const { item, index } = buildingValidation.findQueueItem(planet.buildQueue, command.queueId)
-      if (!item || index < 0) return fail()
-
-      if (item.type === 'building') {
-        const refund = buildingValidation.cancelBuildingUpgrade(planet, item)
-        resourceLogic.addResources(planet.resources, refund)
-      }
-      planet.buildQueue.splice(index, 1)
-      return succeed()
-    }
-
-    /* ---------------------------------- 研究 ---------------------------------- */
-    case 'research.start': {
-      const planet = findOwnPlanet(world, command.planetId)
-      if (!planet) return fail()
-
-      const validation = researchValidation.validateTechnologyResearch(
-        planet,
-        command.techType,
-        player.technologies,
-        player.researchQueue
-      )
-      if (!validation.valid) return fail(validation.reason)
-
-      const currentLevel = player.technologies[command.techType] || 0
-
-      // 追踪资源消耗（必须在扣除前计算成本）
-      const cost = researchLogic.calculateTechnologyCost(command.techType, currentLevel + 1)
-      gameLogic.trackResourceConsumption(player, cost)
-
-      const { queueItem } = researchValidation.executeTechnologyResearch(
-        planet,
-        command.techType,
-        currentLevel,
-        player.officers,
-        player.technologies,
-        player.planets
-      )
-      player.researchQueue.push(queueItem)
-      return succeed({ queueItem })
-    }
-
-    case 'research.cancel': {
-      const planet = findOwnPlanet(world, command.planetId)
-      if (!planet) return fail()
-
-      const { item, index } = buildingValidation.findQueueItem(player.researchQueue, command.queueId)
-      if (!item || index < 0) return fail()
-
-      if (item.type === 'technology') {
-        const refund = researchValidation.cancelTechnologyResearch(item)
-        resourceLogic.addResources(planet.resources, refund)
-      }
-      player.researchQueue.splice(index, 1)
-      return succeed()
-    }
-
-    /* ------------------------------- 船厂 / 防御 ------------------------------- */
-    case 'ship.build': {
-      const planet = findOwnPlanet(world, command.planetId)
-      if (!planet) return fail()
-
-      const validation = shipValidation.validateShipBuild(planet, command.shipType, command.quantity, player.technologies)
-      if (!validation.valid) return fail(validation.reason)
-
-      const totalCost = shipLogic.calculateShipCost(command.shipType, command.quantity)
-      gameLogic.trackResourceConsumption(player, totalCost)
-
-      const queueItem = shipValidation.executeShipBuild(planet, command.shipType, command.quantity, player.officers)
-      planet.buildQueue.push(queueItem)
-      return succeed({ queueItem })
-    }
-
-    case 'ship.scrap': {
-      const planet = findOwnPlanet(world, command.planetId)
-      if (!planet) return fail()
-
-      const validation = shipValidation.validateShipScrap(planet, command.shipType, command.quantity)
-      if (!validation.valid) return fail(validation.reason)
-
-      const queueItem = shipValidation.executeShipScrap(planet, command.shipType, command.quantity, player.officers)
-      planet.buildQueue.push(queueItem)
-      return succeed({ queueItem })
-    }
-
-    case 'defense.build': {
-      const planet = findOwnPlanet(world, command.planetId)
-      if (!planet) return fail()
-
-      const validation = shipValidation.validateDefenseBuild(planet, command.defenseType, command.quantity, player.technologies)
-      if (!validation.valid) return fail(validation.reason)
-
-      const totalCost = shipLogic.calculateDefenseCost(command.defenseType, command.quantity)
-      gameLogic.trackResourceConsumption(player, totalCost)
-
-      const queueItem = shipValidation.executeDefenseBuild(planet, command.defenseType, command.quantity, player.officers)
-      planet.buildQueue.push(queueItem)
-      return succeed({ queueItem })
-    }
-
-    /* -------------------------------- 舰队 / 导弹 ------------------------------ */
-    case 'fleet.send': {
-      const planet = findOwnPlanet(world, command.originPlanetId)
-      if (!planet) return fail()
-
-      const cargo: Resources = command.cargo ?? { metal: 0, crystal: 0, deuterium: 0, darkMatter: 0, energy: 0 }
-      const currentMissions = player.fleetMissions.length
-
-      const validation = shipValidation.validateFleetDispatch(
-        planet,
-        command.fleet,
-        cargo,
-        player.officers,
-        currentMissions,
-        player.technologies
-      )
-      if (!validation.valid) return fail(validation.reason)
-
-      // 新手保护：保护期内的玩家既不能攻击他人，也不能被攻击
-      const hostileMission = command.missionType === MissionType.Attack || command.missionType === MissionType.Spy
-      const targetPlanet = findPlanetAt(world, command.targetPosition)
-      const targetOwner = targetPlanet ? findPlayerById(world, targetPlanet.ownerId) : undefined
-
-      if (hostileMission && targetOwner && targetOwner.id !== player.id) {
-        if (isProtected(targetOwner, now)) return fail('errors.targetProtected')
-        if (isProtected(player, now)) return fail('errors.attackerProtected')
-      }
-
-      const fuelNeeded = validation.fuelNeeded ?? 0
-      if (fuelNeeded > 0) {
-        gameLogic.trackResourceConsumption(player, { deuterium: fuelNeeded })
-        gameLogic.trackFuelConsumption(player, fuelNeeded)
-      }
-
-      const shouldDeductCargo = command.missionType === MissionType.Transport
-      shipValidation.executeFleetDispatch(planet, command.fleet, fuelNeeded, shouldDeductCargo, cargo)
-
-      const distance = resolveDistance(world, planet.position, command.targetPosition)
-      const bonuses = officerLogic.calculateActiveBonuses(player.officers, now)
-      const minSpeed = shipLogic.calculateFleetMinSpeed(command.fleet, bonuses.fleetSpeedBonus)
-
-      // v2：跨恒星系时生成多段航线（逐段经停），否则沿用单段
-      const routePlan =
-        getRouteMode() === 'v2' && command.missionType !== MissionType.Expedition
-          ? planMissionRoute(world, planet.position, command.targetPosition, minSpeed, now)
-          : null
-      const useRoute = !!routePlan && routePlan.legs.length > 1
-
-      // 用"全程时长"创建任务：这样返程时间 = 去程总时长，不会只按最后一段算
-      let flightTime = useRoute
-        ? Math.max(10, Math.round((routePlan!.legs[routePlan!.legs.length - 1]!.arriveAt - now) / 1000))
-        : fleetLogic.calculateFlightTime(distance, minSpeed)
-
-      // 探险任务应用区域飞行时间倍率
-      if (command.missionType === MissionType.Expedition && command.expeditionZone) {
-        const zoneConfig = EXPEDITION_ZONES[command.expeditionZone]
-        flightTime = Math.floor(flightTime * zoneConfig.flightTimeMultiplier)
-      }
-
-      const mission = fleetLogic.createFleetMission(
-        player.id,
-        planet.id,
-        command.targetPosition,
-        command.missionType,
-        command.fleet,
-        cargo,
-        flightTime
-      )
-
-      if (useRoute && routePlan) {
-        mission.route = routePlan.legs
-        mission.routeIndex = 0
-        mission.arrivalTime = routePlan.legs[0]!.arriveAt
-
-        // 过路费：经过他国星门时收费，收益归所有者（NPC 星门视为系统回收）
-        const tolls = computeRouteTolls(world, routePlan.legs, player.id)
-        if (tolls.total > 0) {
-          planet.resources.deuterium = Math.max(0, planet.resources.deuterium - tolls.total)
-          for (const [ownerId, amount] of Object.entries(tolls.credits)) {
-            const owner = findPlayerById(world, ownerId)
-            const target = owner?.planets[0]
-            if (target) target.resources.deuterium += amount
-          }
-        }
-      }
-
-      // 如果目标是月球，设置标记
-      if (command.isMoonTarget) {
-        mission.targetIsMoon = true
-      }
-
-      // 如果是探险任务，设置探险区域
-      if (command.missionType === MissionType.Expedition && command.expeditionZone) {
-        mission.expeditionZone = command.expeditionZone
-      }
-
-      player.fleetMissions.push(mission)
-
-      // PvP：攻击/侦查其它玩家时，给防守方生成来袭警报
-      if (hostileMission && targetOwner && targetPlanet && targetOwner.id !== player.id) {
-        if (!targetOwner.incomingFleetAlerts) targetOwner.incomingFleetAlerts = []
-        const fleetSize = Object.values(mission.fleet).reduce((sum, count) => sum + (count ?? 0), 0)
-        targetOwner.incomingFleetAlerts.push({
-          id: mission.id,
-          // 来袭警报：发起者写入 attackerId/attackerName 字段
-          attackerId: player.id,
-          attackerName: player.name,
-          missionType: mission.missionType,
-          targetPlanetId: targetPlanet.id,
-          targetPlanetName: targetPlanet.name,
-          arrivalTime: mission.arrivalTime,
-          fleetSize,
-          read: false
-        })
-      }
-
-      return succeed({ mission })
-    }
-
-    case 'fleet.recall': {
-      const mission = player.fleetMissions.find(candidate => candidate.id === command.missionId)
-      if (!mission) return fail()
-
-      const recalled = fleetLogic.recallFleetMission(mission, now)
-      return recalled ? succeed() : fail()
-    }
-
-    case 'fleet.abort': {
-      // 只允许“终止”已经在返航/已到达的任务；出航中的任务走 recall
-      const index = player.fleetMissions.findIndex(candidate => candidate.id === command.missionId)
-      if (index < 0) return fail()
-      const mission = player.fleetMissions[index]!
-      if (mission.status === 'outbound') return fail()
-
-      player.fleetMissions.splice(index, 1)
-      return succeed()
-    }
-
-    case 'missile.launch': {
-      const planet = findOwnPlanet(world, command.planetId)
-      if (!planet) return fail()
-
-      const validation = missileLogic.validateMissileLaunch(
-        planet,
-        command.targetPosition,
-        command.missileCount,
-        player.technologies
-      )
-      if (!validation.valid) return fail(validation.reason)
-
-      // 新手保护同样适用于导弹：不能打保护期内的玩家
-      const missileTarget = findPlanetAt(world, command.targetPosition)
-      const missileTargetOwner = missileTarget ? findPlayerById(world, missileTarget.ownerId) : undefined
-      if (missileTargetOwner && missileTargetOwner.id !== player.id) {
-        if (isProtected(missileTargetOwner, now)) return fail('errors.targetProtected')
-        if (isProtected(player, now)) return fail('errors.attackerProtected')
-      }
-
-      const missileAttack = missileLogic.createMissileAttack(
-        player.id,
-        planet,
-        command.targetPosition,
-        command.targetPlanetId,
-        command.missileCount
-      )
-
-      // 扣除导弹
-      missileLogic.executeMissileLaunch(planet, command.missileCount)
-
-      player.missileAttacks.push(missileAttack)
-      return succeed({ missileAttack })
-    }
-
-    /* ------------------------------ 传感器阵列扫描 ----------------------------- */
-    case 'phalanx.scan': {
-      const moon = findOwnPlanet(world, command.moonId)
-      if (!moon || !moon.isMoon) return fail()
-
-      // 射程按航道跳数计算：1 级 = 2 跳，每级 +1 跳
-      const level = moon.buildings[BuildingType.SensorPhalanx] ?? 0
-      if (level <= 0) return fail('errors.requirementsNotMet')
-      const maxHops = level + 1
-      const hops = hopsBetween(world, moon.position, command.targetPosition, maxHops)
-      if (!Number.isFinite(hops)) return fail('galaxyView.phalanxOutOfRange')
-
-      if (moon.resources.deuterium < PHALANX_SCAN_COST) {
-        return fail('galaxyView.phalanxInsufficientDeuterium')
-      }
-
-      moon.resources.deuterium -= PHALANX_SCAN_COST
-
-      // 扫描结果由服务端计算（客户端看不到 NPC 的舰队任务）
-      return succeed({ scan: collectFleetsAt(world, command.targetPosition) })
-    }
-
-    /* ---------------------------------- 军官 ---------------------------------- */
-    case 'officer.hire': {
-      const planet = findOwnPlanet(world, command.planetId)
-      if (!planet) return fail()
-
-      const cost = officerLogic.getOfficerCost(command.officerType)
-      if (!resourceLogic.checkResourcesAvailable(planet.resources, cost)) {
-        return fail('officersView.insufficientResources')
-      }
-
-      gameLogic.trackResourceConsumption(player, cost)
-      resourceLogic.deductResources(planet.resources, cost)
-      player.officers[command.officerType] = officerLogic.createActiveOfficer(command.officerType, command.duration ?? 7)
-      return succeed()
-    }
-
-    case 'officer.renew': {
-      const planet = findOwnPlanet(world, command.planetId)
-      if (!planet) return fail()
-
-      const cost = officerLogic.getOfficerCost(command.officerType)
-      if (!resourceLogic.checkResourcesAvailable(planet.resources, cost)) {
-        return fail('officersView.insufficientResources')
-      }
-
-      gameLogic.trackResourceConsumption(player, cost)
-      resourceLogic.deductResources(planet.resources, cost)
-      player.officers[command.officerType] = officerLogic.renewOfficerExpiration(
-        player.officers[command.officerType],
-        command.duration ?? 7,
-        now
-      )
-      return succeed()
-    }
-
-    case 'officer.dismiss': {
-      player.officers[command.officerType] = officerLogic.createInactiveOfficer(command.officerType)
-      return succeed()
-    }
-
-    /* ---------------------------------- 星球 ---------------------------------- */
-    case 'planet.abandon': {
-      const check = planetLogic.canAbandonColony(player.planets, command.planetId)
-      if (!check.canAbandon) return fail(check.reason)
-
-      // 就地替换，保持数组引用（不能直接赋值，否则会切断与 Pinia 的连接）
-      replaceArray(player.planets, planetLogic.abandonColony(player.planets, command.planetId))
-      return succeed()
-    }
-
-    /* --------------------------------- 等待队列 -------------------------------- */
-    case 'queue.removeWaiting': {
-      if (command.isResearch) {
-        waitingQueueLogic.removeFromResearchWaitingQueue(player, command.itemId)
-      } else {
-        const planet = command.planetId ? findOwnPlanet(world, command.planetId) : player.planets[0]
-        if (!planet) return fail()
-        waitingQueueLogic.removeFromBuildWaitingQueue(planet, command.itemId)
-      }
-      return succeed()
-    }
-
-    /* ----------------------------------- 聊天 ---------------------------------- */
     case 'chat.send': {
       const text = command.text.trim().slice(0, MAX_CHAT_LENGTH)
       if (!text) return fail()
@@ -708,24 +176,15 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
       const target = layout.systemIndex.get(command.targetSystemId)
       if (!target || target.cycle !== (world.cycle ?? 1)) return fail('errors.scanOutOfRange')
 
-      // 射程：基础 2 跳 + 天体物理每 2 级 +1 跳
-      const astrophysics = player.technologies[TechnologyType.Astrophysics] ?? 0
-      const maxHops = GALAXY_SCAN_RANGE_BASE + Math.floor(astrophysics / 2)
+      // 射程：基础 2 跳 + 每 5 项工厂科技 +1 跳
+      const maxHops = GALAXY_SCAN_RANGE_BASE + Math.floor((player.factory.factory.techs.length ?? 0) / 5)
       const fromSystemId = systemIdAt(world, planet.position)
       const hops = laneHops(layout.adjacency, fromSystemId, target.id, maxHops)
       if (!Number.isFinite(hops)) return fail('errors.scanOutOfRange')
 
-      const probes = planet.fleet[ShipType.EspionageProbe] ?? 0
-      if (probes < 1) return fail('errors.scanNoProbe')
-      const deuteriumCost = GALAXY_SCAN_DEUTERIUM_PER_HOP * Math.max(1, hops)
-      if (planet.resources.deuterium < deuteriumCost) return fail('errors.scanInsufficientDeuterium')
-
-      const now = ctx.now ? ctx.now() : Date.now()
       const existing = player.discoveredSystems?.[target.id]
       if (existing && now - existing.at < GALAXY_SCAN_COOLDOWN_MS) return fail('errors.scanCooldown')
 
-      planet.fleet[ShipType.EspionageProbe] = probes - 1
-      planet.resources.deuterium -= deuteriumCost
       const scans = (existing?.scans ?? 0) + 1
       player.discoveredSystems = {
         ...(player.discoveredSystems ?? {}),
@@ -735,60 +194,6 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
       return succeed({ galaxyScan: { systemId: target.id, scans, tier: scans >= 2 ? 2 : 1 } })
     }
 
-    case 'queue.addWaiting': {
-      if (command.kind === 'research') {
-        const item = waitingQueueLogic.createResearchWaitingItem(command.itemType, command.targetLevel)
-        const check = waitingQueueLogic.canAddToResearchWaitingQueue(player, item)
-        if (!check.canAdd) return fail(check.reason ?? 'errors.requirementsNotMet')
-        waitingQueueLogic.addToResearchWaitingQueue(player, item)
-        return succeed()
-      }
-
-      const target = findOwnPlanet(world, command.planetId)
-      if (!target) return fail('errors.planetNotFound')
-
-      if (command.kind === 'building') {
-        const item = waitingQueueLogic.createBuildingWaitingItem(command.itemType, command.targetLevel, target.id)
-        const check = waitingQueueLogic.canAddToBuildWaitingQueue(target, item, player.officers)
-        if (!check.canAdd) return fail(check.reason ?? 'errors.requirementsNotMet')
-        waitingQueueLogic.addToBuildWaitingQueue(target, item)
-        return succeed()
-      }
-
-      if (command.quantity <= 0) return fail('errors.invalidQuantity')
-
-      if (command.kind === 'ship') {
-        // 等待队列只校验「能否排队」，资源不足正是排队的原因，因此不校验资源
-        if (!shipLogic.checkShipRequirements(command.itemType, target.buildings, player.technologies)) {
-          return fail('errors.requirementsNotMet')
-        }
-        if (!fleetStorageLogic.hasEnoughFleetStorage(target, command.itemType, command.quantity, player.technologies)) {
-          return fail('errors.insufficientFleetStorage')
-        }
-
-        const item = waitingQueueLogic.createShipWaitingItem(command.itemType, command.quantity, target.id)
-        const check = waitingQueueLogic.canAddToBuildWaitingQueue(target, item, player.officers)
-        if (!check.canAdd) return fail(check.reason ?? 'errors.requirementsNotMet')
-        waitingQueueLogic.addToBuildWaitingQueue(target, item)
-        return succeed()
-      }
-
-      if (!shipLogic.checkDefenseRequirements(command.itemType, target.buildings, player.technologies)) {
-        return fail('errors.requirementsNotMet')
-      }
-      if (!shipLogic.checkShieldDomeLimit(command.itemType, target.defense, command.quantity)) {
-        return fail('errors.shieldDomeLimit')
-      }
-      if (!missileLogic.checkMissileSiloLimit(command.itemType, target.defense, target.buildings, command.quantity, target.buildQueue)) {
-        return fail('errors.missileSiloLimit')
-      }
-
-      const item = waitingQueueLogic.createDefenseWaitingItem(command.itemType, command.quantity, target.id)
-      const check = waitingQueueLogic.canAddToBuildWaitingQueue(target, item, player.officers)
-      if (!check.canAdd) return fail(check.reason ?? 'errors.requirementsNotMet')
-      waitingQueueLogic.addToBuildWaitingQueue(target, item)
-      return succeed()
-    }
     case 'messages.clear': {
       if (!Array.isArray(command.collections)) return fail()
       if (command.collections.some(collection => !messageLogic.isMessageCollection(collection))) return fail()
@@ -805,71 +210,6 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
       if (!Array.isArray(command.collections)) return fail()
       if (command.collections.some(collection => !messageLogic.isMessageCollection(collection))) return fail()
       messageLogic.markMessagesRead(player, command.collections, command.id)
-      return succeed()
-    }
-    case 'player.trade.create': {
-      const target = findPlayerById(world, command.toPlayerId)
-      if (!target || target.id === player.id) return fail('errors.requirementsNotMet')
-      if (!player.planets.length || !target.planets.length) return fail('errors.planetNotFound')
-
-      const senderTrade = playerTradeLogic.getPlayerTradeStatus(player)
-      const targetTrade = playerTradeLogic.getPlayerTradeStatus(target)
-      if (!senderTrade.unlocked) return fail('players.tradeLocked')
-      if (!targetTrade.unlocked) return fail('players.tradeTargetLocked')
-
-      const offer = playerTradeLogic.normalizeTradeResources(command.offer)
-      const request = playerTradeLogic.normalizeTradeResources(command.request)
-      const invalid = playerTradeLogic.validateTradeResources(offer, request)
-      if (invalid) return fail(invalid)
-
-      const pendingOutgoing =
-        player.playerTrades?.filter(trade => trade.fromId === player.id && trade.status === 'pending').length ?? 0
-      if (pendingOutgoing >= 20) return fail('errors.requirementsNotMet')
-
-      const trade = playerTradeLogic.createPlayerTradeOffer(player, target, offer, request, now)
-      playerTradeLogic.addPlayerTradeOffer(player, target, trade)
-      return succeed()
-    }
-    case 'player.trade.respond': {
-      if (command.action !== 'accept' && command.action !== 'decline') return fail()
-      const index =
-        player.playerTrades?.findIndex(trade => trade.id === command.offerId && trade.toId === player.id) ?? -1
-      if (index < 0) return fail('errors.requirementsNotMet')
-      const trade = player.playerTrades![index]!
-      const from = findPlayerById(world, trade.fromId)
-      if (!from) {
-        playerTradeLogic.setPlayerTradeStatus(undefined, player, trade.id, 'cancelled')
-        return fail('errors.requirementsNotMet')
-      }
-
-      if (trade.status !== 'pending') return fail('errors.requirementsNotMet')
-      if (now >= trade.expiresAt) {
-        playerTradeLogic.setPlayerTradeStatus(from, player, trade.id, 'expired')
-        return fail('players.tradeExpired')
-      }
-
-      const senderTrade = playerTradeLogic.getPlayerTradeStatus(from)
-      const receiverTrade = playerTradeLogic.getPlayerTradeStatus(player)
-      if (!senderTrade.unlocked || !receiverTrade.unlocked) return fail('players.tradeLocked')
-
-      if (command.action === 'accept') {
-        const lossPercent = playerTradeLogic.getCombinedTradeLossPercent(senderTrade, receiverTrade)
-        const settled = playerTradeLogic.settlePlayerTrade(from, player, trade, lossPercent)
-        if (!settled.ok) return fail(settled.reason ?? 'errors.insufficientResources')
-        playerTradeLogic.setPlayerTradeStatus(from, player, trade.id, 'accepted', lossPercent)
-      } else {
-        playerTradeLogic.setPlayerTradeStatus(from, player, trade.id, 'declined')
-      }
-      return succeed()
-    }
-    case 'player.trade.cancel': {
-      const trade = player.playerTrades?.find(
-        candidate => candidate.id === command.offerId && candidate.fromId === player.id && candidate.status === 'pending'
-      )
-      if (!trade) return fail('errors.requirementsNotMet')
-
-      const to = findPlayerById(world, trade.toId)
-      playerTradeLogic.setPlayerTradeStatus(player, to, trade.id, 'cancelled')
       return succeed()
     }
     case 'planet.rename': {
@@ -898,13 +238,12 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
         return { ok: false, reason: 'errors.noSignal' }
       }
 
-      const planet = player.planets[0]
-      const WORMHOLE_COST = 1000
-      if (!planet || planet.resources.deuterium < WORMHOLE_COST) {
+      const WORMHOLE_COST = 100
+      if (player.factory.darkMatter < WORMHOLE_COST) {
         return { ok: false, reason: 'errors.insufficientResources' }
       }
 
-      planet.resources.deuterium -= WORMHOLE_COST
+      player.factory.darkMatter -= WORMHOLE_COST
       record.wormholeUsed = true
       player.discoveredSystems ??= {}
       player.discoveredSystems[signal.targetSystemId] = { at: now, scans: 1 }
@@ -926,20 +265,21 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
         return { ok: false, reason: 'errors.noSignal' }
       }
 
-      const target = player.planets[0]
-      if (!target) return { ok: false, reason: 'errors.requirementsNotMet' }
-      target.resources.metal += signal.reward.metal
-      target.resources.crystal += signal.reward.crystal
-      target.resources.deuterium += signal.reward.deuterium
-      record.signalClaimed = true
-
-      // 遗迹额外产出工厂材料（§9.5：锈蚀合金 ×3~8）
+      const materials = { ...signal.reward }
       if (signal.kind === 'ruin') {
         const rand = ctx.random ?? Math.random
-        const materials = { rustAlloy: 3 + Math.floor(rand() * 6) }
-        factoryActions.grantMaterialsAccount(player.factory, materials)
-        ctx.emit({ kind: 'factoryMaterials', materials, source: 'ruin' }, player.id)
+        materials.rustAlloy = (materials.rustAlloy ?? 0) + 3 + Math.floor(rand() * 6)
       }
+      factoryActions.grantMaterialsAccount(player.factory, materials)
+      record.signalClaimed = true
+      ctx.emit(
+        {
+          kind: 'factoryMaterials',
+          materials,
+          source: signal.kind === 'ruin' ? 'ruin' : 'other'
+        },
+        player.id
+      )
       return { ok: true }
     }
     case 'signal.trade': {
@@ -967,14 +307,12 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
       const good = signal.goods[command.goodIndex]
       if (!good) return { ok: false, reason: 'errors.invalidTarget' }
 
-      const target = player.planets[0]
-      if (!target) return { ok: false, reason: 'errors.requirementsNotMet' }
-      if (target.resources.darkMatter < good.price) {
+      if (player.factory.darkMatter < good.price) {
         return { ok: false, reason: 'errors.insufficientResources' }
       }
 
-      target.resources.darkMatter -= good.price
-      target.resources[good.material] += good.amount
+      player.factory.darkMatter -= good.price
+      factoryActions.grantMaterialsAccount(player.factory, { [good.material]: good.amount })
       record.tradePurchased = [...purchased, command.goodIndex]
       return { ok: true }
     }
@@ -992,40 +330,21 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
       )
       if (!signal || signal.kind !== 'lair') return { ok: false, reason: 'errors.noSignal' }
 
-      const target = player.planets[0]
-      if (!target) return { ok: false, reason: 'errors.requirementsNotMet' }
-      const power = fleetLogic.calculatePlanetDefensePower(target.fleet, target.defense)
+      const combatNames = ['轻型战斗机', '重型战斗机', '巡洋舰', '战列舰', '战列巡洋舰', '轰炸机', '驱逐舰', '死亡之星']
+      const ships = player.factory.ships
+      const power = combatNames.reduce((sum, name) => sum + (ships[name] ?? 0) * 10, 0)
       if (power < (signal.lairPower ?? 0)) return { ok: false, reason: 'errors.insufficientShips' }
 
-      // 巢穴战损：每类作战舰船损失 10%（至少 1 艘），运输/殖民/探测器不参战
-      const combatShips: ShipType[] = [
-        ShipType.LightFighter,
-        ShipType.HeavyFighter,
-        ShipType.Cruiser,
-        ShipType.Battleship,
-        ShipType.Battlecruiser,
-        ShipType.Bomber,
-        ShipType.Destroyer,
-        ShipType.Deathstar
-      ]
-      for (const ship of combatShips) {
-        const count = target.fleet[ship] ?? 0
-        if (count > 0) target.fleet[ship] = Math.max(0, count - Math.max(1, Math.floor(count * 0.1)))
+      // 巢穴战损：每类作战舰船损失 10%（至少 1 艘）
+      for (const name of combatNames) {
+        const count = ships[name] ?? 0
+        if (count > 0) ships[name] = Math.max(0, count - Math.max(1, Math.floor(count * 0.1)))
       }
 
-      target.resources.metal += signal.reward.metal
-      target.resources.crystal += signal.reward.crystal
-      target.resources.deuterium += signal.reward.deuterium
-      record.lairCleared = true
-      const materials = { rustAlloy: 20, neuralCord: 2 }
+      const materials = { ...signal.reward }
       factoryActions.grantMaterialsAccount(player.factory, materials)
+      record.lairCleared = true
       ctx.emit({ kind: 'factoryMaterials', materials, source: 'lair' }, player.id)
-      return { ok: true }
-    }
-    case 'galaxy.jump': {
-      // 24 小时准备期，倒计时结束由 tick 执行
-      const plan = scheduleCycleJump(world, player, now)
-      if (!plan) return { ok: false, reason: 'errors.requirementsNotMet' }
       return { ok: true }
     }
     case 'galaxy.rename': {

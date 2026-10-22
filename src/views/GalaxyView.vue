@@ -244,7 +244,7 @@
                     class="flex items-center justify-between gap-2"
                   >
                     <span>
-                      <ResourceIcon :type="good.material" size="sm" class="mr-1 inline align-[-2px]" />
+                      <FactoryIcon :id="good.material" size="sm" class="mr-1 inline align-[-2px]" />
                       {{ good.amount.toLocaleString() }}
                     </span>
                     <Button
@@ -372,6 +372,7 @@
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
   import { Input } from '@/components/ui/input'
   import ResourceIcon from '@/components/common/ResourceIcon.vue'
+  import FactoryIcon from '@/components/factory/FactoryIcon.vue'
   import Galaxy25DMap from '@/components/galaxy/Galaxy25DMap.vue'
   import type { GalaxyMapSlot, GalaxyMapView } from '@/components/galaxy/types'
   import { DEFAULT_LAYOUT_SEED, GALAXY_CONFIG, regionOfGalaxy } from '@/config/galaxyConfig'

@@ -23,7 +23,6 @@ import { dispatchCommand } from '@/core/runtime'
 import { useGameStore } from '@/stores/gameStore'
 import { useUniverseStore } from '@/stores/universeStore'
 import { useNetStore } from '@/stores/netStore'
-import { BuildingType, DefenseType, ShipType, TechnologyType } from '@/types/game'
 import { startServer } from '../server/app'
 import type { RunningServer } from '../server/app'
 import type { Room } from '../server/room'
@@ -240,34 +239,6 @@ const main = async () => {
   assert(Object.keys(visibleAlice.fleet).length === 0, '公开视图泄露了他人舰队')
   assert(visibleAlice.name.length > 0 && visibleAlice.position.galaxy > 0, '公开视图缺少基础信息')
 
-  // 4) 命令校验：资源不足时被拒绝
-  alice.client.send({ t: 'cmd', seq: 1, command: { type: 'building.upgrade', planetId: alice.snapshot.self.planets[0].id, buildingType: BuildingType.MetalMine } })
-  const rejected = (await alice.client.next(m => m.t === 'reject', 5000, '拒绝消息')) as Extract<ServerMessage, { t: 'reject' }>
-  assert(rejected.seq === 1, '拒绝消息 seq 不匹配')
-  assert(!!rejected.reason, '拒绝消息缺少原因')
-
-  // 5) 给 Alice 资源与前置建筑后，命令成功并下发补丁
-  const alicePlayer = server.room.profileOf(alice.playerId)!
-  const aliceHome = alicePlayer.planets[0]
-  aliceHome.resources.metal = 1_000_000
-  aliceHome.resources.crystal = 1_000_000
-  aliceHome.resources.deuterium = 1_000_000
-  aliceHome.buildings[BuildingType.SolarPlant] = 1
-
-  alice.client.send({ t: 'cmd', seq: 2, command: { type: 'building.upgrade', planetId: aliceHome.id, buildingType: BuildingType.MetalMine } })
-  const ack = (await alice.client.next(m => m.t === 'ack', 5000, 'ack')) as Extract<ServerMessage, { t: 'ack' }>
-  assert(ack.seq === 2, 'ack seq 不匹配')
-
-  const buildPatch = (await alice.client.next(m => m.t === 'patch' && !!m.self?.planets, 5000, '建筑补丁')) as Extract<
-    ServerMessage,
-    { t: 'patch' }
-  >
-  const aliceHomeInPatch = buildPatch.self?.planets?.find(planet => planet.id === aliceHome.id)
-  assert(!!aliceHomeInPatch, '补丁中没有自己的母星')
-  assert((aliceHomeInPatch!.buildQueue.length ?? 0) === 1, '补丁中没有建造队列项')
-  assert((aliceHomeInPatch!.resources.metal ?? Number.MAX_SAFE_INTEGER) < 1_000_000, '补丁中资源没有扣除')
-  assert(server.room.profileOf(alice.playerId)!.planets[0].buildQueue.length === 1, '服务端状态未入队')
-
   // 5.0) 工厂命令：服务端权威状态 + 补丁同步
   {
     const factoryPlayer = server.room.profileOf(alice.playerId)!
@@ -287,56 +258,6 @@ const main = async () => {
     assert(snapshot.self.factory.factory.buildings.length === before + 1, '快照缺少工厂建筑')
     console.log('[factory] 工厂命令与补丁同步正常')
   }
-
-  // 5.1) 等待队列命令：服务端必须真正写入，并通过补丁同步，不能被下一份补丁覆盖
-  aliceHome.buildings[BuildingType.Shipyard] = 1
-  alicePlayer.technologies[TechnologyType.CombustionDrive] = 1
-  aliceHome.resources = { metal: 0, crystal: 0, deuterium: 0, darkMatter: 0, energy: 0 }
-
-  alice.client.send({
-    t: 'cmd',
-    seq: 3,
-    command: {
-      type: 'queue.addWaiting',
-      kind: 'ship',
-      planetId: aliceHome.id,
-      itemType: ShipType.LightFighter,
-      quantity: 1
-    }
-  })
-  await alice.client.next(m => m.t === 'ack' && m.seq === 3, 5000, '舰船等待队列 ack')
-  const shipWaitingPatch = (await alice.client.next(
-    m => m.t === 'patch' && !!m.self?.planets?.some(planet => planet.id === aliceHome.id && (planet.waitingBuildQueue?.length ?? 0) > 0),
-    5000,
-    '舰船等待队列补丁'
-  )) as Extract<ServerMessage, { t: 'patch' }>
-  const shipWaitingPlanet = shipWaitingPatch.self!.planets!.find(planet => planet.id === aliceHome.id)!
-  assert(shipWaitingPlanet.waitingBuildQueue.some(item => item.type === 'ship' && item.quantity === 1), '补丁中没有舰船等待队列项')
-  assert(aliceHome.waitingBuildQueue.length === 1, '服务端没有保存舰船等待队列项')
-
-  alice.client.send({
-    t: 'cmd',
-    seq: 4,
-    command: {
-      type: 'queue.addWaiting',
-      kind: 'defense',
-      planetId: aliceHome.id,
-      itemType: DefenseType.RocketLauncher,
-      quantity: 1
-    }
-  })
-  await alice.client.next(m => m.t === 'ack' && m.seq === 4, 5000, '防御等待队列 ack')
-  const defenseWaitingPatch = (await alice.client.next(
-    m => m.t === 'patch' && !!m.self?.planets?.some(planet => planet.id === aliceHome.id && (planet.waitingBuildQueue?.length ?? 0) > 1),
-    5000,
-    '防御等待队列补丁'
-  )) as Extract<ServerMessage, { t: 'patch' }>
-  const defenseWaitingPlanet = defenseWaitingPatch.self!.planets!.find(planet => planet.id === aliceHome.id)!
-  assert(defenseWaitingPlanet.waitingBuildQueue.some(item => item.type === 'defense' && item.quantity === 1), '补丁中没有防御等待队列项')
-  assert(aliceHome.waitingBuildQueue.length === 2, '服务端没有保存防御等待队列项')
-
-  // 清理等待项，避免影响后续 tick 场景
-  aliceHome.waitingBuildQueue.splice(0, aliceHome.waitingBuildQueue.length)
 
   // Bob 收到的是 Alice 星球的公开视图变化（公开字段变了才推送）
   const aliceHomeRef = server.room.profileOf(alice.playerId)!.planets[0]
@@ -427,7 +348,7 @@ const main = async () => {
   await new Promise(resolveSleep => setTimeout(resolveSleep, 100))
   const aliceAgain = await connectAndJoin(server.port, 'Alice', alice.token)
   assert(aliceAgain.playerId === alice.playerId, '令牌重连没有回到同一个玩家')
-  assert(aliceAgain.snapshot.self.planets[0].id === aliceHome.id, '重连后数据丢失')
+  assert(aliceAgain.snapshot.self.planets[0].id === aliceHomeRef.id, '重连后数据丢失')
 
   // 8) 存档 + 重启
   bob.client.close()

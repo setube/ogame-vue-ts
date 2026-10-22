@@ -449,15 +449,7 @@
               <ScrollArea class="min-h-0 flex-1">
                 <div class="space-y-4 px-4 py-4">
                   <template v-for="item in activeTimeline" :key="item.key">
-                    <TradeOfferCard
-                      v-if="item.kind === 'trade'"
-                      :trade="item.trade"
-                      :my-id="myId"
-                      :can-respond="myTradeStatus.unlocked"
-                      @respond="handleTradeRespond"
-                      @cancel="handleTradeCancel"
-                    />
-                    <div v-else-if="item.message.fromId === 'system'" class="flex justify-center">
+                    <div v-if="item.message.fromId === 'system'" class="flex justify-center">
                       <span class="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
                         {{ item.message.text }}
                       </span>
@@ -495,17 +487,6 @@
 
               <div class="shrink-0 border-t border-border">
                 <div class="flex flex-wrap items-center gap-1 px-2 pt-1.5">
-                  <button
-                    v-if="activeConversation.kind === 'private' && activePeer"
-                    type="button"
-                    class="tool-btn"
-                    :class="!tradeAvailable ? 'opacity-50' : ''"
-                    :title="tradeTooltip"
-                    @click="openTradeDialog"
-                  >
-                    <ArrowLeftRight class="h-4 w-4" />
-                  </button>
-                  <span v-if="activeConversation.kind === 'private' && activePeer" class="mx-1 h-4 w-px bg-border" />
                   <button type="button" class="tool-btn" disabled :title="t('common.soon')"><Smile class="h-4 w-4" /></button>
                   <button type="button" class="tool-btn" disabled :title="t('common.soon')"><Scissors class="h-4 w-4" /></button>
                   <button type="button" class="tool-btn" disabled :title="t('common.soon')"><Folder class="h-4 w-4" /></button>
@@ -546,17 +527,13 @@
       </div>
     </Transition>
   </Teleport>
-
-  <PlayerTradeDialog v-model:open="tradeDialogOpen" :peer="tradePeer" @sent="scrollToBottom" />
 </template>
 
 <script setup lang="ts">
   import { computed, nextTick, ref, watch } from 'vue'
   import { useRoute } from 'vue-router'
   import { useMediaQuery } from '@vueuse/core'
-  import {
-    ArrowLeftRight,
-    Bell,
+  import {    Bell,
     ChevronDown,
     ChevronLeft,
     Coins,
@@ -585,21 +562,18 @@
   import { Input } from '@/components/ui/input'
   import { ScrollArea } from '@/components/ui/scroll-area'
   import PlayerRoster from '@/components/chat/PlayerRoster.vue'
-  import PlayerTradeDialog from '@/components/chat/PlayerTradeDialog.vue'
-  import TradeOfferCard from '@/components/chat/TradeOfferCard.vue'
   import { useGameStore } from '@/stores/gameStore'
   import { useNetStore } from '@/stores/netStore'
   import { useI18n } from '@/composables/useI18n'
   import { MAX_CHAT_LENGTH } from '@/core/commands'
   import { dispatchCommand } from '@/core/runtime'
-  import { getPlayerTradeStatus } from '@/logic/playerTradeLogic'
   import {
     COMMUNICATION_STATION_BUILDING_LEVEL,
     COMMUNICATION_STATION_TECHNOLOGY_LEVEL,
     getCommunicationStationStatus
   } from '@/logic/communicationStationLogic'
   import { formatNumber } from '@/utils/format'
-  import type { ChatMessage, PlayerTradeOffer } from '@/types/game'
+  import type { ChatMessage } from '@/types/game'
   import type { PlayerPublicProfile } from '@/core/protocol'
 
   type StationView = 'chats' | 'contacts'
@@ -609,9 +583,7 @@
   type ConversationKind = 'group' | 'private'
   type Detail = { type: 'player'; id: string } | { type: 'group' }
 
-  type TimelineItem =
-    | { kind: 'message'; key: string; timestamp: number; message: ChatMessage }
-    | { kind: 'trade'; key: string; timestamp: number; trade: PlayerTradeOffer }
+  type TimelineItem = { kind: 'message'; key: string; timestamp: number; message: ChatMessage }
 
   interface Conversation {
     id: string
@@ -659,7 +631,6 @@
   const drafts = ref<Record<string, string>>({})
   const cooling = ref(false)
   const readAt = ref<Record<string, number>>({})
-  const tradeDialogOpen = ref(false)
   const sessionStart = Date.now()
   const bottomRef = ref<HTMLElement | null>(null)
 
@@ -669,8 +640,6 @@
   }
 
   const myId = computed(() => netStore.playerId || gameStore.player.id)
-  const myTradeStatus = computed(() => getPlayerTradeStatus(gameStore.player))
-  const playerTrades = computed(() => gameStore.player.playerTrades ?? [])
 
   // 玩家列表：在线优先，其次按积分和昵称排序
   const players = computed(() =>
@@ -734,16 +703,6 @@
       .sort((a, b) => a.timestamp - b.timestamp)
   }
 
-  const tradesForPeer = (peerId: string): PlayerTradeOffer[] => {
-    const me = myId.value
-    return playerTrades.value
-      .filter(
-        trade =>
-          (trade.fromId === me && trade.toId === peerId) || (trade.fromId === peerId && trade.toId === me)
-      )
-      .sort((a, b) => a.createdAt - b.createdAt)
-  }
-
   const publicMessages = computed(() =>
     (gameStore.player.chatMessages ?? []).filter(message => !message.toId).sort((a, b) => a.timestamp - b.timestamp)
   )
@@ -775,46 +734,26 @@
       if (message.fromId === myId.value) peerIds.add(message.toId)
       else if (message.toId === myId.value) peerIds.add(message.fromId)
     }
-    for (const trade of playerTrades.value) {
-      if (trade.fromId === myId.value) peerIds.add(trade.toId)
-      else if (trade.toId === myId.value) peerIds.add(trade.fromId)
-    }
-
     for (const peerId of peerIds) {
       if (peerId === myId.value) continue
       const peer = playersById.value.get(peerId)
       const messages = privateMessagesFor(peerId)
-      const trades = tradesForPeer(peerId)
       const last = messages[messages.length - 1]
-      const lastTrade = trades[trades.length - 1]
-      const lastTradeAt = lastTrade?.createdAt ?? 0
-      const lastAt = Math.max(last?.timestamp ?? 0, lastTradeAt, openedAt.value[peerId] ?? 0)
-      const readSince = readAt.value[`private:${peerId}`] ?? sessionStart
-      const tradeUnread = trades.filter(
-        trade =>
-          trade.toId === myId.value &&
-          trade.fromId === peerId &&
-          trade.status === 'pending' &&
-          trade.expiresAt > Date.now() &&
-          trade.createdAt > readSince
-      ).length
+      const lastAt = Math.max(last?.timestamp ?? 0, openedAt.value[peerId] ?? 0)
       list.push({
         id: `private:${peerId}`,
         kind: 'private',
         peerId,
         name: peer?.name ?? messages.find(message => message.fromId === peerId)?.fromName ?? peerId,
         online: peer?.online ?? false,
-        preview:
-          lastTrade && lastTradeAt > (last?.timestamp ?? 0)
-            ? t('players.tradeTitle')
-            : last
-              ? last.fromId === myId.value
-                ? `${t('players.me')}: ${last.text}`
-                : last.text
-              : t('chat.empty'),
+        preview: last
+          ? last.fromId === myId.value
+            ? `${t('players.me')}: ${last.text}`
+            : last.text
+          : t('chat.empty'),
         timeLabel: lastAt ? formatConversationTime(lastAt) : '',
         lastAt,
-        unread: unreadFor(`private:${peerId}`, messages, message => message.fromId === peerId) + tradeUnread
+        unread: unreadFor(`private:${peerId}`, messages, message => message.fromId === peerId)
       })
     }
 
@@ -842,8 +781,6 @@
     return playersById.value.get(conversation.peerId) ?? null
   })
 
-  const tradePeer = computed(() => (activeConversation.value?.kind === 'private' ? activePeer.value : null))
-
   const activeMessages = computed(() => {
     const conversation = activeConversation.value
     if (!conversation) return []
@@ -851,47 +788,20 @@
     return conversation.peerId ? privateMessagesFor(conversation.peerId) : []
   })
 
-  const activeTrades = computed(() => {
-    const conversation = activeConversation.value
-    if (!conversation || conversation.kind !== 'private' || !conversation.peerId) return []
-    return tradesForPeer(conversation.peerId)
-  })
-
-  const activeTimeline = computed<TimelineItem[]>(() => {
-    const items: TimelineItem[] = activeMessages.value.map(message => ({
-      kind: 'message',
-      key: `m-${message.id}`,
-      timestamp: message.timestamp,
-      message
-    }))
-    for (const trade of activeTrades.value) {
-      items.push({ kind: 'trade', key: `t-${trade.id}`, timestamp: trade.createdAt, trade })
-    }
-    return items.sort((a, b) => a.timestamp - b.timestamp)
-  })
+  const activeTimeline = computed<TimelineItem[]>(() =>
+    activeMessages.value
+      .map(message => ({
+        kind: 'message' as const,
+        key: `m-${message.id}`,
+        timestamp: message.timestamp,
+        message
+      }))
+      .sort((a, b) => a.timestamp - b.timestamp)
+  )
 
   const activeOnline = computed(
     () => activePeer.value?.online ?? activeConversation.value?.online ?? false
   )
-
-  const tradeLossPercent = computed(() =>
-    Math.max(myTradeStatus.value.lossPercent, activePeer.value?.tradeLossPercent ?? 0)
-  )
-  const tradeAvailable = computed(
-    () => !!activePeer.value && myTradeStatus.value.unlocked && activePeer.value.tradeUnlocked === true
-  )
-  const tradeTooltip = computed(() => {
-    const peer = activePeer.value
-    if (!peer) return t('players.tradeTitle')
-    if (!myTradeStatus.value.unlocked) {
-      return t('players.tradeLockedHint', {
-        building: t('buildings.spaceport'),
-        tech: t('technologies.hyperspaceTransfer')
-      })
-    }
-    if (peer.tradeUnlocked !== true) return t('players.tradeTargetLockedHint', { name: peer.name })
-    return t('players.tradeTooltip', { name: peer.name, loss: tradeLossPercent.value })
-  })
 
   const detailPlayer = computed(() => {
     const current = detail.value
@@ -1033,30 +943,6 @@
       return
     }
     openPrivateChat(current.id)
-  }
-
-  const openTradeDialog = (): void => {
-    const peer = activePeer.value
-    if (!peer) return
-    if (!myTradeStatus.value.unlocked) {
-      toast.error(t('players.tradeLocked'))
-      return
-    }
-    if (peer.tradeUnlocked !== true) {
-      toast.error(t('players.tradeTargetLocked'))
-      return
-    }
-    tradeDialogOpen.value = true
-  }
-
-  const handleTradeRespond = (trade: PlayerTradeOffer, action: 'accept' | 'decline'): void => {
-    const result = dispatchCommand({ type: 'player.trade.respond', offerId: trade.id, action })
-    if (!result.ok) toast.error(t(result.reason ?? 'errors.unknown'))
-  }
-
-  const handleTradeCancel = (trade: PlayerTradeOffer): void => {
-    const result = dispatchCommand({ type: 'player.trade.cancel', offerId: trade.id })
-    if (!result.ok) toast.error(t(result.reason ?? 'errors.unknown'))
   }
 
   const send = (): void => {

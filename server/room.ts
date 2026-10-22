@@ -578,11 +578,6 @@ export class Room {
     }
     item.session.connection.send({ t: 'ack', seq: item.seq })
 
-    // 传感器阵列这类「需要返回值」的命令，单独下发扫描结果
-    if (result.scan) {
-      item.session.connection.send({ t: 'scan', fleets: result.scan })
-    }
-
     return true
   }
 

@@ -61,10 +61,11 @@ const main = async () => {
     .find(item => item && (item.kind === 'derelict' || item.kind === 'ruin'))
   assert.ok(signal, '应存在可领取信号')
   player.discoveredSystems![signal!.systemId] = { at: Date.now(), scans: 1 }
-  const metalBefore = planet.resources.metal
+  const stockBefore = Object.values(player.factory.factory.stock).reduce<number>((sum, value) => sum + (value ?? 0), 0)
   const collected = applyCommand(world, ctx, { type: 'signal.collect', systemId: signal!.systemId })
   assert.equal(collected.ok, true, '领取信号应成功')
-  assert.ok(planet.resources.metal > metalBefore, '奖励应到账')
+  const stockAfter = Object.values(player.factory.factory.stock).reduce<number>((sum, value) => sum + (value ?? 0), 0)
+  assert.ok(stockAfter > stockBefore, '奖励应到账')
   console.log('[max] 信号：奖励到账')
 
   // 5) 星门占领
