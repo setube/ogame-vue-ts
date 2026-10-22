@@ -279,9 +279,6 @@
           </div>
         </Transition>
 
-        <!-- 低电量警告 -->
-        <LowEnergyWarning />
-
         <!-- 内容区域 -->
         <main class="flex-1">
           <Transition name="page" mode="out-in">
@@ -337,8 +334,6 @@
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-    <!-- 详情弹窗 -->
-    <DetailDialog />
     <!-- 更新弹窗 -->
     <UpdateDialog v-model:open="showUpdateDialog" :version-info="updateInfo" />
     <!-- 弱引导提示系统 -->
@@ -385,7 +380,7 @@
   import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
   import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
   import { Input } from '@/components/ui/input'
-  import LowEnergyWarning from '@/components/notifications/LowEnergyWarning.vue'
+  import UpdateDialog from '@/components/dialogs/UpdateDialog.vue'
   import {
     Sidebar,
     SidebarContent,
@@ -413,8 +408,6 @@
     AlertDialogHeader,
     AlertDialogTitle
   } from '@/components/ui/alert-dialog'
-  import DetailDialog from '@/components/dialogs/DetailDialog.vue'
-  import UpdateDialog from '@/components/dialogs/UpdateDialog.vue'
   import HintToast from '@/components/notifications/HintToast.vue'
   import BackToTop from '@/components/common/BackToTop.vue'
   import ChatPanel from '@/components/chat/ChatPanel.vue'
