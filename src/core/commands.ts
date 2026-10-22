@@ -56,7 +56,7 @@ import * as playerTradeLogic from '@/logic/playerTradeLogic'
 import type { MessageCollection } from '@/logic/messageLogic'
 import * as gameLogic from '@/logic/gameLogic'
 import { EXPEDITION_ZONES } from '@/config/gameConfig'
-import type { BuildingId, InfiniteResearchId, LaunchSelection, MaterialId, ModuleType, TechId } from '@/types/factory'
+import type { BuildingId, EquipmentId, InfiniteResearchId, LaunchSelection, MaterialId, ModuleType, TechId } from '@/types/factory'
 import type { OrderSide } from '@/logic/factory/market'
 import type { FreeFleetEventType } from '@/logic/factory/factions'
 import * as factoryActions from '@/logic/factory/actions'
@@ -170,6 +170,8 @@ export type GameCommand =
   | { type: 'factory.assignOre'; instanceId: string; slotIndex: number; ore: MaterialId | null }
   | { type: 'factory.setSlot'; instanceId: string; slotIndex: number; recipeId: string | null }
   | { type: 'factory.setModule'; instanceId: string; moduleType: ModuleType; count: number }
+  | { type: 'factory.equipment.equip'; equipmentId: EquipmentId }
+  | { type: 'factory.equipment.unequip'; equippedId: string }
   | { type: 'factory.bindTech'; instanceId: string; slotIndex: number; techId: TechId | null }
   | { type: 'factory.toggle'; instanceId: string }
   | { type: 'factory.toggleCoal'; instanceId: string }
@@ -1139,6 +1141,16 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
     }
     case 'factory.setModule': {
       return factoryActions.setModuleAccount(player.factory, command.instanceId, command.moduleType, command.count)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.equipment.equip': {
+      return factoryActions.equipEquipmentAccount(player.factory, command.equipmentId)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.equipment.unequip': {
+      return factoryActions.unequipEquipmentAccount(player.factory, command.equippedId)
         ? succeed()
         : fail('errors.requirementsNotMet')
     }

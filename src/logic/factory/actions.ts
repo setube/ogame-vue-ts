@@ -1,5 +1,6 @@
 import type {
   BuildingId,
+  EquipmentId,
   FactoryAccount,
   InfiniteResearchId,
   LaunchSelection,
@@ -45,6 +46,7 @@ import {
 } from './factions'
 import { addFactionRepAccount, repOfAccount, settleWaveAccount } from './account'
 import { productionWindowOf } from './diagnostics'
+import { equipAccount, unequipAccount } from './equipment'
 
 /**
  * 工厂账户的可变更操作。
@@ -194,6 +196,13 @@ export const toggleCoalAccount = (account: FactoryAccount, instanceId: string): 
   inst.coalMode = !inst.coalMode
   return true
 }
+
+/* -------------------------------- 装备 -------------------------------- */
+export const equipEquipmentAccount = (account: FactoryAccount, equipmentId: EquipmentId): boolean =>
+  equipAccount(account.factory, equipmentId)
+
+export const unequipEquipmentAccount = (account: FactoryAccount, equippedId: string): boolean =>
+  unequipAccount(account.factory, equippedId)
 
 export const placeMarketOrderAccount = (
   account: FactoryAccount,

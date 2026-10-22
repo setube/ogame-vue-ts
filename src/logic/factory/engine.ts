@@ -45,6 +45,7 @@ import {
 import { MATERIALS, MINEABLE } from '@/config/factory/materials'
 import { RECIPE_MAP, RECIPES } from '@/config/factory/recipes'
 import { TECH_MAP } from '@/config/factory/techs'
+import { equipmentEffects } from './equipment'
 
 /** 引擎外部上下文 */
 export interface FactoryContext {
@@ -80,6 +81,7 @@ export function createFactoryState(preset: keyof typeof ORE_PRESETS = 'standard'
     fluids: {},
     payloads: {},
     equipment: {},
+    equipped: [],
     buildings: [],
     techs: [],
     infiniteResearch: { ...INITIAL_INFINITE },
@@ -103,6 +105,7 @@ export function normalizeFactoryState(state: PlanetFactory): PlanetFactory {
     ...createFactoryState('standard'),
     ...state,
     stock: { ...createFactoryState('standard').stock, ...state.stock },
+    equipped: state.equipped ?? [],
     oreReserveMax: state.oreReserveMax ?? { ...(state.oreReserve ?? {}) },
     researchProgress: state.researchProgress ?? {},
     priority: state.priority ?? {},
@@ -320,7 +323,11 @@ export function setModuleCount(state: PlanetFactory, instanceId: string, type: M
   if (!inst) return false
   const def = BUILDINGS[inst.type]
   if (!def.moduleSlots) return false
-  const capacity = Math.floor(inst.level / 4) + (state.techs.includes('robotLogistics') ? 1 : 0) + (state.moduleSlotBonus ?? 0)
+  const capacity =
+    Math.floor(inst.level / 4) +
+    (state.techs.includes('robotLogistics') ? 1 : 0) +
+    (state.moduleSlotBonus ?? 0) +
+    equipmentEffects(state).moduleSlots
   const current = inst.modules.filter(m => m === type).length
   const target = Math.max(0, Math.min(capacity - (inst.modules.length - current), count))
   if (target === current) return true
@@ -416,6 +423,7 @@ function slotSpeed(inst: BuildingInstance, recipe: RecipeDef, ctx: FactoryContex
   if (recipe.category === 'smelt') speed *= 1 + 0.1 * (ctx.techs.includes('smeltingOptimization') ? 1 : 0) + 0.05 * ctx.infinite.smelting
   if (inst.type === 'assembler') speed *= 1 + 0.1 * (ctx.techs.includes('advancedAssembly') ? 1 : 0)
   speed *= 1 + (state.recipeBonus?.[recipe.id] ?? 0)
+  speed *= 1 + equipmentEffects(state).speedBonus
   return speed
 }
 
@@ -428,6 +436,7 @@ function miningRate(inst: BuildingInstance, ctx: FactoryContext, state: PlanetFa
     else rate *= 1 + 0.1 * (ctx.techs.includes('miningEfficiency') ? 1 : 0)
   }
   rate *= 1 + 0.02 * ctx.infinite.mining
+  rate *= 1 + equipmentEffects(state).speedBonus
   if (inst.type === 'oilWell') {
     const max = state.oreReserveMax?.crudeOil ?? 0
     const left = state.oreReserve.crudeOil ?? 0

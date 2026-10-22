@@ -12,6 +12,7 @@ import {
   tickFactory
 } from '@/logic/factory/engine'
 import type { FactoryContext } from '@/logic/factory/engine'
+import { equipAccount, equipmentEffects, unequipAccount } from '@/logic/factory/equipment'
 import { TECH_MAP } from '@/config/factory/techs'
 
 function ctx(now = 0): FactoryContext {
@@ -201,4 +202,36 @@ console.log('工厂引擎冒烟通过：自举链路、电力满足率、研究�
   assert.equal(report.produced.ironGear ?? 0, 0, '低优先的齿轮应断料')
 }
 
-console.log('工厂引擎冒烟通过：自举链路、电力满足率、研究推进、库存上限、波次结算、诊断面板、配给优先级')
+// ---------- 8. 工程服装备：网格、个人电网与效果 ----------
+{
+  const state = createFactoryState('standard')
+  state.suit = 'modular'
+  state.equipment.personalSolar = 1
+  state.equipment.exoskeleton = 1
+  assert.ok(equipAccount(state, 'personalSolar'), '太阳能板应可装备')
+  assert.ok(equipAccount(state, 'exoskeleton'), '外骨骼应可装备')
+  let effects = equipmentEffects(state)
+  assert.equal(effects.supply, 30, '个人太阳能应提供 30 kW')
+  assert.equal(effects.demand, 20, '外骨骼应耗电 20 kW')
+  assert.equal(effects.speedBonus, 0.05, '外骨骼应提供 5% 速度')
+  assert.equal(state.equipment.personalSolar, 0, '装备后仓库应扣减')
+
+  state.equipment.personalRobot = 1
+  assert.ok(equipAccount(state, 'personalRobot'), '个人机器人应可装备')
+  effects = equipmentEffects(state)
+  assert.equal(effects.moduleSlots, 0, '供电不足时个人机器人应停用')
+  assert.equal(effects.speedBonus, 0, '供电不足时外骨骼应停用')
+
+  state.equipment.portableReactor = 1
+  assert.ok(equipAccount(state, 'portableReactor'), '便携核反应堆应可装备')
+  effects = equipmentEffects(state)
+  assert.equal(effects.moduleSlots, 1, '供电充足时个人机器人提供 1 个模块槽')
+  assert.equal(effects.speedBonus, 0.05, '供电充足时外骨骼恢复')
+
+  const exo = state.equipped!.find(item => item.equipmentId === 'exoskeleton')!
+  assert.ok(unequipAccount(state, exo.id), '装备应可卸下')
+  assert.equal(state.equipment.exoskeleton, 1, '卸下后应回到仓库')
+  assert.equal(equipmentEffects(state).speedBonus, 0, '卸下后速度加成应消失')
+}
+
+console.log('工厂引擎冒烟通过：自举链路、电力满足率、研究推进、库存上限、波次结算、诊断面板、配给优先级、工程服装备')

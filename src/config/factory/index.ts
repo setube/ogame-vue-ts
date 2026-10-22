@@ -13,6 +13,7 @@ export * from './icons'
 export * from './market'
 export * from './campaign'
 export * from './achievements'
+export * from './equipment'
 
 /** 建筑槽位数：等级即槽位数，上限 16 */
 export function slotsOfLevel(level: number): number {

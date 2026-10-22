@@ -94,6 +94,14 @@ export type PayloadId = 'seedPod' | 'dataCore' | 'industrialSeed' | 'cargoPod' |
 /** 装备是独立物品，存于仓库独立计数区 */
 export type EquipmentId = 'personalSolar' | 'personalBattery' | 'exoskeleton' | 'personalRobot' | 'portableReactor'
 
+/** 已装入工程服网格的装备实例 */
+export interface EquippedItem {
+  id: string
+  equipmentId: EquipmentId
+  x: number
+  y: number
+}
+
 /** 工程服等级 */
 export type SuitTier = 'basic' | 'reinforced' | 'modular'
 
@@ -298,6 +306,8 @@ export interface PlanetFactory {
   payloads: Partial<Record<PayloadId, number>>
   /** 装备独立计数 */
   equipment: Partial<Record<EquipmentId, number>>
+  /** 已装入工程服网格的装备 */
+  equipped?: EquippedItem[]
   buildings: BuildingInstance[]
   /** 已完成科技 */
   techs: TechId[]
