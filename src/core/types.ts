@@ -37,8 +37,6 @@ export interface World {
   locale: Locale
   /** 游戏速度倍率 */
   gameSpeed: number
-  /** 战斗到底模式 */
-  battleToFinish: boolean
   /** 商队（P5，星图上画移动光点用） */
   caravans?: Array<import('@/logic/caravanLogic').Caravan>
   /** 上次生成商队的时间 */
@@ -53,8 +51,6 @@ export interface World {
   galaxyLayout?: import('@/types/galaxy').CycleLayout
   /** 缓存对应的 `${seed}:${cycle}` */
   galaxyLayoutKey?: string
-  /** 成就检查累加秒数（原 achievementCheckCounter） */
-  achievementAccum: number
 }
 
 /** 翻译函数签名（与 useI18n 的 t 兼容；服务端可注入 key 直传实现） */

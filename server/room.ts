@@ -65,8 +65,6 @@ export type JoinResult =
 export interface RoomOptions {
   visibility?: VisibilityMode
   defaultLocale?: Locale
-  /** 新账号的新手保护期（小时），0 表示不保护 */
-  protectionHours?: number
   /** 每个连接最多缓存多少条待发事件 */
   maxEventsPerSession?: number
   /** 每秒最多接受多少条命令 */
@@ -124,7 +122,6 @@ export class Room {
     this.options = {
       visibility: options.visibility ?? 'public',
       defaultLocale: options.defaultLocale ?? state.locale,
-      protectionHours: options.protectionHours ?? 24,
       maxEventsPerSession: options.maxEventsPerSession ?? 200,
       commandRateLimit: options.commandRateLimit ?? 30
     }
@@ -136,8 +133,7 @@ export class Room {
       planets: state.planets,
       debrisFields: state.debrisFields,
       locale: state.locale,
-      gameSpeed: state.gameSpeed,
-      battleToFinish: state.battleToFinish
+      gameSpeed: state.gameSpeed
     })
     // 联机市场为全局共享订单簿；单机仍使用账户本地市场
     this.world.globalMarket = state.globalMarket ?? createGlobalMarketState(Math.floor(Date.now() / 1000))
@@ -602,13 +598,11 @@ export class Room {
         if (this.world.gates) this.state.gates = this.world.gates
         this.announceCaptures(captures)
 
-        // 阶段 3：成就 / 战役
+        // 阶段 3：报告裁剪
         for (const player of cyclePlayers) {
           this.world.player = player
           this.world.locale = this.localeOf(player.id)
-          this.world.achievementAccum = this.state.achievementAccum[player.id] ?? 0
           tickPlayerPostPhase(this.world, this.ctxFor(player, this.localeOf(player.id)), delta)
-          this.state.achievementAccum[player.id] = this.world.achievementAccum
         }
       }
 

@@ -15,7 +15,6 @@ export const createWorld = (init: {
   debrisFields: Record<string, DebrisField>
   locale: Locale
   gameSpeed?: number
-  battleToFinish?: boolean
   players?: Player[]
   cycle?: number
   layoutSeed?: number
@@ -27,9 +26,7 @@ export const createWorld = (init: {
   planets: init.planets,
   debrisFields: init.debrisFields,
   locale: init.locale,
-  gameSpeed: init.gameSpeed ?? 1,
-  battleToFinish: init.battleToFinish ?? false,
-  achievementAccum: 0
+  gameSpeed: init.gameSpeed ?? 1
 })
 
 /** 星球所属周目（由全局星区号推导） */

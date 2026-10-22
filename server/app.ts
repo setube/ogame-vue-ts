@@ -30,10 +30,7 @@ export interface StartOptions {
   dataDir?: string
   visibility?: VisibilityMode
   gameSpeed?: number
-  battleToFinish?: boolean
   locale?: Locale
-  /** 新账号新手保护期（小时） */
-  protectionHours?: number
   /** 每秒命令上限 */
   commandRateLimit?: number
   /** tick 间隔（毫秒） */
@@ -57,7 +54,6 @@ export const startServer = async (options: StartOptions): Promise<RunningServer>
   if (!state) {
     state = createState({
       gameSpeed: options.gameSpeed,
-      battleToFinish: options.battleToFinish,
       locale: options.locale
     })
     console.log('[server] 创建新世界：NPC 已按工厂版 §14.2 下线，星图地点由信号系统生成')
@@ -68,7 +64,6 @@ export const startServer = async (options: StartOptions): Promise<RunningServer>
   const room = new Room(state, {
     visibility: options.visibility,
     defaultLocale: options.locale,
-    protectionHours: options.protectionHours,
     commandRateLimit: options.commandRateLimit
   })
 
@@ -105,7 +100,6 @@ export const startServer = async (options: StartOptions): Promise<RunningServer>
       sendJson(res, 200, {
         protocolVersion: PROTOCOL_VERSION,
         gameSpeed: state.gameSpeed,
-        battleToFinish: state.battleToFinish,
         visibility: room.visibility,
         players: room.playerCount,
         online: room.onlineCount

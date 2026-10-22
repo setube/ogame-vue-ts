@@ -27,15 +27,12 @@ export interface ServerState {
   version: number
   createdAt: number
   gameSpeed: number
-  battleToFinish: boolean
   locale: Locale
   accounts: Record<string, Account>
   players: Record<string, Player>
   /** 星球（key = galaxy:system:position），NPC 已下线后主要承载玩家前哨/星图记录 */
   planets: Record<string, Planet>
   debrisFields: Record<string, DebrisField>
-  /** 每个玩家的成就检查累加器（秒） */
-  achievementAccum: Record<string, number>
   /** 星门状态（玩家占领结果需要落盘） */
   gates?: Record<string, import('@/logic/gateCaptureLogic').GateState>
   /** 全局异步市场订单簿 */
@@ -44,7 +41,6 @@ export interface ServerState {
 
 export interface CreateStateOptions {
   gameSpeed?: number
-  battleToFinish?: boolean
   locale?: Locale
 }
 
@@ -55,13 +51,11 @@ export const createState = (options: CreateStateOptions = {}): ServerState => {
     version: STATE_VERSION,
     createdAt: Date.now(),
     gameSpeed: options.gameSpeed ?? 1,
-    battleToFinish: options.battleToFinish ?? false,
     locale,
     accounts: {},
     players: {},
     planets: {},
-    debrisFields: {},
-    achievementAccum: {}
+    debrisFields: {}
   }
 }
 
@@ -81,7 +75,6 @@ export const parseState = (raw: string): ServerState | null => {
     parsed.players ??= {}
     parsed.planets ??= {}
     parsed.debrisFields ??= {}
-    parsed.achievementAccum ??= {}
     for (const player of Object.values(parsed.players)) {
       if (!player.factory) player.factory = createFactoryAccount()
       else normalizeFactoryAccount(player.factory)

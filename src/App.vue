@@ -437,8 +437,6 @@
   import { tick } from '@/core/engine'
   import { createEngineContext } from '@/core/types'
   import type { EngineEvent } from '@/core/types'
-  import { setBattleRunner } from '@/core/battleRunner'
-  import { workerBattleRunner } from '@/workers/workerBattleRunner'
   import { dispatchCommand, setGameRuntime } from '@/core/runtime'
   import { saveStorage } from '@/services/saveStorage'
   import pkg from '../package.json'
@@ -613,16 +611,12 @@
   // 游戏推进逻辑已抽取到 src/core 下，浏览器与服务端共用同一套代码。
   // 这里把 Pinia 中的对象引用交给引擎，引擎的就地修改会直接触发响应式更新。
   // ============================================================
-  // 浏览器端：战斗计算继续交给 Web Worker，避免阻塞主线程
-  setBattleRunner(workerBattleRunner)
-
   const world = createGameWorld({
     player: gameStore.player,
     planets: universeStore.planets,
     debrisFields: universeStore.debrisFields,
     locale: gameStore.locale,
-    gameSpeed: gameStore.gameSpeed,
-    battleToFinish: gameStore.battleToFinish
+    gameSpeed: gameStore.gameSpeed
   })
 
   // 把 store 侧可能变化的字段同步进 World（引擎不直接读取 store）
@@ -630,7 +624,6 @@
     world.player = gameStore.player
     world.locale = gameStore.locale
     world.gameSpeed = gameStore.gameSpeed
-    world.battleToFinish = gameStore.battleToFinish
   }
 
   // 引擎事件 → UI 呈现（浏览器通知 / 应用内 toast）

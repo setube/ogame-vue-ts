@@ -13,8 +13,6 @@
  *   NPC_COUNT=200         新建世界时的 NPC 星球数（已废弃，NPC 已下线）
  *   VISIBILITY=public     public | full
  *   LOCALE=zh-CN          默认语言
- *   BATTLE_TO_FINISH=0    1 = 战斗到底模式
- *   NEWBIE_PROTECTION_HOURS=24  新账号新手保护期（0 = 关闭）
  *   COMMAND_RATE_LIMIT=30       每秒每人命令上限
  *   TICK_MS=1000          tick 间隔
  *   AUTOSAVE_MS=30000     自动存档间隔
@@ -33,11 +31,6 @@ setRouteMode(env.ROUTE_DISTANCE_MODE)
 const num = (value: string | undefined, fallback: number): number => {
   const parsed = Number(value)
   return Number.isFinite(parsed) ? parsed : fallback
-}
-
-const bool = (value: string | undefined, fallback: boolean): boolean => {
-  if (value === undefined) return fallback
-  return value === '1' || value.toLowerCase() === 'true'
 }
 
 const lanAddress = (): string => {
@@ -60,9 +53,7 @@ const running = await startServer({
   dataDir: resolve(env.DATA_DIR ?? 'data'),
   visibility,
   gameSpeed: num(env.GAME_SPEED, 1),
-  battleToFinish: bool(env.BATTLE_TO_FINISH, false),
   locale: (env.LOCALE ?? 'zh-CN') as Locale,
-  protectionHours: num(env.NEWBIE_PROTECTION_HOURS, 24),
   commandRateLimit: num(env.COMMAND_RATE_LIMIT, 30),
   tickMs: num(env.TICK_MS, 1000),
   autosaveMs: num(env.AUTOSAVE_MS, 30_000)

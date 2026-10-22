@@ -27,7 +27,6 @@ const world = createWorld({
   debrisFields: {},
   locale: 'zh-CN',
   gameSpeed: 1,
-  battleToFinish: true,
   layoutSeed: SEED
 })
 

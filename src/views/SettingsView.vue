@@ -121,15 +121,6 @@
             {{ gameStore.isPaused ? t('settings.resume') : t('settings.pause') }}
           </Button>
         </div>
-
-        <!-- 战斗模式 -->
-        <div class="flex items-center justify-between p-4 border rounded-lg">
-          <div class="space-y-1">
-            <h3 class="font-medium">{{ t('settings.battleMode') }}</h3>
-            <p class="text-sm text-muted-foreground">{{ t('settings.battleModeDesc') }}</p>
-          </div>
-          <Switch :checked="gameStore.battleToFinish" @update:checked="(val: boolean) => (gameStore.battleToFinish = val)" />
-        </div>
       </CardContent>
     </Card>
 

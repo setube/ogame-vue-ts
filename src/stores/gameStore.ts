@@ -17,7 +17,6 @@ export const useGameStore = defineStore('game', {
     isPaused: false,
     gameSpeed: 1,
     caravans: [] as Array<{ id: string; fromSystemId: string; toSystemId: string; departAt: number; arriveAt: number }>,
-    battleToFinish: true, // 鎴樻枟鍒板簳妯″紡锛歠alse=缁忓吀妯″紡(6鍥炲悎骞冲眬)锛宼rue=鎴樻枟鍒板簳(鏈€澶?00鍥炲悎)
     player: {
       id: 'player1',
       name: '',
