@@ -39,7 +39,9 @@ chmod +x deploy-fnos.sh
 
 ```bash
 ./deploy-fnos.sh                 # 首次部署：构建 + 启动
+./deploy-fnos.sh --tree "Factory"          # 部署前切换到 Factory 分支
 ./deploy-fnos.sh --update        # git pull + 按需重建 + 启动
+./deploy-fnos.sh --update --tree "Factory" # 更新并保持 Factory 分支
 ./deploy-fnos.sh --start         # 只启动
 ./deploy-fnos.sh --stop          # 停止并移除容器
 ./deploy-fnos.sh --restart       # 重启
@@ -50,6 +52,8 @@ chmod +x deploy-fnos.sh
 ./deploy-fnos.sh --base-image docker.m.daocloud.io/library/node:22-alpine
 ./deploy-fnos.sh --china         # 国内 npm + 基础镜像源
 ```
+
+`--tree` 用于部署前切换 git 分支或标签：脚本会 `git fetch`，本地有该分支则 checkout，只有远端分支则创建同名跟踪分支，然后按需快进。工作区有未提交修改时 git 可能拒绝切换，请先提交或 stash。非 git 目录使用 `--tree` 会直接报错。
 
 存档位于 `./data/world.json`，重建容器不会删除。
 

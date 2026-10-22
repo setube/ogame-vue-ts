@@ -235,12 +235,18 @@ cd ogame
 
 chmod +x deploy-fnos.sh
 ./deploy-fnos.sh
+
+# 如需部署 Factory 分支：
+./deploy-fnos.sh --tree "Factory"
 ```
 
 后续更新：
 
 ```bash
 ./deploy-fnos.sh --update
+
+# 保持 Factory 分支并更新：
+./deploy-fnos.sh --update --tree "Factory"
 ```
 
 更多命令：

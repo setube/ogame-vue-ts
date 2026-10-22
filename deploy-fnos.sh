@@ -9,6 +9,7 @@
 #  停止：       ./deploy-fnos.sh --stop
 #
 #  可选参数：
+#    --tree "Factory"                 部署前切换到指定分支 / 标签
 #    --port 8080                      改宿主机端口（默认 25122）
 #    --registry https://registry.npmmirror.com   国内 npm 加速
 #    --base-image docker.m.daocloud.io/library/node:22-alpine   基础镜像换源
@@ -25,6 +26,7 @@ TAG="noskyman:latest"
 REG="https://registry.npmjs.org"
 BASE_IMAGE="node:22-alpine"
 PORT="25122"
+TREE=""
 
 usage() {
   sed -n '3,20p' "$0" | sed 's/^# \{0,1\}//'
@@ -40,6 +42,14 @@ while [[ $# -gt 0 ]]; do
     --logs)       ACTION="logs"; shift ;;
     --status)     ACTION="status"; shift ;;
     --force|-f)   FORCE_BUILD=1; shift ;;
+    --tree)
+      TREE="${2:-}"
+      if [[ -z "$TREE" || "$TREE" == -* ]]; then
+        echo "错误：--tree 需要分支名或标签，例如：--tree \"Factory\""
+        exit 1
+      fi
+      shift 2
+      ;;
     --tag)        TAG="${2:-}"; shift 2 ;;
     --registry)   REG="${2:-}"; shift 2 ;;
     --base-image) BASE_IMAGE="${2:-}"; shift 2 ;;
@@ -107,9 +117,45 @@ for legacy in ogame ogame-vue-ts; do
   fi
 done
 
+# 切换到指定分支 / 标签（--tree）
+switch_tree() {
+  if ! git rev-parse --git-dir >/dev/null 2>&1; then
+    echo "错误：--tree 需要在 git 仓库中运行（当前目录不是 git 仓库）"
+    exit 1
+  fi
+
+  echo "==> 切换分支/标签：$TREE"
+  git fetch origin --prune --tags 2>/dev/null || echo "提示：git fetch 失败，尝试使用本地已有引用"
+
+  if git show-ref --verify --quiet "refs/heads/$TREE"; then
+    git checkout "$TREE"
+  elif git show-ref --verify --quiet "refs/remotes/origin/$TREE"; then
+    git checkout -B "$TREE" "origin/$TREE"
+  else
+    git checkout "$TREE" || {
+      echo "错误：找不到分支或标签 $TREE"
+      exit 1
+    }
+  fi
+
+  # 有上游时快进到最新；部署时失败只提示，更新时失败直接退出
+  if git rev-parse --abbrev-ref --symbolic-full-name '@{u}' >/dev/null 2>&1; then
+    if ! git pull --ff-only; then
+      if [[ "$ACTION" == "update" ]]; then
+        echo "git pull 失败，请手动处理"
+        exit 1
+      fi
+      echo "提示：当前分支无法快进，继续使用本地版本"
+    fi
+  fi
+  echo "==> 当前版本：$(git rev-parse --short HEAD)（$(git rev-parse --abbrev-ref HEAD)）"
+}
+
 case "$ACTION" in
   deploy|update)
-    if [[ "$ACTION" == "update" ]]; then
+    if [[ -n "$TREE" ]]; then
+      switch_tree
+    elif [[ "$ACTION" == "update" ]]; then
       if git rev-parse --git-dir >/dev/null 2>&1; then
         echo "==> 拉取最新代码"
         git pull --ff-only || { echo "git pull 失败，请手动处理"; exit 1; }
