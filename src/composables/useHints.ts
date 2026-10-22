@@ -35,14 +35,6 @@ const hints: Hint[] = [
     delay: 500
   },
   {
-    id: 'fleet_intro',
-    route: '/fleet',
-    titleKey: 'hints.fleet.title',
-    messageKey: 'hints.fleet.message',
-    icon: 'plane',
-    delay: 500
-  },
-  {
     id: 'galaxy_intro',
     route: '/galaxy',
     titleKey: 'hints.galaxy.title',
@@ -56,30 +48,6 @@ const hints: Hint[] = [
     titleKey: 'hints.messages.title',
     messageKey: 'hints.messages.message',
     icon: 'mail',
-    delay: 500
-  },
-  {
-    id: 'officers_intro',
-    route: '/officers',
-    titleKey: 'hints.officers.title',
-    messageKey: 'hints.officers.message',
-    icon: 'users',
-    delay: 500
-  },
-  {
-    id: 'simulator_intro',
-    route: '/battle-simulator',
-    titleKey: 'hints.simulator.title',
-    messageKey: 'hints.simulator.message',
-    icon: 'swords',
-    delay: 500
-  },
-  {
-    id: 'campaign_intro',
-    route: '/campaign',
-    titleKey: 'hints.campaign.title',
-    messageKey: 'hints.campaign.message',
-    icon: 'map',
     delay: 500
   },
   {

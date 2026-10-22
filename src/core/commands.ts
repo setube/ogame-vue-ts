@@ -50,7 +50,6 @@ import * as officerLogic from '@/logic/officerLogic'
 import * as planetLogic from '@/logic/planetLogic'
 import * as resourceLogic from '@/logic/resourceLogic'
 import * as waitingQueueLogic from '@/logic/waitingQueueLogic'
-import * as campaignLogic from '@/logic/campaignLogic'
 import * as messageLogic from '@/logic/messageLogic'
 import * as playerTradeLogic from '@/logic/playerTradeLogic'
 import type { MessageCollection } from '@/logic/messageLogic'
@@ -141,13 +140,6 @@ export type GameCommand =
   | { type: 'queue.addWaiting'; kind: 'research'; itemType: TechnologyType; targetLevel: number }
   | { type: 'queue.addWaiting'; kind: 'ship'; planetId: string; itemType: ShipType; quantity: number }
   | { type: 'queue.addWaiting'; kind: 'defense'; planetId: string; itemType: DefenseType; quantity: number }
-  | { type: 'campaign.start'; questId: string }
-  | { type: 'campaign.claim'; questId: string }
-  | {
-      type: 'campaign.choice'
-      effect: 'unlock_branch'
-      branchId?: string
-    }
   // 消息 / 通知（服务端权威数组）
   | { type: 'messages.clear'; collections: MessageCollection[] }
   | { type: 'messages.delete'; collection: MessageCollection; id: string }
@@ -743,37 +735,6 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
       return succeed({ galaxyScan: { systemId: target.id, scans, tier: scans >= 2 ? 2 : 1 } })
     }
 
-    case 'campaign.start': {
-      // 老存档没有战役进度，懒初始化，避免报"战役未初始化"
-      if (!player.campaignProgress) {
-        player.campaignProgress = campaignLogic.initializeCampaignProgress(player)
-      }
-      const result = campaignLogic.startQuest(player, command.questId)
-      if (!result.success) return fail(result.error ?? 'errors.requirementsNotMet')
-      return succeed()
-    }
-    case 'campaign.claim': {
-      if (!player.campaignProgress) {
-        player.campaignProgress = campaignLogic.initializeCampaignProgress(player)
-      }
-      const result = campaignLogic.claimQuestRewards(player, command.questId)
-      if (!result.success) return fail(result.error ?? 'errors.requirementsNotMet')
-      return succeed()
-    }
-    case 'campaign.choice': {
-      if (command.effect !== 'unlock_branch') return fail()
-      if (!command.branchId) return fail()
-      if (!player.campaignProgress) {
-        player.campaignProgress = campaignLogic.initializeCampaignProgress(player)
-      }
-      if (!player.campaignProgress.unlockedBranches) {
-        player.campaignProgress.unlockedBranches = []
-      }
-      if (!player.campaignProgress.unlockedBranches.includes(command.branchId)) {
-        player.campaignProgress.unlockedBranches.push(command.branchId)
-      }
-      return succeed()
-    }
     case 'queue.addWaiting': {
       if (command.kind === 'research') {
         const item = waitingQueueLogic.createResearchWaitingItem(command.itemType, command.targetLevel)

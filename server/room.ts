@@ -30,7 +30,6 @@ import { generatePlanetName } from '@/logic/nameGenerator'
 import * as oreDepositLogic from '@/logic/oreDepositLogic'
 import { createToken, hashPassword, verifyPassword } from './auth'
 import { applyMaxAccount } from '@/logic/devAccount'
-import { checkAllActiveQuestsProgress, initializeCampaignProgress } from '@/logic/campaignLogic'
 import type { Account, ServerState } from './state'
 
 /** 与具体 WebSocket 实现解耦的连接抽象 */
@@ -357,8 +356,6 @@ export class Room {
     const player = gameLogic.initializePlayer(account.id, account.name)
     player.lastSeenAt = Date.now()
     player.planets = [this.createHomePlanet(account)]
-    // 服务端创建玩家时初始化战役进度，否则 campaign.start 会报 notInitialized
-    player.campaignProgress = initializeCampaignProgress(player)
     player.points = 0
     player.bonusPoints = 0
     if (this.options.protectionHours > 0) {
@@ -440,7 +437,6 @@ export class Room {
       player = this.createPlayer(resolvedAccount)
     }
     // 旧存档登录时按当前战役版本迁移，新增章节不会被旧进度跳过
-    player.campaignProgress = initializeCampaignProgress(player)
     this.syncPlayers()
 
     // 同一玩家重连：踢掉旧连接
@@ -642,9 +638,6 @@ export class Room {
           this.world.player = player
           this.world.locale = this.localeOf(player.id)
           await tickPlayerPhase(this.world, this.ctxFor(player, this.localeOf(player.id)), now, delta)
-          if (this.world.player.campaignProgress) {
-            checkAllActiveQuestsProgress(this.world.player, this.world)
-          }
         }
 
         // 阶段 2：星门等世界级状态（NPC 已按工厂版 §14.2 下线）

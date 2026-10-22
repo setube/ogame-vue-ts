@@ -120,7 +120,6 @@
                 :data-nav-path="item.path"
                 :is-active="$route.path === item.path"
                 :tooltip="item.name.value"
-                :disabled="!isFeatureUnlocked(item.path)"
                 @click="navigateTo(item.path)"
               >
                 <component :is="item.icon" />
@@ -131,10 +130,6 @@
                   class="bg-destructive text-destructive-foreground"
                 >
                   {{ unreadMessagesCount }}
-                </SidebarMenuBadge>
-                <!-- 正在执行的舰队任务数量 -->
-                <SidebarMenuBadge v-if="item.path === '/fleet' && activeFleetMissionsCount > 0" class="bg-primary text-primary-foreground">
-                  {{ activeFleetMissionsCount }}
                 </SidebarMenuBadge>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -339,9 +334,6 @@
           </div>
         </Transition>
 
-        <!-- 即将到来的敌对舰队警告 -->
-        <IncomingFleetAlerts @open-panel="openEnemyAlertPanel" />
-
         <!-- 低电量警告 -->
         <LowEnergyWarning />
 
@@ -385,9 +377,6 @@
       <BackToTop />
       <!-- 队列通知 -->
       <QueueNotifications />
-
-      <!-- 敌方警报 -->
-      <EnemyAlertNotifications ref="enemyAlertNotificationsRef" />
 
       <!-- 星际通讯站（仅联机模式） -->
       <ChatPanel v-if="netStore.enabled" />
@@ -456,10 +445,8 @@
   import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
   import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
   import { Input } from '@/components/ui/input'
-  import IncomingFleetAlerts from '@/components/notifications/IncomingFleetAlerts.vue'
   import LowEnergyWarning from '@/components/notifications/LowEnergyWarning.vue'
   import OreDepositWarning from '@/components/notifications/OreDepositWarning.vue'
-  import EnemyAlertNotifications from '@/components/notifications/EnemyAlertNotifications.vue'
   import QueueNotifications from '@/components/notifications/QueueNotifications.vue'
   import {
     Sidebar,
@@ -501,11 +488,8 @@
     Sun,
     Home,
     Building2,
-    Rocket,
     Mail,
     Globe,
-    Users,
-    Swords,
     Languages,
     Settings,
     Wrench,
@@ -513,11 +497,9 @@
     ChevronsUpDown,
     ChevronDown,
     ChevronUp,
-    Pencil,
-    Scroll
+    Pencil
   } from 'lucide-vue-next'
   import * as gameLogic from '@/logic/gameLogic'
-  import * as campaignLogic from '@/logic/campaignLogic'
   import * as planetLogic from '@/logic/planetLogic'
   import * as officerLogic from '@/logic/officerLogic'
   import * as resourceLogic from '@/logic/resourceLogic'
@@ -556,7 +538,6 @@
   const { t } = useI18n()
   const { BUILDINGS, TECHNOLOGIES } = useGameConfig()
   const appUpdate = useAppUpdate()
-  const enemyAlertNotificationsRef = ref<InstanceType<typeof EnemyAlertNotifications> | null>(null)
   // ConfirmDialog 状态
   const confirmDialogOpen = ref(false)
   const confirmDialogTitle = ref('')
@@ -582,11 +563,6 @@
   const renameDialogOpen = ref(false)
   const renamingPlanetId = ref<string | null>(null)
   const newPlanetName = ref('')
-  // 功能解锁要求配置
-  const featureRequirements: Record<string, { building: BuildingType; level: number }> = {
-    '/fleet': { building: BuildingType.Shipyard, level: 1 },
-    '/officers': { building: BuildingType.Shipyard, level: 1 }
-  }
 
   // 判断是否为首页
   const isHomePage = computed(() => router.currentRoute.value.path === '/')
@@ -606,11 +582,7 @@
   const navItems = computed(() => [
     { name: computed(() => t('nav.overview')), path: '/overview', icon: Home },
     { name: computed(() => t('nav.base')), path: '/base', icon: Building2 },
-    { name: computed(() => t('nav.fleet')), path: '/fleet', icon: Rocket },
-    { name: computed(() => t('nav.officers')), path: '/officers', icon: Users },
-    { name: computed(() => t('nav.simulator')), path: '/battle-simulator', icon: Swords },
     { name: computed(() => t('nav.galaxy')), path: '/galaxy', icon: Globe },
-    { name: computed(() => t('nav.campaign')), path: '/campaign', icon: Scroll },
     { name: computed(() => t('nav.messages')), path: '/messages', icon: Mail },
     { name: computed(() => t('nav.settings')), path: '/settings', icon: Settings },
     // GM菜单在启用GM模式时显示
@@ -655,13 +627,6 @@
     const unreadSpies = gameStore.player.spyReports.filter(r => !r.read).length
     const unreadMissions = gameStore.player.missionReports?.filter(r => !r.read).length || 0
     return unreadBattles + unreadSpies + unreadMissions
-  })
-
-  // 正在执行的舰队任务数量（包括飞行中的导弹）
-  const activeFleetMissionsCount = computed(() => {
-    const fleetMissions = gameStore.player.fleetMissions.filter(m => m.status === 'outbound' || m.status === 'returning').length
-    const flyingMissiles = gameStore.player.missileAttacks?.filter(m => m.status === 'flying').length || 0
-    return fleetMissions + flyingMissiles
   })
 
   // 月球相关
@@ -827,9 +792,6 @@
         gameStore.player.bonusPoints = Math.max(0, gameStore.player.points - basePoints)
       }
 
-      // 迁移旧存档的战役进度（新增章节、旧版本任务状态修复）
-      gameStore.player.campaignProgress = campaignLogic.initializeCampaignProgress(gameStore.player)
-
       // 初始化或更新玩家积分
       gameStore.player.points = publicLogic.calculatePlayerPoints(gameStore.player)
 
@@ -839,8 +801,6 @@
     const initialPlanet = planetLogic.createInitialPlanet(gameStore.player.id, t('planet.homePlanet'))
     gameStore.player.planets = [initialPlanet]
     gameStore.currentPlanetId = initialPlanet.id
-    gameStore.player.campaignProgress = campaignLogic.initializeCampaignProgress(gameStore.player)
-    // 新玩家不再生成 NPC 星球；星图 POI 由信号系统承载
     // 初始化玩家积分
     gameStore.player.points = publicLogic.calculatePlayerPoints(gameStore.player)
   }
@@ -939,12 +899,6 @@
     } finally {
       isTicking = false
     }
-  }
-
-
-  // 打开敌方警报面板
-  const openEnemyAlertPanel = () => {
-    enemyAlertNotificationsRef.value?.open()
   }
 
   // 启动游戏循环
@@ -1054,16 +1008,6 @@
     renameDialogOpen.value = false
     renamingPlanetId.value = null
     newPlanetName.value = ''
-  }
-
-  // 检查功能是否解锁
-  const isFeatureUnlocked = (path: string): boolean => {
-    const requirement = featureRequirements[path]
-    if (!requirement) {
-      return true
-    }
-    const currentLevel = planet.value?.buildings[requirement.building] || 0
-    return currentLevel >= requirement.level
   }
 
   // 切换到月球

@@ -272,7 +272,6 @@ const REPORT_KEYS = [
   'battleReports',
   'spyReports',
   'missionReports',
-  'questNotifications',
   'playerTrades',
   'chatMessages'
 ] as const

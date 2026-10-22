@@ -19,7 +19,7 @@ import * as planetLogic from '@/logic/planetLogic'
 import * as fleetLogic from '@/logic/fleetLogic'
 import * as buildingLogic from '@/logic/buildingLogic'
 import * as waitingQueueLogic from '@/logic/waitingQueueLogic'
-import type { Resources, FleetMission, Planet, DebrisField, QuestNotification } from '@/types/game'
+import type { Resources, FleetMission, Planet, DebrisField, MissionReport } from '@/types/game'
 import { BuildingType, DefenseType, MissionType, OfficerType, ShipType, TechnologyType } from '@/types/game'
 
 const t = (key: string) => key
@@ -430,25 +430,28 @@ const runCommandScenario = async () => {
 
   // 4.3) 消息/通知的删除、清空、已读必须走命令层
   const messageTime = Date.now()
-  const firstNotice: QuestNotification = {
-    id: 'smoke-quest-1',
+  const firstNotice: MissionReport = {
+    id: 'smoke-mission-1',
     timestamp: messageTime,
-    questId: 'quest_smoke',
-    questTitleKey: 'campaign.smoke.title',
-    eventType: 'unlocked',
-    messageKey: 'campaign.smoke.unlocked',
+    missionType: MissionType.Transport,
+    originPlanetId: home.id,
+    originPlanetName: home.name,
+    targetPosition: { ...home.position },
+    targetPlanetName: home.name,
+    success: true,
+    message: 'ok',
     read: false
   }
-  const secondNotice: QuestNotification = {
+  const secondNotice: MissionReport = {
     ...firstNotice,
-    id: 'smoke-quest-2',
+    id: 'smoke-mission-2',
     timestamp: messageTime + 1
   }
-  player.questNotifications = [firstNotice, secondNotice]
+  player.missionReports = [firstNotice, secondNotice]
 
   const markRead = applyCommand(world, ctx, {
     type: 'messages.markRead',
-    collections: ['questNotifications'],
+    collections: ['missionReports'],
     id: firstNotice.id
   })
   if (!markRead.ok || !firstNotice.read) fail('场景 C：消息已读命令未生效')
@@ -456,27 +459,16 @@ const runCommandScenario = async () => {
 
   const deleted = applyCommand(world, ctx, {
     type: 'messages.delete',
-    collection: 'questNotifications',
+    collection: 'missionReports',
     id: secondNotice.id
   })
-  if (!deleted.ok || player.questNotifications.length !== 1) fail('场景 C：消息删除命令未生效')
+  if (!deleted.ok || player.missionReports.length !== 1) fail('场景 C：消息删除命令未生效')
 
   const cleared = applyCommand(world, ctx, {
     type: 'messages.clear',
-    collections: ['questNotifications']
+    collections: ['missionReports']
   })
-  if (!cleared.ok || player.questNotifications.length !== 0) fail('场景 C：消息清空命令未生效')
-
-  // 4.4) 战役分支解锁必须走命令层
-  const branchResult = applyCommand(world, ctx, {
-    type: 'campaign.choice',
-    effect: 'unlock_branch',
-    branchId: 'branch_smoke'
-  })
-  if (!branchResult.ok) fail(`场景 C：战役分支解锁失败（${branchResult.reason}）`)
-  if (!player.campaignProgress?.unlockedBranches?.includes('branch_smoke')) {
-    fail('场景 C：战役分支解锁未写入进度')
-  }
+  if (!cleared.ok || player.missionReports.length !== 0) fail('场景 C：消息清空命令未生效')
 
   // 恢复资源，避免影响后续军官等场景
   home.resources = { metal: 1_000_000, crystal: 1_000_000, deuterium: 1_000_000, darkMatter: 1_000_000, energy: 0 }

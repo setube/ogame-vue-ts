@@ -15,8 +15,7 @@ import { signalOf } from '@/logic/signalLogic'
 import { DEFAULT_LAYOUT_SEED, regionOfGalaxy } from '@/config/galaxyConfig'
 import * as gameLogic from '@/logic/gameLogic'
 import * as planetLogic from '@/logic/planetLogic'
-import { BuildingType, MissionType, ObjectiveType, TechnologyType } from '@/types/game'
-import { checkObjectiveProgress } from '@/logic/campaignLogic'
+import { BuildingType, MissionType, TechnologyType } from '@/types/game'
 import type { Player } from '@/types/game'
 
 const main = async () => {
@@ -104,18 +103,6 @@ const main = async () => {
   assert.equal(player.cycle, cycleBefore + 1, '倒计时结束应换周目')
   assert.equal(player.planets.length, 1, '旧帝国拆除，保留新家园')
   console.log(`[max] 跃迁：第 ${cycleBefore} → ${player.cycle} 周目，新家园 ${player.planets[0]!.position.galaxy}:${player.planets[0]!.position.system}`)
-
-  // 7) 战役新目标类型：星图相关进度可被正确统计
-  const objective = (type: string, required = 1) => ({ id: `obj_${type}`, type, required }) as never
-  assert.ok(checkObjectiveProgress(player, objective(ObjectiveType.ScanSystem, 1)) >= 1, '扫描目标应完成')
-  assert.ok(checkObjectiveProgress(player, objective(ObjectiveType.NameSystem, 1)) >= 1, '命名目标应完成')
-  assert.ok(checkObjectiveProgress(player, objective(ObjectiveType.CollectSignal, 1)) >= 1, '信号目标应完成')
-  assert.ok(
-    checkObjectiveProgress(player, objective(ObjectiveType.CaptureGate, 1), { gates: world.gates }) >= 1,
-    '星门目标应完成'
-  )
-  assert.ok(checkObjectiveProgress(player, objective(ObjectiveType.CycleJump, 1)) >= 1, '跃迁目标应完成')
-  console.log('[max] 战役目标：扫描 / 命名 / 信号 / 星门 / 跃迁 五种进度均可统计')
 
   console.log('✅ 满级账号集成测试通过：满级 / 命名 / 信号 / 星门 / 跃迁 全部正常')
 }

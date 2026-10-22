@@ -140,16 +140,6 @@
                 <div class="text-muted-foreground">{{ t('galaxyMap.scanStatus') }}</div>
                 <div class="font-medium">{{ systemScan ? t('galaxyMap.scanned') : t('galaxyMap.unscanned') }}</div>
               </div>
-              <div v-if="slotDebris" class="col-span-2 rounded-lg bg-muted/50 p-2">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-muted-foreground">{{ t('galaxyView.debrisField') }}</span>
-                  <span class="flex items-center gap-1 font-medium">
-                    <ResourceIcon type="metal" size="sm" />{{ formatNumber(slotDebris.resources.metal) }}
-                    <span class="text-muted-foreground">/</span>
-                    <ResourceIcon type="crystal" size="sm" />{{ formatNumber(slotDebris.resources.crystal) }}
-                  </span>
-                </div>
-              </div>
               <div v-if="slotOreDeposits" class="col-span-2 rounded-lg bg-muted/50 p-2">
                 <div class="mb-1 text-muted-foreground">{{ t('galaxyView.oreDeposits') }}</div>
                 <div class="flex flex-wrap gap-x-3 gap-y-0.5 font-medium">
@@ -180,41 +170,6 @@
               <Button v-if="isOwnPlanet(selectedSlot.planet)" class="col-span-2" @click="switchToPlanet(selectedSlot.planet!.id)">
                 <Home class="mr-2 h-4 w-4" />
                 {{ t('galaxyMap.goToPlanet') }}
-              </Button>
-              <Button
-                v-if="selectedSlot.planet && !isOwnPlanet(selectedSlot.planet) && systemScan"
-                variant="outline"
-                @click="showPlanetActions(selectedSlot.planet, 'spy')"
-              >
-                <Eye class="mr-2 h-4 w-4" />{{ t('galaxyView.scout') }}
-              </Button>
-              <Button
-                v-if="selectedSlot.planet && !isOwnPlanet(selectedSlot.planet) && systemScan"
-                variant="outline"
-                @click="showPlanetActions(selectedSlot.planet, 'attack')"
-              >
-                <Sword class="mr-2 h-4 w-4" />{{ t('galaxyView.attack') }}
-              </Button>
-              <Button
-                v-if="selectedSlot.planet && !isOwnPlanet(selectedSlot.planet) && hasInterplanetaryMissiles && systemScan"
-                variant="outline"
-                @click="showMissileAttackDialog(selectedSlot.planet)"
-              >
-                <Bomb class="mr-2 h-4 w-4" />{{ t('galaxyView.missileAttack') }}
-              </Button>
-              <Button
-                v-if="selectedSlot.planet && !isOwnPlanet(selectedSlot.planet) && canScanPlanet(selectedSlot.planet) && systemScan"
-                variant="outline"
-                class="col-span-2"
-                @click="showPhalanxScanDialog(selectedSlot.planet)"
-              >
-                <Radar class="mr-2 h-4 w-4" />{{ t('galaxyView.phalanxScan') }}
-              </Button>
-              <Button v-if="!selectedSlot.planet" class="col-span-2" @click="showPlanetActions(null, 'colonize', selectedSlot.position)">
-                <Rocket class="mr-2 h-4 w-4" />{{ t('galaxyView.colonize') }}
-              </Button>
-              <Button v-if="slotDebris" variant="outline" class="col-span-2" @click="showPlanetActions(selectedSlot.planet, 'recycle', selectedSlot.position)">
-                <Recycle class="mr-2 h-4 w-4" />{{ t('galaxyView.recycle') }}
               </Button>
               <Button v-if="selectedSlot.moon" variant="outline" class="col-span-2" @click="switchToPlanet(selectedSlot.moon.id)">
                 <Moon class="mr-2 h-4 w-4" />{{ t('galaxyMap.goToMoon') }}
@@ -401,91 +356,6 @@
       </aside>
     </Transition>
 
-    <!-- 快速派遣确认 -->
-    <AlertDialog :open="alertDialogOpen" @update:open="alertDialogOpen = $event">
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{{ alertDialogTitle }}</AlertDialogTitle>
-          <AlertDialogDescription class="whitespace-pre-line">{{ alertDialogMessage }}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{{ t('common.cancel') }}</AlertDialogCancel>
-          <AlertDialogAction @click="handleAlertDialogConfirm">{{ t('common.confirm') }}</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-
-    <!-- 导弹攻击 -->
-    <Dialog :open="missileDialogOpen" @update:open="missileDialogOpen = $event">
-      <DialogContent class="max-w-md">
-        <DialogHeader>
-          <DialogTitle class="flex items-center gap-2">
-            <Bomb class="h-5 w-5 text-destructive" />
-            {{ t('galaxyView.missileAttackTitle') }}
-          </DialogTitle>
-          <DialogDescription v-if="missileTargetPlanet">
-            {{ t('galaxyView.missileAttackMessage').replace('{coordinates}', formatCoords(missileTargetPlanet.position)) }}
-          </DialogDescription>
-        </DialogHeader>
-        <div v-if="gameStore.currentPlanet && missileTargetPlanet" class="space-y-4">
-          <div class="flex items-center gap-3">
-            <Input v-model.number="missileCount" type="number" min="1" :max="gameStore.currentPlanet.defense['interplanetaryMissile'] || 0" />
-            <Button variant="outline" size="sm" @click="missileCount = gameStore.currentPlanet?.defense['interplanetaryMissile'] || 0">
-              {{ t('fleetView.all') }}
-            </Button>
-          </div>
-          <div class="space-y-1 rounded-lg bg-muted/50 p-3 text-xs">
-            <div class="flex justify-between"><span>{{ t('galaxyView.availableMissiles') }}</span><span>{{ gameStore.currentPlanet.defense['interplanetaryMissile'] || 0 }}</span></div>
-            <div class="flex justify-between"><span>{{ t('galaxyView.distance') }}</span><span>{{ formatDistance(calculateDistance(missileTargetPlanet)) }}</span></div>
-            <div class="flex justify-between"><span>{{ t('galaxyView.flightTime') }}</span><span>{{ formatFlightTime(calculateDistance(missileTargetPlanet)) }}</span></div>
-          </div>
-          <div v-if="calculateDistance(missileTargetPlanet) > calculateMissileRange()" class="flex items-center gap-2 rounded-lg bg-destructive/10 p-2 text-xs text-destructive">
-            <AlertTriangle class="h-4 w-4" />{{ t('galaxyView.outOfRange') }}
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" @click="missileDialogOpen = false">{{ t('common.cancel') }}</Button>
-          <Button variant="destructive" :disabled="!missileCount || calculateDistance(missileTargetPlanet!) > calculateMissileRange()" @click="launchMissileAttack">
-            <Bomb class="mr-2 h-4 w-4" />{{ t('galaxyView.launchMissile') }}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-
-    <!-- 传感器阵列 -->
-    <Dialog :open="phalanxDialogOpen" @update:open="phalanxDialogOpen = $event">
-      <DialogContent class="max-w-lg">
-        <DialogHeader>
-          <DialogTitle class="flex items-center gap-2"><Radar class="h-5 w-5" />{{ t('galaxyView.phalanxScanTitle') }}</DialogTitle>
-          <DialogDescription v-if="phalanxTargetPlanet">
-            {{ t('galaxyView.phalanxScanDescription').replace('{coordinates}', formatCoords(phalanxTargetPlanet.position)) }}
-          </DialogDescription>
-        </DialogHeader>
-        <div class="space-y-3">
-          <div class="flex items-center justify-between text-sm">
-            <span class="text-muted-foreground">{{ t('galaxyView.phalanxCost') }}</span>
-            <span class="flex items-center gap-1"><ResourceIcon type="deuterium" size="sm" />{{ formatNumber(PHALANX_SCAN_COST) }}</span>
-          </div>
-          <Button v-if="phalanxScanResults.length === 0 && !phalanxScanning" class="w-full" @click="executePhalanxScan">
-            <Radar class="mr-2 h-4 w-4" />{{ t('galaxyView.phalanxScan') }}
-          </Button>
-          <div v-if="phalanxScanning" class="flex justify-center py-6">
-            <div class="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" />
-          </div>
-          <div v-if="!phalanxScanning && phalanxScanResults.length > 0" class="max-h-64 space-y-2 overflow-y-auto">
-            <div class="text-sm font-medium">{{ t('galaxyView.phalanxFleetDetected').replace('{count}', String(phalanxScanResults.length)) }}</div>
-            <div v-for="fleet in phalanxScanResults" :key="fleet.id" class="space-y-1 rounded-lg border p-2 text-xs">
-              <div class="flex justify-between"><Badge>{{ getMissionTypeText(fleet.missionType) }}</Badge><Badge variant="secondary">{{ fleet.status }}</Badge></div>
-              <div>{{ formatCoords(getPlanetPositionById(fleet.originPlanetId) || { galaxy: 0, system: 0, position: 0 }) }} → {{ formatCoords(fleet.targetPosition) }}</div>
-            </div>
-          </div>
-          <div v-if="!phalanxScanning && phalanxScanResults.length === 0 && phalanxDialogOpen" class="py-3 text-center text-xs text-muted-foreground">
-            {{ t('galaxyView.phalanxNoFleets') }}
-          </div>
-        </div>
-        <DialogFooter><Button variant="outline" @click="phalanxDialogOpen = false">{{ t('common.close') }}</Button></DialogFooter>
-      </DialogContent>
-    </Dialog>
   </div>
 </template>
 
@@ -501,8 +371,6 @@
   import { Badge } from '@/components/ui/badge'
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
   import { Input } from '@/components/ui/input'
-  import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-  import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
   import ResourceIcon from '@/components/common/ResourceIcon.vue'
   import Galaxy25DMap from '@/components/galaxy/Galaxy25DMap.vue'
   import type { GalaxyMapSlot, GalaxyMapView } from '@/components/galaxy/types'
@@ -512,18 +380,12 @@
   import { buildGateInfos } from '@/logic/gateLogic'
   import { signalOf } from '@/logic/signalLogic'
   import * as gameLogic from '@/logic/gameLogic'
-  import * as moonLogic from '@/logic/moonLogic'
-  import { formatNumber } from '@/utils/format'
-  import { BuildingType, type DebrisField, type FleetMission, type Planet } from '@/types/game'
+  import type { Planet } from '@/types/game'
   import type { StarSystem } from '@/types/galaxy'
   import { dispatchCommand } from '@/core/runtime'
-  import { PHALANX_SCAN_COST } from '@/core/commands'
   import { toast } from 'vue-sonner'
   import {
-    AlertTriangle,
     ArrowLeft,
-    Bomb,
-    Eye,
     Globe,
     Home,
     Maximize2,
@@ -533,9 +395,6 @@
     Orbit,
     Plus,
     Radar,
-    Recycle,
-    Rocket,
-    Sword,
     X
   } from 'lucide-vue-next'
 
@@ -556,18 +415,6 @@
   const selectedRegion = ref<number | null>(null)
   const focusKind = ref<'planet' | 'system' | 'region' | null>(null)
   const renameDraft = ref('')
-
-  const alertDialogOpen = ref(false)
-  const alertDialogTitle = ref('')
-  const alertDialogMessage = ref('')
-  const alertDialogConfirmAction = ref<(() => void) | null>(null)
-  const missileDialogOpen = ref(false)
-  const missileTargetPlanet = ref<Planet | null>(null)
-  const missileCount = ref(1)
-  const phalanxDialogOpen = ref(false)
-  const phalanxTargetPlanet = ref<Planet | null>(null)
-  const phalanxScanResults = ref<FleetMission[]>([])
-  const phalanxScanning = ref(false)
   const scanInFlight = ref(false)
   let scanInFlightTimer: number | undefined
 
@@ -602,9 +449,6 @@
     if (isOwnPlanet(selectedSlot.value.planet)) return 'default'
     return 'secondary'
   })
-  const slotDebris = computed(() =>
-    selectedSlot.value ? getDebrisFieldAt(currentGalaxy.value, currentSystem.value, selectedSlot.value.position) : null
-  )
   const slotOreDeposits = computed(() =>
     selectedSlot.value?.planet && (!slotIsUnknown.value || isOwnPlanet(selectedSlot.value.planet))
       ? selectedSlot.value.planet.oreDeposits ?? null
@@ -670,9 +514,6 @@
   )
 
   const homePlanet = computed(() => gameStore.player.planets.find(planet => !planet.isMoon))
-  const hasInterplanetaryMissiles = computed(
-    () => (gameStore.currentPlanet?.defense['interplanetaryMissile'] || 0) > 0
-  )
 
   const viewTabs: Array<{ key: GalaxyMapView; labelKey: string; icon: typeof Orbit }> = [
     { key: 'system', labelKey: 'galaxyMap.systemView', icon: Orbit },
@@ -704,9 +545,6 @@
       return { position: pos.position, planet, moon }
     })
   }
-
-  const getDebrisFieldAt = (galaxy: number, system: number, position: number): DebrisField | null =>
-    universeStore.debrisFields[`debris_${galaxy}_${system}_${position}`] || null
 
   const isOwnPlanet = (planet: Planet | null): boolean => !!planet && planet.ownerId === gameStore.player.id
 
@@ -847,172 +685,6 @@
     if (!result.ok) toast.error(t(result.reason ?? 'errors.unknown'))
     else toast.success(t('galaxyMap.lairCleared'))
   }
-
-  const handleAlertDialogConfirm = (): void => {
-    alertDialogConfirmAction.value?.()
-    alertDialogOpen.value = false
-  }
-
-  const showPlanetActions = (
-    planet: Planet | null,
-    action: 'spy' | 'attack' | 'colonize' | 'recycle',
-    position?: number
-  ): void => {
-    const targetPos = planet ? planet.position : { galaxy: currentGalaxy.value, system: currentSystem.value, position: position! }
-    const coordinates = formatCoords(targetPos)
-    const titleMap = {
-      spy: 'galaxyView.scoutPlanetTitle',
-      attack: 'galaxyView.attackPlanetTitle',
-      colonize: 'galaxyView.colonizePlanetTitle',
-      recycle: 'galaxyView.recyclePlanetTitle'
-    } as const
-    const messageMap = {
-      spy: 'galaxyView.scoutPlanetMessage',
-      attack: 'galaxyView.attackPlanetMessage',
-      colonize: 'galaxyView.colonizePlanetMessage',
-      recycle: 'galaxyView.recyclePlanetMessage'
-    } as const
-    alertDialogTitle.value = t(titleMap[action])
-    alertDialogMessage.value = t(messageMap[action]).replace('{coordinates}', coordinates)
-    alertDialogConfirmAction.value = () => {
-      router.push({
-        path: '/fleet',
-        query: {
-          galaxy: targetPos.galaxy,
-          system: targetPos.system,
-          position: targetPos.position,
-          mission: action
-        }
-      })
-    }
-    alertDialogOpen.value = true
-  }
-
-  const showMissileAttackDialog = (planet: Planet): void => {
-    missileTargetPlanet.value = planet
-    missileCount.value = 1
-    missileDialogOpen.value = true
-  }
-
-  const launchMissileAttack = (): void => {
-    const target = missileTargetPlanet.value
-    if (!target || !gameStore.currentPlanet) return
-    const result = dispatchCommand({
-      type: 'missile.launch',
-      planetId: gameStore.currentPlanet.id,
-      targetPosition: target.position,
-      targetPlanetId: target.id,
-      missileCount: missileCount.value
-    })
-    if (!result.ok) {
-      alertDialogTitle.value = t('errors.launchFailed')
-      alertDialogMessage.value = t(result.reason ?? 'errors.unknown')
-      alertDialogOpen.value = true
-      return
-    }
-    missileDialogOpen.value = false
-    toast.success(t('galaxyView.missileLaunched'))
-  }
-
-  const calculateMissileRange = (): number => {
-    const level = gameStore.player.technologies['impulseDrive'] || 0
-    return level === 0 ? 0 : 5 * level - 1
-  }
-
-  const calculateDistance = (target: Planet | null): number => {
-    if (!gameStore.currentPlanet || !target) return 0
-    const from = gameStore.currentPlanet.position
-    if (from.galaxy !== target.position.galaxy) return Infinity
-    return Math.abs(from.system - target.position.system)
-  }
-
-  const formatDistance = (distance: number): string =>
-    isFinite(distance) ? `${distance} ${t('galaxyView.systems')}` : t('galaxyView.outOfRange')
-
-  const formatFlightTime = (distance: number): string => {
-    if (!isFinite(distance)) return t('galaxyView.outOfRange')
-    const seconds = 30 + distance * 60
-    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-  }
-
-  const moonsWithPhalanx = computed(() =>
-    gameStore.player.planets.filter(planet => {
-      if (!planet.isMoon) return false
-      return (planet.buildings[BuildingType.SensorPhalanx] || 0) > 0
-    })
-  )
-
-  const canScanPlanet = (target: Planet | null): boolean => {
-    if (!target || isOwnPlanet(target)) return false
-    return moonsWithPhalanx.value.some(moon => {
-      const level = moon.buildings[BuildingType.SensorPhalanx] || 0
-      return moonLogic.isInSensorPhalanxRange(moon.position, target.position, level)
-    })
-  }
-
-  const getMoonForScan = (target: Planet): Planet | null =>
-    moonsWithPhalanx.value.find(moon => {
-      const level = moon.buildings[BuildingType.SensorPhalanx] || 0
-      return moonLogic.isInSensorPhalanxRange(moon.position, target.position, level)
-    }) || null
-
-  const showPhalanxScanDialog = (planet: Planet): void => {
-    phalanxTargetPlanet.value = planet
-    phalanxScanResults.value = []
-    phalanxScanning.value = false
-    phalanxDialogOpen.value = true
-  }
-
-  const getPlanetPositionById = (planetId: string): { galaxy: number; system: number; position: number } | null => {
-    const playerPlanet = gameStore.player.planets.find(planet => planet.id === planetId)
-    if (playerPlanet) return playerPlanet.position
-    for (const planet of Object.values(universeStore.planets)) {
-      if (planet?.id === planetId) return planet.position
-    }
-    return null
-  }
-
-  const executePhalanxScan = async (): Promise<void> => {
-    const target = phalanxTargetPlanet.value
-    if (!target) return
-    const targetPosition = { ...target.position }
-    const scanMoon = getMoonForScan(target)
-    if (!scanMoon) {
-      alertDialogTitle.value = t('errors.scanFailed')
-      alertDialogMessage.value = t('galaxyView.phalanxNoMoon')
-      alertDialogOpen.value = true
-      return
-    }
-    const tokenBefore = netStore.scanToken
-    const result = dispatchCommand({ type: 'phalanx.scan', moonId: scanMoon.id, targetPosition })
-    if (!result.ok) {
-      alertDialogTitle.value = t('errors.scanFailed')
-      alertDialogMessage.value = t(result.reason ?? 'galaxyView.phalanxInsufficientDeuterium')
-      alertDialogOpen.value = true
-      return
-    }
-    phalanxScanning.value = true
-    if (netStore.enabled) {
-      const fleets = await netStore.waitForScan(tokenBefore)
-      phalanxScanning.value = false
-      if (!fleets) {
-        alertDialogTitle.value = t('errors.scanFailed')
-        alertDialogMessage.value = t('galaxyMap.scanTimeout')
-        alertDialogOpen.value = true
-        return
-      }
-      phalanxScanResults.value = fleets
-      return
-    }
-    window.setTimeout(() => {
-      const detected: FleetMission[] = []
-      // NPC 已下线；单机模式下没有其他舰队。联机模式走上面的 waitForScan 分支。
-      phalanxScanResults.value = detected
-      phalanxScanning.value = false
-    }, 800)
-  }
-
-  const getMissionTypeText = (missionType: string): string => t(`fleetView.${missionType}`)
 
   const loadQueryOrHome = (): void => {
     const queryGalaxy = Number(route.query.galaxy)

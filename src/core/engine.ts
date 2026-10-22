@@ -17,7 +17,6 @@ import { processMissionArrival, processMissionReturn, processMissileAttackArriva
 import { tickGatePhase } from './gatePhase'
 import { applyCycleJump } from '@/logic/cycleLogic'
 import * as gameLogic from '@/logic/gameLogic'
-import * as campaignLogic from '@/logic/campaignLogic'
 import * as publicLogic from '@/logic/publicLogic'
 import { tickFactoryAccount } from '@/logic/factory/account'
 
@@ -119,14 +118,13 @@ export const trimReportArrays = (player: World['player']): void => {
   trim(player.spyReports, 30)
   trim(player.missionReports, 50)
   trim(player.incomingFleetAlerts, 20)
-  trim(player.questNotifications, 20)
   trim(player.chatMessages, 100)
 }
 
 /**
  * 阶段 2：玩家相关的收尾（每个玩家执行一次）
  *
- * 处理顺序：成就 → 战役进度 → 报告裁剪
+ * 处理顺序：成就 → 报告裁剪
  */
 export const tickPlayerPostPhase = (
   world: World,
@@ -136,12 +134,7 @@ export const tickPlayerPostPhase = (
   // 1. 成就
   checkAchievements(world, ctx, deltaSeconds)
 
-  // 2. 战役任务进度
-  if (world.player.campaignProgress) {
-    campaignLogic.checkAllActiveQuestsProgress(world.player, world)
-  }
-
-  // 3. 报告上限
+  // 2. 报告上限
   trimReportArrays(world.player)
 }
 

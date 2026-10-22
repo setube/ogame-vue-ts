@@ -212,22 +212,6 @@
       </CardContent>
     </Card>
 
-    <!-- 舰队信息 -->
-    <Card>
-      <CardHeader>
-        <CardTitle>{{ t('overview.fleetInfo') }}</CardTitle>
-        <CardDescription>{{ t('overview.currentShips') }}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div class="grid grid-cols-3 sm:grid-cols-4 gap-3 sm:gap-4">
-          <div v-for="(count, shipType) in planet.fleet" :key="shipType">
-            <p class="text-xs sm:text-sm text-muted-foreground">{{ SHIPS[shipType].name }}</p>
-            <p class="text-lg sm:text-xl font-bold">{{ count }}</p>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-
     <!-- 排行榜 -->
     <Card>
       <CardHeader>
@@ -259,9 +243,8 @@
 <script setup lang="ts">
   import { useGameStore } from '@/stores/gameStore'
   import { useI18n } from '@/composables/useI18n'
-  import { useGameConfig } from '@/composables/useGameConfig'
   import { computed, ref } from 'vue'
-  import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+  import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
   import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
   import { Button } from '@/components/ui/button'
@@ -291,7 +274,6 @@
 
   const gameStore = useGameStore()
   const { t } = useI18n()
-  const { SHIPS } = useGameConfig()
   const planet = computed(() => gameStore.currentPlanet)
 
   // 获取科技加成
