@@ -160,9 +160,9 @@
     if (!store.autoWave(n)) toast.error('自动结算失败')
   }
 
-  function nonZero(drops: Record<string, number>): Record<string, number> {
+  function nonZero<T extends object>(drops: T): Record<string, number> {
     const out: Record<string, number> = {}
-    for (const [k, v] of Object.entries(drops)) if (v > 0) out[k] = v
+    for (const [k, v] of Object.entries(drops)) if (typeof v === 'number' && v > 0) out[k] = v
     return out
   }
 

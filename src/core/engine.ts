@@ -19,6 +19,7 @@ import { applyCycleJump } from '@/logic/cycleLogic'
 import * as gameLogic from '@/logic/gameLogic'
 import * as campaignLogic from '@/logic/campaignLogic'
 import * as publicLogic from '@/logic/publicLogic'
+import { tickFactoryAccount } from '@/logic/factory/account'
 
 /** 成就检查间隔（秒） */
 export const ACHIEVEMENT_CHECK_INTERVAL = 5
@@ -50,9 +51,14 @@ const checkAchievements = (world: World, ctx: EngineContext, deltaSeconds: numbe
 /**
  * 阶段 1：玩家自身的推进（每个玩家执行一次）
  *
- * 处理顺序：军官过期 → 建造/研究队列 → 舰队任务到达/返回 → 导弹攻击
+ * 处理顺序：军官过期 → 建造/研究队列 → 工厂结算 → 舰队任务到达/返回 → 导弹攻击
  */
-export const tickPlayerPhase = async (world: World, ctx: EngineContext, now: number): Promise<void> => {
+export const tickPlayerPhase = async (
+  world: World,
+  ctx: EngineContext,
+  now: number,
+  deltaSeconds: number = 1
+): Promise<void> => {
   // 周目跃迁倒计时结束：执行跃迁
   if (world.player.cycleJumpAt && now >= world.player.cycleJumpAt) {
     world.player.cycleJumpAt = undefined
@@ -78,7 +84,10 @@ export const tickPlayerPhase = async (world: World, ctx: EngineContext, now: num
   )
   world.player.researchQueue = result.updatedResearchQueue
 
-  // 3. 玩家舰队任务
+  // 3. 工厂结算（唯一权威状态在 Player.factory）
+  tickFactoryAccount(world.player.factory, deltaSeconds)
+
+  // 4. 玩家舰队任务
   for (const mission of [...world.player.fleetMissions]) {
     if (mission.status === 'outbound' && now >= mission.arrivalTime) {
       await processMissionArrival(world, ctx, mission, now)
@@ -87,7 +96,7 @@ export const tickPlayerPhase = async (world: World, ctx: EngineContext, now: num
     }
   }
 
-  // 4. 导弹攻击任务（反向循环以便安全删除）
+  // 5. 导弹攻击任务（反向循环以便安全删除）
   for (let i = world.player.missileAttacks.length - 1; i >= 0; i--) {
     const missileAttack = world.player.missileAttacks[i]
     if (missileAttack && missileAttack.status === 'flying' && now >= missileAttack.arrivalTime) {
@@ -126,7 +135,7 @@ export const tickPlayerPostPhase = (
  * @param deltaSeconds 距离上次 tick 的秒数（默认 1）
  */
 export const tick = async (world: World, ctx: EngineContext, now: number, deltaSeconds: number = 1): Promise<void> => {
-  await tickPlayerPhase(world, ctx, now)
+  await tickPlayerPhase(world, ctx, now, deltaSeconds)
   tickGatePhase(world, deltaSeconds)
   tickPlayerPostPhase(world, ctx, deltaSeconds)
 }

@@ -195,16 +195,13 @@
     return String(n)
   }
 
-  // 每秒结算一次
-  let timer: ReturnType<typeof setInterval> | null = null
+  // 工厂由 core/engine 的 tickPlayerPhase 统一推进，这里只负责离线检测与活跃时间
   onMounted(() => {
     store.normalize()
     store.checkOffline()
     store.touchActivity()
-    timer = setInterval(() => store.advance(1), 1000)
   })
   onUnmounted(() => {
-    if (timer) clearInterval(timer)
     store.touchActivity()
   })
 </script>

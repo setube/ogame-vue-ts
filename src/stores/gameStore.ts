@@ -16,6 +16,7 @@ import type {
 } from '@/types/game'
 import { TechnologyType, OfficerType } from '@/types/game'
 import { initializeAchievementStats, initializeAchievements } from '@/logic/achievementLogic'
+import { createFactoryAccount } from '@/logic/factory/account'
 import type { Locale } from '@/locales'
 import pkg from '../../package.json'
 import { encryptData, decryptData } from '@/utils/crypto'
@@ -33,6 +34,7 @@ export const useGameStore = defineStore('game', {
       name: '',
       planets: [] as Planet[],
       technologies: {} as Record<TechnologyType, number>,
+      factory: createFactoryAccount(),
       officers: {} as Record<OfficerType, Officer>,
       researchQueue: [] as BuildQueueItem[],
       waitingResearchQueue: [],

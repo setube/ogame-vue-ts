@@ -10,6 +10,7 @@ import * as achievementLogic from './achievementLogic'
 import * as unlockLogic from './unlockLogic'
 import * as waitingQueueLogic from './waitingQueueLogic'
 import * as playerTradeLogic from './playerTradeLogic'
+import { createFactoryAccount } from './factory/account'
 import type { UnlockedItem } from './unlockLogic'
 
 /**
@@ -22,6 +23,7 @@ export const initializePlayer = (playerId: string, playerName: string = 'Command
     cycle: 1,
     planets: [],
     technologies: {} as Record<TechnologyType, number>,
+    factory: createFactoryAccount(),
     officers: {} as Record<OfficerType, Officer>,
     researchQueue: [],
     waitingResearchQueue: [], // 研究等待队列

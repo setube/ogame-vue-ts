@@ -3,6 +3,7 @@
  */
 import type { DebrisField, Planet, Player } from '@/types/game'
 import type { Locale } from '@/locales'
+import { createFactoryAccount, normalizeFactoryAccount } from '@/logic/factory/account'
 
 /** 存档格式版本 */
 export const STATE_VERSION = 1
@@ -78,6 +79,10 @@ export const parseState = (raw: string): ServerState | null => {
     parsed.planets ??= {}
     parsed.debrisFields ??= {}
     parsed.achievementAccum ??= {}
+    for (const player of Object.values(parsed.players)) {
+      if (!player.factory) player.factory = createFactoryAccount()
+      else normalizeFactoryAccount(player.factory)
+    }
     return parsed
   } catch (error) {
     console.error('[state] 存档解析失败', error)

@@ -641,7 +641,7 @@ export class Room {
         for (const player of cyclePlayers) {
           this.world.player = player
           this.world.locale = this.localeOf(player.id)
-          await tickPlayerPhase(this.world, this.ctxFor(player, this.localeOf(player.id)), now)
+          await tickPlayerPhase(this.world, this.ctxFor(player, this.localeOf(player.id)), now, delta)
           if (this.world.player.campaignProgress) {
             checkAllActiveQuestsProgress(this.world.player, this.world)
           }

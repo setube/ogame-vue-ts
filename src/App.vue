@@ -445,6 +445,7 @@
   import { useGameStore } from '@/stores/gameStore'
   import { useUniverseStore } from '@/stores/universeStore'
   import { useFactoryStore } from '@/stores/factoryStore'
+  import { createFactoryAccount, normalizeFactoryAccount } from '@/logic/factory/account'
   import { useNetStore } from '@/stores/netStore'
   import { useTheme } from '@/composables/useTheme'
   import { useI18n } from '@/composables/useI18n'
@@ -542,14 +543,19 @@
   // 执行数据迁移（在 store 初始化之前）
   migrateGameData()
 
-  // NPC 系统已按 §14.2 下线：清掉旧存档里的 NPC 注册表，释放存储空间
+  // NPC 系统已按 §14.2 下线：清掉旧存档里的 NPC 注册表与独立工厂存档
   saveStorage.removeItem(`${pkg.name}-npcs`)
+  saveStorage.removeItem(`${pkg.name}-factory`)
 
   const router = useRouter()
   const gameStore = useGameStore()
   const universeStore = useUniverseStore()
   const factoryStore = useFactoryStore()
   const netStore = useNetStore()
+
+  // 工厂状态已并入 Player：补全可能缺失的账户对象（新存档为幂等）
+  if (!gameStore.player.factory) gameStore.player.factory = createFactoryAccount()
+  normalizeFactoryAccount(gameStore.player.factory)
   const { isDark } = useTheme()
   const { t } = useI18n()
   const { BUILDINGS, TECHNOLOGIES } = useGameConfig()
@@ -934,6 +940,8 @@
       gameStore.gameTime = now
       syncWorldFromStores()
       await tick(world, engineContext, now, 1)
+      // 工厂已并入核心 tick；这里同步真实活跃时间，供离线结算判断
+      factoryStore.touchActivity()
     } finally {
       isTicking = false
     }

@@ -2,6 +2,13 @@
  * 工厂系统的数据结构定义。
  * 对应规划书 doc/DESIGN_FACTORY.md 的 §3 材料、§4 建筑、§5 配方、§7 研究。
  */
+import type { OrePreset } from '@/config/factory/balance'
+import type { ActiveBattle, WaveDrops } from '@/logic/factory/waves'
+import type { MarketState } from '@/logic/factory/market'
+import type { CycleState } from '@/logic/factory/cycle'
+import type { FreeFleetEvent, FactionId } from '@/logic/factory/factions'
+import type { AchievementStats } from '@/logic/factory/achievements'
+import type { Outpost } from '@/logic/factory/outposts'
 
 /** 材料分级，T0 为原料，T10 为锈群掉落 */
 export type MaterialTier = 'T0' | 'T1' | 'T2' | 'T3' | 'T4' | 'T5' | 'T6' | 'T7' | 'T8' | 'T9' | 'T10'
@@ -322,6 +329,55 @@ export interface PlanetFactory {
   recipeBonus?: Record<string, number>
   /** 任务奖励的全建筑模块槽位 +N */
   moduleSlotBonus?: number
+}
+
+/** 锈群波次状态（随账户存档） */
+export interface FactoryWaveState {
+  clearCounts: Record<number, number>
+  cooldownUntil: Record<number, number>
+  dailyKey: string
+  battle: ActiveBattle | null
+  lastResult: { wave: number; won: boolean; drops: WaveDrops | null } | null
+}
+
+/**
+ * 工厂账户：工厂母星 + 舰船、前哨、市场、周目、成就、派系等账户级状态。
+ *
+ * 从 `factoryStore` 提升到 `Player`，使工厂与旧版无头核心共享同一份权威状态，
+ * 由 `tickFactoryAccount` 在 `tickPlayerPhase` 内推进。
+ */
+export interface FactoryAccount {
+  factory: PlanetFactory
+  preset: OrePreset
+  /** 上次结算的工厂世界时间，秒 */
+  lastTickAt: number
+  /** 自动结算开关 */
+  running: boolean
+  wave: FactoryWaveState
+  /** 舰船池：舰船名 → 数量 */
+  ships: Record<string, number>
+  outposts: Outpost[]
+  market: MarketState
+  /** 周目与发射次数，跨周目累加 */
+  cycle: CycleState
+  /** 已领取任务奖励的任务 id */
+  campaignClaimed: string[]
+  /** 暗物质（账户字段，跨周目保留） */
+  darkMatter: number
+  /** 已解锁成就 id */
+  achievements: string[]
+  /** 成就累计统计 */
+  achStats: AchievementStats
+  /** 派系声望（除矿业公会外的三条，矿业公会存于 market.minersGuildRep） */
+  factionRep: Partial<Record<FactionId, number>>
+  /** 已购买深核议会蓝图份数 */
+  blueprintsPurchased: number
+  /** 自由舰队活跃事件 */
+  freeFleetEvents: FreeFleetEvent[]
+  /** 自由舰队领取冷却截止（工厂世界秒） */
+  eventCooldownUntil: number
+  /** 最后一次活跃的真实时间戳（毫秒），用于离线结算，随存档保留 */
+  lastActiveAt: number
 }
 
 /** 发射时的载荷选择 */

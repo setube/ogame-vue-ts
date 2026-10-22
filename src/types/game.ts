@@ -1,3 +1,5 @@
+import type { FactoryAccount } from './factory'
+
 // 位置类型
 export interface Position {
   galaxy: number
@@ -828,6 +830,8 @@ export interface Player {
   name: string
   planets: Planet[]
   technologies: Record<TechnologyType, number>
+  /** 工厂账户（唯一权威，随玩家存档/服务端快照同步） */
+  factory: FactoryAccount
   officers: Record<OfficerType, Officer>
   researchQueue: BuildQueueItem[]
   waitingResearchQueue: WaitingQueueItem[] // 研究等待队列
