@@ -11,7 +11,7 @@
     </CardHeader>
     <CardContent v-if="open" class="space-y-2" :class="bare ? 'p-0' : ''">
       <div v-if="bare" class="text-[11px] text-muted-foreground">已解锁 {{ store.achievements.length }} / {{ ACHIEVEMENTS.length }}</div>
-      <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      <div :class="bare ? 'grid grid-cols-1 gap-2 sm:grid-cols-2' : 'grid gap-2 sm:grid-cols-2 xl:grid-cols-3'">
         <div v-for="a in ACHIEVEMENTS" :key="a.id" class="rounded-md border p-2" :class="unlocked.has(a.id) ? '' : 'opacity-60'">
           <div class="flex items-center justify-between gap-2">
             <span class="text-sm font-medium">{{ a.name }}</span>
