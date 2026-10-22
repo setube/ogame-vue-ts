@@ -17,7 +17,7 @@
         网格不重叠、不可旋转；供电不足时按尺寸从小到大停用耗电装备。
       </CardDescription>
     </CardHeader>
-    <CardContent class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" :class="bare ? 'p-0' : ''">
+    <CardContent :class="bare ? 'space-y-4 p-0' : 'grid gap-4 p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'">
       <div v-if="bare" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground lg:col-span-2">
         <span>{{ suitLabel }}</span>
         <span>网格 {{ grid.width }}×{{ grid.height }}</span>
