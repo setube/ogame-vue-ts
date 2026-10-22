@@ -496,27 +496,12 @@ export interface WaitingQueueItem {
   planetId?: string // 建造队列需要标识目标星球
 }
 
-// 星球
+// 星球（工厂版只保留身份/坐标；资源与生产在 Player.factory）
 export interface Planet {
   id: string
   name: string
   ownerId?: string
   position: { galaxy: number; system: number; position: number }
-  resources: Resources
-  buildings: Record<BuildingType, number>
-  fleet: Fleet
-  defense: Record<DefenseType, number>
-  buildQueue: BuildQueueItem[]
-  waitingBuildQueue: WaitingQueueItem[] // 等待队列（建筑、舰船、防御）
-  lastUpdate: number
-  maxSpace: number // 最大空间
-  maxFleetStorage: number // 舰队仓储上限
-  isMoon: boolean // 是否为月球
-  parentPlanetId?: string // 如果是月球,指向母星的ID
-  diameter?: number // 月球直径(km)，用于销毁概率计算
-  jumpGateLastUsed?: number // 跳跃门上次使用时间戳(ms)，用于冷却计算
-  oreDeposits?: OreDeposits // 矿脉储量（可选，用于向后兼容）
-  temperature?: { min: number; max: number } // 星球温度范围（摄氏度），影响太阳能卫星和重氢产量
 }
 
 // 月球特殊配置
@@ -613,16 +598,11 @@ export interface Player {
   id: string
   name: string
   planets: Planet[]
-  technologies: Record<TechnologyType, number>
   /** 工厂账户（唯一权威，随玩家存档/服务端快照同步） */
   factory: FactoryAccount
-  officers: Record<OfficerType, Officer>
-  researchQueue: BuildQueueItem[]
-  waitingResearchQueue: WaitingQueueItem[] // 研究等待队列
+  /** 星门驻守任务（旧舰队已退役，仅保留星门相位读取） */
   fleetMissions: FleetMission[]
-  missileAttacks: MissileAttack[] // 导弹攻击任务
-  points: number // 总积分（每1000资源=1分）
-  bonusPoints?: number // 奖励积分（战役、成就等奖励的积分，不会被重新计算覆盖）
+  points: number // 总积分（仅联机玩家列表展示）
   isGMEnabled?: boolean // GM模式开关（默认false，通过秘籍激活）
   lastVersionCheckTime?: number // 最后一次自动检查版本的时间戳（被动检测）
   lastManualUpdateCheck?: number // 最后一次手动检查更新的时间戳（主动检测）
@@ -635,19 +615,10 @@ export interface Player {
   hintsEnabled?: boolean // 是否启用弱引导提示（默认true）
   // 显示设置
   backgroundEnabled?: boolean // 是否启用背景动画（默认false）
-  // 舰队预设
-  fleetPresets?: FleetPreset[] // 舰队预设列表（最多3个）
-  // 成就系统
-  achievementStats?: AchievementStats // 成就统计数据
-  achievements?: Record<string, AchievementProgress> // 成就进度
-  /** 新手保护期截止时间戳（仅联机模式使用；此期间不能攻击其他玩家，也不能被攻击） */
-  protectionUntil?: number
   /** 最近一次在线/离线时间（联机在线状态） */
   lastSeenAt?: number
   /** 所在周目（1 起；旧存档视为第 1 周目） */
   cycle?: number
-  /** 已排定的周目跃迁时间（到时由 tick 执行） */
-  cycleJumpAt?: number
   /**
    * 已发现的恒星系（key = `cycle:region:index`）
    * scans 达到 2 视为解锁行星明细；`at` 是最近一次扫描时间（用于冷却）。

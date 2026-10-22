@@ -708,7 +708,7 @@
     localGates.forEach(drawLane)
     ctx.setLineDash([])
 
-    const homePosition = gameStore.player.planets.find(planet => !planet.isMoon)?.position
+    const homePosition = gameStore.player.planets[0]?.position
     const scannedCount = regionScannedCount(region)
 
     for (const system of region.systems) {

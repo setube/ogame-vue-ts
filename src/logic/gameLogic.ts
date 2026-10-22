@@ -1,28 +1,19 @@
-import type { Planet, Player, Officer } from '@/types/game'
-import type { BuildQueueItem, TechnologyType } from '@/types/game'
-import type { OfficerType } from '@/types/game'
+import type { Planet, Player } from '@/types/game'
 import { createFactoryAccount } from './factory/account'
 
 /**
  * 玩家初始化与位置工具。
  * 工厂版下旧建造/研究/军官/舰队推进已退役，这里只保留新存档所需的最小状态。
  */
-export const initializePlayer = (playerId: string, playerName: string = 'Commander'): Player => {
-  return {
-    id: playerId,
-    name: playerName,
-    cycle: 1,
-    planets: [],
-    technologies: {} as Record<TechnologyType, number>,
-    factory: createFactoryAccount(),
-    officers: {} as Record<OfficerType, Officer>,
-    researchQueue: [] as BuildQueueItem[],
-    waitingResearchQueue: [],
-    fleetMissions: [],
-    missileAttacks: [],
-    points: 0
-  }
-}
+export const initializePlayer = (playerId: string, playerName: string = 'Commander'): Player => ({
+  id: playerId,
+  name: playerName,
+  cycle: 1,
+  planets: [],
+  factory: createFactoryAccount(),
+  fleetMissions: [],
+  points: 0
+})
 
 /** 检查是否需要初始化游戏 */
 export const shouldInitializeGame = (planets: Planet[]): boolean => planets.length === 0

@@ -17,7 +17,7 @@ import { createEngineContext } from '@/core/types'
 import { allPlayers, createWorld, positionKey, replaceArray } from '@/core/world'
 import { tickPlayerPhase, tickPlayerPostPhase } from '@/core/engine'
 import { tickGatePhase } from '@/core/gatePhase'
-import { getWorldLayout, oreModifiersAt } from '@/core/galaxyContext'
+import { getWorldLayout } from '@/core/galaxyContext'
 import { getPlanetProfile } from '@/logic/galaxyGen'
 import { applyCommand } from '@/core/commands'
 import type { GameCommand } from '@/core/commands'
@@ -27,9 +27,7 @@ import { createTranslator } from '@/core/i18n'
 import * as gameLogic from '@/logic/gameLogic'
 import * as planetLogic from '@/logic/planetLogic'
 import { generatePlanetName } from '@/logic/nameGenerator'
-import * as oreDepositLogic from '@/logic/oreDepositLogic'
 import { createToken, hashPassword, verifyPassword } from './auth'
-import { applyMaxAccount } from '@/logic/devAccount'
 import type { Account, ServerState } from './state'
 
 /** 与具体 WebSocket 实现解耦的连接抽象 */
@@ -101,7 +99,6 @@ export class Room {
   private lastTickAt = Date.now()
   private tick = 0
   /** 内置满级账号是否已检查 */
-  private builtinAccountReady = false
   /** 周目 → 保持全速 tick 的截止 tick（冻结层降频用） */
   private hotCycles = new Map<number, number>()
   private ticking = false
@@ -292,9 +289,6 @@ export class Room {
     const planet = planetLogic.createInitialPlanet(account.id, generatePlanetName(`home:${account.id}`))
     planet.id = `planet_${account.id}_1`
     planet.position = position
-    planet.oreDeposits = oreDepositLogic.generateOreDeposits(position, oreModifiersAt(this.world, position))
-    planet.temperature = planetLogic.generatePlanetTemperature(position.position)
-    planet.lastUpdate = Date.now()
     return planet
   }
 
@@ -321,48 +315,12 @@ export class Room {
   }
 
 
-  /**
-   * 内置满级账号（服务端环境变量 MAX_ACCOUNT=用户名:密码）
-   *
-   * 账号不存在时创建，并把建筑/科技/资源拉满。
-   */
-  ensureBuiltinAccount(username: string, password: string): void {
-    // 注册生成的是 p_xxx 形式的 id，按名字查重，避免同名出现两个账号
-    const existing = Object.values(this.state.accounts).find(account => account.name === username)
-    if (existing) {
-      const player = this.state.players[existing.id]
-      if (player) applyMaxAccount(player)
-      return
-    }
-    if (this.state.accounts[username]) return
-    const account: Account = {
-      id: username,
-      name: username,
-      token: randomToken(24),
-      locale: this.state.locale,
-      createdAt: Date.now(),
-      lastSeenAt: Date.now()
-    }
-    const { hash, salt } = hashPassword(password)
-    account.passwordHash = hash
-    account.passwordSalt = salt
-    this.state.accounts[username] = account
-    const player = this.createPlayer(account)
-    applyMaxAccount(player)
-    console.log(`[room] 已创建内置满级账号：${username}`)
-  }
-
   private createPlayer(account: Account): Player {
     const player = gameLogic.initializePlayer(account.id, account.name)
     player.lastSeenAt = Date.now()
     player.planets = [this.createHomePlanet(account)]
     player.points = 0
-    player.bonusPoints = 0
-    if (this.options.protectionHours > 0) {
-      player.protectionUntil = Date.now() + this.options.protectionHours * 3_600_000
-    }
     this.state.players[player.id] = player
-    this.state.achievementAccum[player.id] = 0
     return player
   }
 
@@ -605,14 +563,6 @@ export class Room {
 
       const delta = Math.min(Math.max((now - this.lastTickAt) / 1000, 0.001), 5)
       this.lastTickAt = now
-      if (!this.builtinAccountReady) {
-        this.builtinAccountReady = true
-        const raw = process.env.MAX_ACCOUNT
-        if (raw) {
-          const [username, password] = raw.split(':')
-          if (username && password) this.ensureBuiltinAccount(username, password)
-        }
-      }
       this.tick += 1
 
       // 按周目循环：每个活跃层单独跑三个阶段

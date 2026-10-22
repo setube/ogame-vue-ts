@@ -1,21 +1,20 @@
 /**
  * 满级账号集成测试
  *
- * 用 `applyMaxAccount` 拉满一个账号，然后跑一遍玩家最常走的链路：
- * 发现 → 命名 → 信号领取 → 星门占领 → 周目跃迁。
+ * 直接把工厂账户拉满，然后跑一遍星图链路：发现 → 命名 → 信号领取 → 星门占领。
  */
 import assert from 'node:assert/strict'
 import { createWorld } from '@/core/world'
 import { applyCommand } from '@/core/commands'
 import { tickGatePhase } from '@/core/gatePhase'
-import { applyMaxAccount } from '@/logic/devAccount'
 import { buildCycleLayout } from '@/logic/galaxyGen'
 import { signalOf } from '@/logic/signalLogic'
 import { DEFAULT_LAYOUT_SEED, regionOfGalaxy } from '@/config/galaxyConfig'
 import * as gameLogic from '@/logic/gameLogic'
 import * as planetLogic from '@/logic/planetLogic'
-import { BuildingType, MissionType, TechnologyType } from '@/types/game'
+import { MissionType } from '@/types/game'
 import type { Player } from '@/types/game'
+import { MATERIAL_IDS } from '@/config/factory/materials'
 
 const main = async () => {
   const player = gameLogic.initializePlayer('p_max', 'MaxTester')
@@ -34,12 +33,13 @@ const main = async () => {
   })
   const ctx = { now: () => Date.now(), t: (key: string) => key, emit: () => {} } as never
 
-  // 1) 满级
-  applyMaxAccount(player)
-  assert.equal(planet.buildings?.[BuildingType.MetalMine], 40, '建筑应拉满')
-  assert.equal(player.technologies[TechnologyType.Astrophysics], 25, '科技应拉满')
-  assert.ok(planet.resources.metal >= 1_000_000_000, '资源应拉满')
-  console.log('[max] 满级：建筑 40 / 科技 25 / 资源 10 亿')
+  // 1) 满级工厂
+  for (const material of MATERIAL_IDS) player.factory.factory.stock[material] = 1_000_000
+  player.factory.darkMatter = 1_000_000
+  player.factory.ships['巡洋舰'] = 200_000
+  assert.equal(player.factory.factory.stock.ironPlate, 1_000_000, '工厂材料应拉满')
+  assert.equal(player.factory.darkMatter, 1_000_000, '暗物质应拉满')
+  console.log('[max] 满级工厂：材料 100 万 / 暗物质 100 万 / 巡洋舰 20 万')
 
   // 2) 发现 → 命名
   const layout = buildCycleLayout(DEFAULT_LAYOUT_SEED, 1)
@@ -61,7 +61,8 @@ const main = async () => {
     .find(item => item && (item.kind === 'derelict' || item.kind === 'ruin'))
   assert.ok(signal, '应存在可领取信号')
   player.discoveredSystems![signal!.systemId] = { at: Date.now(), scans: 1 }
-  const stockBefore = Object.values(player.factory.factory.stock).reduce<number>((sum, value) => sum + (value ?? 0), 0)
+  for (const material of MATERIAL_IDS) player.factory.factory.stock[material] = 0
+  const stockBefore = 0
   const collected = applyCommand(world, ctx, { type: 'signal.collect', systemId: signal!.systemId })
   assert.equal(collected.ok, true, '领取信号应成功')
   const stockAfter = Object.values(player.factory.factory.stock).reduce<number>((sum, value) => sum + (value ?? 0), 0)

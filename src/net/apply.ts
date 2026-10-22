@@ -39,7 +39,7 @@ export const replaceArrayContents = <T>(target: T[], source: T[]): void => {
 /** 当前选中的星球失效时，回退到母星 */
 export const pickCurrentPlanetId = (player: Player, currentId: string): string => {
   if (currentId && player.planets.some(planet => planet.id === currentId)) return currentId
-  const home = player.planets.find(planet => !planet.isMoon) ?? player.planets[0]
+  const home = player.planets[0]
   return home?.id ?? ''
 }
 

@@ -9,21 +9,14 @@ import assert from 'node:assert/strict'
 import { GALAXY_CONFIG, LAYOUT_CONFIG } from '@/config/galaxyConfig'
 import { buildCycleLayout, clearLayoutCache, cycleLayoutSeed, getPlanetProfile } from '@/logic/galaxyGen'
 import { distance, laneHops, planRoute } from '@/logic/hyperlaneLogic'
-import { oreModifiers } from '@/logic/galaxyEconomyLogic'
-import { generateOreDeposits } from '@/logic/oreDepositLogic'
 import { depthAlpha, nodeRadius, projectPoint, regionDepth } from '@/logic/starMapCamera'
-import { advanceMissionLeg, planMissionRoute, previewRoute, resolveDistance, shadowRatio } from '@/logic/fleetRouteLogic'
 import { buildGateInfos, gatewaySystemOf } from '@/logic/gateLogic'
 import { advanceGateControl, controlRateOf, createGateState } from '@/logic/gateCaptureLogic'
 import { tickGatePhase } from '@/core/gatePhase'
-import { computeRouteTolls } from '@/logic/tollLogic'
-import { tickCaravans } from '@/logic/caravanLogic'
 import { SIGNAL_CHANCE, signalOf } from '@/logic/signalLogic'
 import { buildCycleRankings } from '@/logic/cycleRankingLogic'
 import { buildSnapshot } from '@/core/protocol'
-import { applyCycleJump, planCycleJump } from '@/logic/cycleLogic'
 import { MissionType } from '@/types/game'
-import { setRouteMode } from '@/config/routeMode'
 import { diskDepth, fogAlpha, movedCamera, projectInView, spiralWarp } from '@/logic/galaxyFlight'
 import { applyCommand, GALAXY_SCAN_COOLDOWN_MS } from '@/core/commands'
 import { createWorld } from '@/core/world'
@@ -155,16 +148,6 @@ const main = async () => {
   assert.ok(elapsed < 400, `构建 4 个周目耗时过长：${elapsed.toFixed(1)}ms`)
   console.log(`[galaxy] 性能：4 个周目 × 1024 恒星系 = ${elapsed.toFixed(1)}ms`)
 
-  // 9) 经济修正：矿业星系的矿脉更高，且生成时生效
-  const miningSystem = allSystems(layout).find(system => system.economy === 'mining')!
-  const miningModifiers = oreModifiers(miningSystem, undefined)
-  assert.ok(miningModifiers.metal > 1 && miningModifiers.crystal > 1, '矿业星系应提升金属/晶体矿脉')
-  const biased = generateOreDeposits({ galaxy: 1, system: 1, position: 1 }, { metal: 1.2, crystal: 1, deuterium: 1 })
-  const plain = generateOreDeposits({ galaxy: 1, system: 1, position: 1 })
-  assert.ok(biased.metal > plain.metal, '矿脉修正没有生效')
-  assert.deepEqual(biased.modifiers, { metal: 1.2, crystal: 1, deuterium: 1 })
-  console.log(`[galaxy] 经济：矿业修正 metal×${miningModifiers.metal.toFixed(2)}，矿脉 ${plain.metal} → ${biased.metal}`)
-
   // 10) 航道跳数（传感器阵列射程）
   const sampleLane = layout.lanes[0]!
   assert.equal(laneHops(layout.adjacency, sampleLane.a, sampleLane.b, 1), 1, '相邻恒星系跳数应为 1')
@@ -265,86 +248,6 @@ const main = async () => {
   assert.ok(moved.x > flightCam.x, '前进应改变位置')
   console.log(`[galaxy] 飞行：前方投影 (${frontPoint!.x.toFixed(0)}, ${frontPoint!.y.toFixed(0)})，雾化与剔除正常`)
 
-  // 14) P4 影子模式：按航道算距离 vs 旧坐标公式
-  const routeWorld = createWorld({
-    player,
-    players: [player],
-    planets: {},
-    debrisFields: {},
-    locale: 'zh-CN',
-    cycle: 1,
-    layoutSeed: layout.seed
-  })
-  const routePairs = [
-    [layout.regions[0]!.systems[0]!, layout.regions[0]!.systems[1]!],
-    [layout.regions[0]!.systems[0]!, layout.regions[0]!.systems[30]!],
-    [layout.regions[0]!.systems[0]!, layout.regions[7]!.systems[10]!],
-    [layout.regions[0]!.systems[0]!, layout.regions[15]!.systems[0]!]
-  ]
-  const ratios: number[] = []
-  for (const [a, b] of routePairs) {
-    const preview = previewRoute(
-      routeWorld,
-      { galaxy: a.galaxy, system: a.index, position: 1 },
-      { galaxy: b.galaxy, system: b.index, position: 1 }
-    )
-    assert.ok(preview.reachable, `航线不可达：${a.id} → ${b.id}`)
-    const ratio = shadowRatio(preview)
-    // 跨区会比旧公式短很多：旧公式把 galaxy 当"独立银河"（+20000/个），新模型是连续星图
-    // 方案 C 下跨区比旧公式长 3~27 倍，这里只做"数量级合理"的兜底
-    assert.ok(ratio !== null && ratio > 0.5 && ratio < 60, `比值异常：${ratio}`)
-    ratios.push(ratio!)
-    console.log(
-      `[route] ${a.id}→${b.id} ${preview.hops} 段/${preview.gates} 星门 · 旧 ${Math.round(preview.legacyDistance)} · 线性 ${Math.round(preview.distance)} (×${ratio!.toFixed(2)}) · 含星门 ${Math.round(preview.distanceWithGatePenalty)} (×${(preview.distanceWithGatePenalty / preview.legacyDistance).toFixed(2)})`
-    )
-  }
-  // 灰度开关：v2 生效 / legacy 回退
-  const nearA = layout.regions[0]!.systems[0]!
-  const nearB = layout.regions[0]!.systems[1]!
-  const nearFrom = { galaxy: nearA.galaxy, system: nearA.index, position: 1 }
-  const nearTo = { galaxy: nearB.galaxy, system: nearB.index, position: 1 }
-  const legacyDistance = previewRoute(routeWorld, nearFrom, nearTo).legacyDistance
-
-  setRouteMode('v2')
-  const v2Distance = resolveDistance(routeWorld, nearFrom, nearTo)
-  assert.ok(v2Distance > legacyDistance * 5, `v2 距离没有明显变长：${v2Distance} vs ${legacyDistance}`)
-
-  setRouteMode('legacy')
-  assert.equal(resolveDistance(routeWorld, nearFrom, nearTo), legacyDistance, '切回 legacy 后距离应还原')
-
-  console.log(
-    `[route] 灰度：相邻系 legacy ${Math.round(legacyDistance)} → v2 ${Math.round(v2Distance)}（约 ${Math.round((v2Distance * 50) / 12500 / 60)} 分钟）`
-  )
-
-  // 多段航线：跨区任务会被切成多段，逐段到达
-  setRouteMode('v2')
-  const farFrom = { galaxy: layout.regions[0]!.systems[0]!.galaxy, system: layout.regions[0]!.systems[0]!.index, position: 1 }
-  const farTo = { galaxy: layout.regions[15]!.systems[0]!.galaxy, system: layout.regions[15]!.systems[0]!.index, position: 1 }
-  const planned = planMissionRoute(routeWorld, farFrom, farTo, 12500, Date.now())
-  assert.ok(planned && planned.legs.length > 1, '跨区任务应被切成多段')
-  for (let i = 1; i < planned!.legs.length; i += 1) {
-    assert.ok(planned!.legs[i]!.arriveAt > planned!.legs[i - 1]!.arriveAt, '航段到达时间应递增')
-  }
-
-  const fakeMission = {
-    route: planned!.legs.map(leg => ({ arriveAt: leg.arriveAt })),
-    routeIndex: 0,
-    arrivalTime: planned!.legs[0]!.arriveAt
-  }
-  const firstArrive = fakeMission.arrivalTime
-  assert.equal(advanceMissionLeg(fakeMission), true, '应推进到下一段')
-  assert.ok(fakeMission.arrivalTime > firstArrive, '推进后到达时间应变晚')
-  while (advanceMissionLeg(fakeMission)) {
-    // 推进到最后一段
-  }
-  assert.equal(advanceMissionLeg(fakeMission), false, '最后一段不应再推进')
-
-  const totalMinutes = Math.round((planned!.legs[planned!.legs.length - 1]!.arriveAt - Date.now()) / 60000)
-  console.log(`[route] 多段：${planned!.legs.length} 段，总时长约 ${totalMinutes} 分钟`)
-  setRouteMode('legacy')
-
-  console.log(`[route] 影子对比：${ratios.length} 组样本，比值 ${Math.min(...ratios).toFixed(2)} ~ ${Math.max(...ratios).toFixed(2)}`)
-
   // 15) 星门归属（P5 只读模型）
   const gateInfos = buildGateInfos(layout)
   const gatewayIds = new Set(layout.gates.map(lane => gatewaySystemOf(lane)))
@@ -424,114 +327,6 @@ const main = async () => {
   assert.equal(gateWorld.gates![gateSystemId]!.owner, player.id, '星门归属应切换给玩家')
   assert.equal((gateCycle ?? 1) >= 1, true)
   console.log(`[gate] 相位：驻守 ${gateSystemId} 约 25 分钟内完成占领`)
-
-  // 18) 过路费：他国星门收费，自家/中立免费
-  const tollWorld = createWorld({
-    player,
-    players: [player],
-    planets: {},
-    debrisFields: {},
-    locale: 'zh-CN',
-    cycle: 1,
-    layoutSeed: layout.seed
-  })
-  tollWorld.gates = {
-    [gateSystemId]: { systemId: gateSystemId, owner: 'p_other', control: 0, blockaded: false },
-    '1:1:1': { systemId: '1:1:1', owner: 'neutral', control: 0, blockaded: false },
-    '1:1:2': { systemId: '1:1:2', owner: player.id, control: 0, blockaded: false }
-  }
-  const tollLegs = [
-    { systemId: gateSystemId, arriveAt: 0, distance: 1, gate: true },
-    { systemId: '1:1:1', arriveAt: 0, distance: 1, gate: true },
-    { systemId: '1:1:2', arriveAt: 0, distance: 1, gate: true }
-  ]
-  const tolls = computeRouteTolls(tollWorld, tollLegs, player.id)
-  assert.ok(tolls.total > 0, '经过他国星门应收过路费')
-  assert.equal(tolls.credits['p_other'], tolls.total, '过路费应归星门所有者')
-  assert.equal(tolls.details.length, 1, '中立与自家星门不应收费')
-  console.log(`[toll] 过路费：经过他国星门收 ${tolls.total} 重氢，中立/自家免费`)
-
-  // 19) 封锁：所有星门封锁后跨区不可达，解封后恢复
-  const blockadeWorld = createWorld({
-    player,
-    players: [player],
-    planets: {},
-    debrisFields: {},
-    locale: 'zh-CN',
-    cycle: 1,
-    layoutSeed: layout.seed
-  })
-  const farA = { galaxy: layout.regions[0]!.systems[0]!.galaxy, system: layout.regions[0]!.systems[0]!.index, position: 1 }
-  const farB = { galaxy: layout.regions[15]!.systems[0]!.galaxy, system: layout.regions[15]!.systems[0]!.index, position: 1 }
-
-  assert.ok(planMissionRoute(blockadeWorld, farA, farB, 12500, Date.now()), '未封锁时应可达')
-
-  blockadeWorld.gates = {}
-  for (const systemId of gatewayIds) {
-    blockadeWorld.gates[systemId] = { systemId, owner: 'neutral', control: 0, blockaded: true }
-  }
-  assert.equal(planMissionRoute(blockadeWorld, farA, farB, 12500, Date.now()), null, '全部星门封锁后跨区应不可达')
-  assert.equal(previewRoute(blockadeWorld, farA, farB).reachable, false, 'previewRoute 也应尊重封锁')
-
-  blockadeWorld.gates = {}
-  assert.ok(planMissionRoute(blockadeWorld, farA, farB, 12500, Date.now()), '解封后应恢复')
-  console.log('[gate] 封锁：全封后跨区不可达，解封后恢复')
-
-  // 20) 商队：到达后向星门所有者缴费
-  const caravanWorld = createWorld({
-    player,
-    players: [player],
-    planets: {},
-    debrisFields: {},
-    locale: 'zh-CN',
-    cycle: 1,
-    layoutSeed: layout.seed
-  })
-  const gateOwnerPlayer = gameLogic.initializePlayer('p_gate_owner', 'GateOwner')
-  const ownerPlanet = planetLogic.createInitialPlanet('p_gate_owner', 'Owner Home')
-  ownerPlanet.position = { galaxy: 2, system: 2, position: 2 }
-  gateOwnerPlayer.planets = [ownerPlanet]
-  caravanWorld.players = [player, gateOwnerPlayer]
-  caravanWorld.gates = {
-    [gateSystemId]: { systemId: gateSystemId, owner: 'p_gate_owner', control: 0, blockaded: false }
-  }
-  caravanWorld.caravans = [
-    { id: 'c1', laneA: '1:1:1', laneB: gateSystemId, departAt: Date.now() - 5000, arriveAt: Date.now() - 1 }
-  ]
-  const caravanResult = tickCaravans(caravanWorld, Date.now())
-  assert.equal(caravanResult.arrived, 1, '到期商队应结算')
-  assert.ok((caravanResult.credits['p_gate_owner'] ?? 0) > 0, '商队应向星门所有者缴费')
-  assert.equal(caravanWorld.caravans!.length, 0, '结算后的商队应移除')
-  console.log(`[gate] 商队：1 支商队到达，星门所有者收到 ${caravanResult.credits['p_gate_owner']} 重氢`)
-
-  // 21) 多周目跃迁：换周目、保科技、发补给
-  const jumpWorld = createWorld({
-    player,
-    players: [player],
-    planets: {},
-    debrisFields: {},
-    locale: 'zh-CN',
-    cycle: 1,
-    layoutSeed: layout.seed
-  })
-  player.technologies.astrophysics = 3
-  jumpWorld.gates = { '1:1:1': { systemId: '1:1:1', owner: player.id, control: 50, blockaded: false } }
-  const techBefore = { ...player.technologies }
-  const jumpPlan = planCycleJump(jumpWorld, player)
-  assert.ok(jumpPlan, '满足前置时应可跃迁')
-  assert.equal(jumpPlan!.targetCycle, 2)
-
-  const applied = applyCycleJump(jumpWorld, player)
-  assert.ok(applied, '跃迁应执行')
-  assert.equal(player.cycle, 2, '玩家周目应 +1')
-  assert.equal(jumpWorld.cycle, 2, '世界周目应跟随')
-  assert.equal(player.planets.length, 1, '旧帝国应拆掉，只留新家园')
-  assert.equal(player.technologies.astrophysics, techBefore.astrophysics, '科技应保留')
-  assert.ok(player.planets[0]!.resources.metal >= 50000, '应发放补给')
-
-  const newGalaxy = player.planets[0]!.position.galaxy
-  assert.ok(newGalaxy > 16, '第 2 周目的坐标应落在 17..32')
-  console.log(`[cycle] 跃迁：第 1 周目 → 第 2 周目，新家园 ${player.planets[0]!.position.galaxy}:${player.planets[0]!.position.system}:${player.planets[0]!.position.position}`)
 
   // 23) 未知信号：确定性、稀有度、奖励与虫洞目标
   const allSystemIds = layout.regions.flatMap(region => region.systems.map(system => system.id))

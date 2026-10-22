@@ -38,7 +38,6 @@ const LOCAL_PLAYER_FIELDS = [
   'dismissedHints',
   'backgroundEnabled',
   'tutorialProgress',
-  'fleetPresets',
   'lastVersionCheckTime',
   'lastManualUpdateCheck'
 ] as const

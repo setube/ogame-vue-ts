@@ -567,11 +567,6 @@
   import { useI18n } from '@/composables/useI18n'
   import { MAX_CHAT_LENGTH } from '@/core/commands'
   import { dispatchCommand } from '@/core/runtime'
-  import {
-    COMMUNICATION_STATION_BUILDING_LEVEL,
-    COMMUNICATION_STATION_TECHNOLOGY_LEVEL,
-    getCommunicationStationStatus
-  } from '@/logic/communicationStationLogic'
   import { formatNumber } from '@/utils/format'
   import type { ChatMessage } from '@/types/game'
   import type { PlayerPublicProfile } from '@/core/protocol'
@@ -603,18 +598,8 @@
   const { t } = useI18n()
   const isMobile = useMediaQuery('(max-width: 639px)')
 
-  const stationStatus = computed(() => getCommunicationStationStatus(gameStore.player))
-  const stationUnlocked = computed(() => stationStatus.value.unlocked)
-  const stationRequirementText = computed(() =>
-    t('chat.stationLockedHint', {
-      building: t('buildings.deepSpaceArray'),
-      buildingRequired: COMMUNICATION_STATION_BUILDING_LEVEL,
-      buildingLevel: stationStatus.value.buildingLevel,
-      tech: t('technologies.quantumCommunication'),
-      techRequired: COMMUNICATION_STATION_TECHNOLOGY_LEVEL,
-      techLevel: stationStatus.value.technologyLevel
-    })
-  )
+  const stationUnlocked = computed(() => true)
+  const stationRequirementText = computed(() => '')
 
   // 旧 /players 入口会带 chat=1 跳转过来，直接展开浮框
   const open = ref(stationUnlocked.value && route.query.chat === '1')

@@ -77,8 +77,8 @@ export const tickCaravans = (world: World, now: number): { arrived: number; cred
     const toll = owner === 'neutral' ? 0 : gateTollOf(owner as never, 2)
     if (toll > 0 && world.players) {
       const player = world.players.find(candidate => candidate.id === owner)
-      if (player?.planets[0]) {
-        player.planets[0].resources.deuterium += toll
+      if (player?.factory) {
+        player.factory.darkMatter += toll
         credits[owner] = (credits[owner] ?? 0) + toll
       }
     }

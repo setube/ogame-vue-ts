@@ -140,20 +140,6 @@
                 <div class="text-muted-foreground">{{ t('galaxyMap.scanStatus') }}</div>
                 <div class="font-medium">{{ systemScan ? t('galaxyMap.scanned') : t('galaxyMap.unscanned') }}</div>
               </div>
-              <div v-if="slotOreDeposits" class="col-span-2 rounded-lg bg-muted/50 p-2">
-                <div class="mb-1 text-muted-foreground">{{ t('galaxyView.oreDeposits') }}</div>
-                <div class="flex flex-wrap gap-x-3 gap-y-0.5 font-medium">
-                  <span class="inline-flex items-center gap-1">
-                    <ResourceIcon type="metal" size="sm" />{{ formatDepositShort(slotOreDeposits.metal) }}
-                  </span>
-                  <span class="inline-flex items-center gap-1">
-                    <ResourceIcon type="crystal" size="sm" />{{ formatDepositShort(slotOreDeposits.crystal) }}
-                  </span>
-                  <span class="inline-flex items-center gap-1">
-                    <ResourceIcon type="deuterium" size="sm" />{{ formatDepositShort(slotOreDeposits.deuterium) }}
-                  </span>
-                </div>
-              </div>
             </div>
 
             <Button
@@ -371,7 +357,6 @@
   import { Badge } from '@/components/ui/badge'
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
   import { Input } from '@/components/ui/input'
-  import ResourceIcon from '@/components/common/ResourceIcon.vue'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
   import Galaxy25DMap from '@/components/galaxy/Galaxy25DMap.vue'
   import type { GalaxyMapSlot, GalaxyMapView } from '@/components/galaxy/types'
@@ -450,11 +435,6 @@
     if (isOwnPlanet(selectedSlot.value.planet)) return 'default'
     return 'secondary'
   })
-  const slotOreDeposits = computed(() =>
-    selectedSlot.value?.planet && (!slotIsUnknown.value || isOwnPlanet(selectedSlot.value.planet))
-      ? selectedSlot.value.planet.oreDeposits ?? null
-      : null
-  )
   const systemScan = computed(() => gameStore.player.discoveredSystems?.[currentSystemId.value])
 
   const selectedSystem = computed<StarSystem | null>(() => {
@@ -514,7 +494,7 @@
       : 0
   )
 
-  const homePlanet = computed(() => gameStore.player.planets.find(planet => !planet.isMoon))
+  const homePlanet = computed(() => gameStore.player.planets[0])
 
   const viewTabs: Array<{ key: GalaxyMapView; labelKey: string; icon: typeof Orbit }> = [
     { key: 'system', labelKey: 'galaxyMap.systemView', icon: Orbit },
@@ -537,13 +517,11 @@
       const key = gameLogic.generatePositionKey(galaxy, system, pos.position)
       const planet =
         gameStore.player.planets.find(
-          item => !item.isMoon && item.position.galaxy === galaxy && item.position.system === system && item.position.position === pos.position
+          item => item.position.galaxy === galaxy && item.position.system === system && item.position.position === pos.position
         ) ||
         universeStore.planets[key] ||
         null
-      const moon =
-        gameStore.player.planets.find(item => item.isMoon && item.parentPlanetId === planet?.id) || null
-      return { position: pos.position, planet, moon }
+      return { position: pos.position, planet, moon: null }
     })
   }
 
@@ -551,13 +529,6 @@
 
   const formatCoords = (position: { galaxy: number; system: number; position: number }): string =>
     `[${position.galaxy}:${position.system}:${position.position}]`
-
-  const formatDepositShort = (value: number): string => {
-    if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1)}B`
-    if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`
-    if (value >= 1_000) return `${(value / 1_000).toFixed(0)}K`
-    return String(Math.floor(value))
-  }
 
   const closeFocus = (): void => {
     focusKind.value = null

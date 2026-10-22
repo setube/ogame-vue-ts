@@ -2,19 +2,9 @@ import { defineStore } from 'pinia'
 import type {
   Planet,
   Player,
-  BuildQueueItem,
   FleetMission,
-  BattleResult,
-  SpyReport,
-  Officer,
-  IncomingFleetAlert,
-  MissileAttack,
-  AchievementStats,
-  AchievementProgress,
   WebDAVConfig
 } from '@/types/game'
-import { TechnologyType, OfficerType } from '@/types/game'
-import { initializeAchievementStats, initializeAchievements } from '@/logic/achievementLogic'
 import { createFactoryAccount } from '@/logic/factory/account'
 import type { Locale } from '@/locales'
 import pkg from '../../package.json'
@@ -32,23 +22,11 @@ export const useGameStore = defineStore('game', {
       id: 'player1',
       name: '',
       planets: [] as Planet[],
-      technologies: {} as Record<TechnologyType, number>,
       factory: createFactoryAccount(),
-      officers: {} as Record<OfficerType, Officer>,
-      researchQueue: [] as BuildQueueItem[],
-      waitingResearchQueue: [],
       fleetMissions: [] as FleetMission[],
-      missileAttacks: [] as MissileAttack[],
-      battleReports: [] as BattleResult[],
-      spyReports: [] as SpyReport[],
-      missionReports: [],
-      incomingFleetAlerts: [] as IncomingFleetAlert[],
       points: 0,
-      bonusPoints: 0,
       isGMEnabled: false, // 鏄庣‘璁剧疆 GM 妯″紡榛樿涓?false
       lastVersionCheckTime: 0, // 鏈€鍚庝竴娆℃鏌ョ増鏈殑鏃堕棿鎴筹紝榛樿涓?
-      achievementStats: initializeAchievementStats() as AchievementStats,
-      achievements: initializeAchievements() as Record<string, AchievementProgress>
     } as Player,
     currentPlanetId: '',
     isDark: '',
@@ -78,11 +56,6 @@ export const useGameStore = defineStore('game', {
   getters: {
     currentPlanet(): Planet | undefined {
       return this.player.planets.find(p => p.id === this.currentPlanetId)
-    },
-    getMoonForPlanet(): (planetId: string) => Planet | undefined {
-      return (planetId: string) => {
-        return this.player.planets.find(p => p.parentPlanetId === planetId && p.isMoon)
-      }
     }
   },
   persist: {

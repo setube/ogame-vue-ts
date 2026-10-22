@@ -77,15 +77,8 @@ export const findMissionTarget = (
 ): Planet | undefined => {
   const { targetPosition } = mission
 
-  const pick = (planets: Planet[]): Planet | undefined => {
-    const exact = planets.find(planet => {
-      if (!isAtPosition(planet, targetPosition)) return false
-      if (mission.targetIsMoon !== undefined) return planet.isMoon === mission.targetIsMoon
-      return !planet.isMoon
-    })
-    if (exact) return exact
-    return planets.find(planet => isAtPosition(planet, targetPosition))
-  }
+  const pick = (planets: Planet[]): Planet | undefined =>
+    planets.find(planet => isAtPosition(planet, targetPosition))
 
   // 1. 自己（含月球类型精确匹配）
   const own = pick(world.player.planets)

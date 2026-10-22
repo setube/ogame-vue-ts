@@ -233,10 +233,8 @@ const main = async () => {
   const aliceHomeKey = Object.keys(bob.snapshot.planets).find(key => bob.snapshot.planets[key].ownerId === alice.playerId)
   assert(!!aliceHomeKey, 'Bob 看不到 Alice 的星球')
 
-  // —— 可见性：别人家的资源/舰队必须是空的 ——
+  // —— 可见性：公开视图只有身份与坐标 ——
   const visibleAlice = bob.snapshot.planets[aliceHomeKey!]
-  assert(visibleAlice.resources.metal === 0, '公开视图泄露了他人资源')
-  assert(Object.keys(visibleAlice.fleet).length === 0, '公开视图泄露了他人舰队')
   assert(visibleAlice.name.length > 0 && visibleAlice.position.galaxy > 0, '公开视图缺少基础信息')
 
   // 5.0) 工厂命令：服务端权威状态 + 补丁同步
@@ -271,8 +269,6 @@ const main = async () => {
   const bobSeesAlice = Object.values(bobPatch.planets ?? {}).find(p => p.ownerId === alice.playerId)
   assert(!!bobSeesAlice, 'Bob 的补丁没有包含 Alice 的星球变化')
   assert(bobSeesAlice?.name === 'Alice Prime', 'Bob 没看到星球改名')
-  assert((bobSeesAlice?.buildQueue.length ?? -1) === 0, '公开补丁泄露了他人建造队列')
-  assert((bobSeesAlice?.resources.metal ?? -1) === 0, '公开补丁泄露了他人资源')
 
   // 6) 服务端 tick 会推进工厂生产
   {

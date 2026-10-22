@@ -8,22 +8,11 @@
  *
  * 注意：本文件是纯函数/纯类型，客户端与服务端共用，不依赖 Node 或 DOM。
  */
-import type {
-  BuildingType,
-  DebrisField,
-  DefenseType,
-  Fleet,
-  FleetMission,
-  Planet,
-  Player,
-  RankingEntry,
-  Resources
-} from '@/types/game'
+import type { DebrisField, FleetMission, Planet, Player } from '@/types/game'
 import type { Locale } from '@/locales'
 import type { EngineEvent, World } from './types'
 import type { GameCommand } from './commands'
 import { allPlayers, inCurrentCycle, positionKey } from './world'
-import { calculatePlayerScores } from '@/logic/rankingLogic'
 import { factoryScoreOf, type FactoryScore } from '@/logic/factory/leaderboard'
 
 /** 协议版本：客户端与服务端不一致时拒绝连接 */
@@ -42,8 +31,6 @@ export interface PlayerPublicProfile {
   name: string
   points: number
   planetCount: number
-  /** 各分类积分（联机排行榜用） */
-  scores: RankingEntry['scores']
   /** 当前是否在线（服务端实时判断） */
   online: boolean
   /** 最近一次离线/上线时间 */
@@ -170,55 +157,19 @@ export type ServerMessage = WelcomeMessage | ServerPatch | AckMessage | RejectMe
 /*                                  可见性处理                                 */
 /* -------------------------------------------------------------------------- */
 
-const EMPTY_RESOURCES: Resources = { metal: 0, crystal: 0, deuterium: 0, darkMatter: 0, energy: 0 }
-
 /**
- * 矿脉储量按千位取整
- *
- * 银河页只按 K/M/B 展示，取整后可以避免每秒都因为储量微变而推送星球增量。
- */
-const roundDeposits = (planet: Planet): Planet['oreDeposits'] => {
-  if (!planet.oreDeposits) return undefined
-  const round = (value: number): number => Math.round(value / 1000) * 1000
-  return {
-    metal: round(planet.oreDeposits.metal),
-    crystal: round(planet.oreDeposits.crystal),
-    deuterium: round(planet.oreDeposits.deuterium),
-    position: planet.oreDeposits.position
-  }
-}
-
-/**
- * 星球公开视图：保留身份/坐标/矿脉等公开信息，
- * 隐藏资源、建筑、舰队、防御、队列等敏感数据。
- *
- * 注意：这里刻意不包含 `lastUpdate`，否则每个 tick 都会产生一次星球增量。
+ * 星球公开视图：只保留身份与坐标。
+ * 资源、建筑、舰队等旧数据已不在工厂版 Player 上。
  */
 export const toPublicPlanet = (planet: Planet): Planet => ({
   id: planet.id,
   name: planet.name,
   ownerId: planet.ownerId,
-  position: planet.position,
-  isMoon: planet.isMoon,
-  parentPlanetId: planet.parentPlanetId,
-  diameter: planet.diameter,
-  temperature: planet.temperature,
-  oreDeposits: roundDeposits(planet),
-  maxSpace: planet.maxSpace,
-  lastUpdate: 0,
-  // —— 以下为敏感数据，公开视图中清空 ——
-  resources: { ...EMPTY_RESOURCES },
-  buildings: {} as Record<BuildingType, number>,
-  fleet: {} as Fleet,
-  defense: {} as Record<DefenseType, number>,
-  buildQueue: [],
-  waitingBuildQueue: [],
-  maxFleetStorage: 0
+  position: planet.position
 })
 
-/** 星球在地图中的 key（月球加后缀，避免同坐标覆盖） */
-export const planetMapKey = (planet: Planet): string =>
-  planet.isMoon ? `${positionKey(planet.position)}:moon` : positionKey(planet.position)
+/** 星球在地图中的 key */
+export const planetMapKey = (planet: Planet): string => positionKey(planet.position)
 
 /** 当前视角下可见的「非自己」星球 */
 export const collectVisiblePlanets = (world: World, viewer: Player): Record<string, Planet> => {
@@ -248,7 +199,6 @@ export const collectPlayerProfiles = (world: World, onlineIds?: readonly string[
       name: player.name,
       points: player.points,
       planetCount: player.planets.length,
-      scores: calculatePlayerScores(player),
       online: onlineSet.has(player.id),
       lastSeenAt: player.lastSeenAt,
       factory: player.factory ? factoryScoreOf(player.factory) : undefined

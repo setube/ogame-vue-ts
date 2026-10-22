@@ -9,7 +9,6 @@
 import { gateOwnerOf, gatewaySystemOf, gateTollOf } from './gateLogic'
 import type { GateState } from './gateCaptureLogic'
 import type { World } from '@/core/types'
-import type { PlannedLeg } from './fleetRouteLogic'
 
 export interface TollDetail {
   systemId: string
@@ -37,29 +36,6 @@ export const resolveGateOwner = (world: World, systemId: string): { owner: strin
 
   const owner = gateOwnerOf(world.layoutSeed ?? 20261018, systemId)
   return { owner, toll: owner === 'neutral' ? 0 : gateTollOf(owner, wealth) }
-}
-
-/**
- * 计算一条航线要交的过路费
- */
-export const computeRouteTolls = (world: World, legs: PlannedLeg[], travelerId: string): TollResult => {
-  const details: TollDetail[] = []
-  const credits: Record<string, number> = {}
-
-  for (const leg of legs) {
-    if (!leg.gate) continue
-    const systemId = leg.systemId
-    const { owner, toll } = resolveGateOwner(world, systemId)
-    if (owner === 'neutral' || owner === travelerId || toll <= 0) continue
-
-    details.push({ systemId, ownerId: owner, amount: toll })
-    // 只有玩家所有者能收到钱（NPC 派系的收益视为系统回收）
-    if (!owner.startsWith('npc_') && owner !== 'miners_guild' && owner !== 'deep_council' && owner !== 'free_fleet' && owner !== 'swarm') {
-      credits[owner] = (credits[owner] ?? 0) + toll
-    }
-  }
-
-  return { total: details.reduce((sum, detail) => sum + detail.amount, 0), details, credits }
 }
 
 /** 便捷：某座星门是不是"别人家的" */
