@@ -69,6 +69,9 @@
     <!-- 工程服装备 -->
     <FactoryEquipment />
 
+    <!-- 产线模板 -->
+    <FactoryTemplates />
+
     <!-- 建筑分组 -->
     <div v-for="group in groups" :key="group.name" class="mb-5">
       <div class="mb-2 flex items-center gap-2">
@@ -137,6 +140,7 @@
   import FactoryFactions from '@/components/factory/FactoryFactions.vue'
   import FactoryPriority from '@/components/factory/FactoryPriority.vue'
   import FactoryEquipment from '@/components/factory/FactoryEquipment.vue'
+  import FactoryTemplates from '@/components/factory/FactoryTemplates.vue'
   import OfflineReportDialog from '@/components/factory/OfflineReportDialog.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { BUILDINGS, BUILDING_GROUP } from '@/config/factory/buildings'

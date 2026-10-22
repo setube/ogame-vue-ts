@@ -172,6 +172,9 @@ export type GameCommand =
   | { type: 'factory.setModule'; instanceId: string; moduleType: ModuleType; count: number }
   | { type: 'factory.equipment.equip'; equipmentId: EquipmentId }
   | { type: 'factory.equipment.unequip'; equippedId: string }
+  | { type: 'factory.template.save'; name: string }
+  | { type: 'factory.template.apply'; id: string }
+  | { type: 'factory.template.delete'; id: string }
   | { type: 'factory.bindTech'; instanceId: string; slotIndex: number; techId: TechId | null }
   | { type: 'factory.toggle'; instanceId: string }
   | { type: 'factory.toggleCoal'; instanceId: string }
@@ -1151,6 +1154,20 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
     }
     case 'factory.equipment.unequip': {
       return factoryActions.unequipEquipmentAccount(player.factory, command.equippedId)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.template.save': {
+      const result = factoryActions.saveTemplateAccount(player.factory, command.name)
+      return result.ok ? succeed() : fail(result.reason)
+    }
+    case 'factory.template.apply': {
+      return factoryActions.applyTemplateAccount(player.factory, command.id)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.template.delete': {
+      return factoryActions.deleteTemplateAccount(player.factory, command.id)
         ? succeed()
         : fail('errors.requirementsNotMet')
     }

@@ -170,6 +170,19 @@ export const useFactoryStore = defineStore('factory', {
       return dispatchCommand({ type: 'factory.equipment.unequip', equippedId }).ok
     },
 
+    saveTemplate(name: string): { ok: boolean; reason?: string } {
+      const result = dispatchCommand({ type: 'factory.template.save', name })
+      return { ok: result.ok, reason: result.ok ? undefined : result.reason }
+    },
+
+    applyTemplate(id: string): boolean {
+      return dispatchCommand({ type: 'factory.template.apply', id }).ok
+    },
+
+    deleteTemplate(id: string): boolean {
+      return dispatchCommand({ type: 'factory.template.delete', id }).ok
+    },
+
     bindTech(instanceId: string, slotIndex: number, techId: TechId | null) {
       return dispatchCommand({ type: 'factory.bindTech', instanceId, slotIndex, techId })
     },

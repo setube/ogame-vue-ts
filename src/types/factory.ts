@@ -102,6 +102,18 @@ export interface EquippedItem {
   y: number
 }
 
+/** 产线模板：记录每种建筑每个槽位的配方 */
+export interface FactoryTemplateEntry {
+  buildingType: BuildingId
+  recipes: Array<string | null>
+}
+
+export interface FactoryTemplate {
+  id: string
+  name: string
+  entries: FactoryTemplateEntry[]
+}
+
 /** 工程服等级 */
 export type SuitTier = 'basic' | 'reinforced' | 'modular'
 
@@ -308,6 +320,8 @@ export interface PlanetFactory {
   equipment: Partial<Record<EquipmentId, number>>
   /** 已装入工程服网格的装备 */
   equipped?: EquippedItem[]
+  /** 产线模板（最多 5 套） */
+  templates?: FactoryTemplate[]
   buildings: BuildingInstance[]
   /** 已完成科技 */
   techs: TechId[]

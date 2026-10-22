@@ -13,6 +13,8 @@ import {
 } from '@/logic/factory/engine'
 import type { FactoryContext } from '@/logic/factory/engine'
 import { equipAccount, equipmentEffects, unequipAccount } from '@/logic/factory/equipment'
+import { createFactoryAccount } from '@/logic/factory/account'
+import { applyTemplateAccount, saveTemplateAccount } from '@/logic/factory/actions'
 import { TECH_MAP } from '@/config/factory/techs'
 
 function ctx(now = 0): FactoryContext {
@@ -234,4 +236,22 @@ console.log('工厂引擎冒烟通过：自举链路、电力满足率、研究�
   assert.equal(equipmentEffects(state).speedBonus, 0, '卸下后速度加成应消失')
 }
 
-console.log('工厂引擎冒烟通过：自举链路、电力满足率、研究推进、库存上限、波次结算、诊断面板、配给优先级、工程服装备')
+// ---------- 9. 产线模板：保存与套用槽位分配 ----------
+{
+  const account = createFactoryAccount('standard')
+  const state = account.factory
+  state.techs.push('mechanics')
+  const assembler = grantBuilding(state, 'assembler', 1)
+  assert.ok(assembler, '装配机应可创建')
+  const inst = state.buildings.find(b => b.type === 'assembler')!
+  assignRecipe(state, inst.id, 'pipe', 1)
+  assert.ok(saveTemplateAccount(account, '测试模板').ok, '模板应可保存')
+  const template = state.templates![0]!
+  inst.slots[0]!.recipeId = null
+  assert.ok(applyTemplateAccount(account, template.id), '模板应可套用')
+  assert.equal(inst.slots[0]!.recipeId, 'pipe', '套用后应恢复管道配方')
+  assert.equal(saveTemplateAccount(account, '第二套').ok, true, '模板数量未超限')
+  assert.equal(state.templates!.length, 2, '模板应保存两套')
+}
+
+console.log('工厂引擎冒烟通过：自举链路、电力满足率、研究推进、库存上限、波次结算、诊断面板、配给优先级、工程服装备、产线模板')

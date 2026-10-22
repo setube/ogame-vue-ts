@@ -2,6 +2,7 @@ import type {
   BuildingId,
   EquipmentId,
   FactoryAccount,
+  FactoryTemplate,
   InfiniteResearchId,
   LaunchSelection,
   MaterialId,
@@ -203,6 +204,48 @@ export const equipEquipmentAccount = (account: FactoryAccount, equipmentId: Equi
 
 export const unequipEquipmentAccount = (account: FactoryAccount, equippedId: string): boolean =>
   unequipAccount(account.factory, equippedId)
+
+/* ------------------------------ 产线模板 ------------------------------ */
+export const saveTemplateAccount = (account: FactoryAccount, name: string): { ok: boolean; reason?: string } => {
+  const entries = account.factory.buildings
+    .filter(inst => inst.type !== 'lab')
+    .map(inst => ({ buildingType: inst.type, recipes: inst.slots.map(slot => slot.recipeId) }))
+  if (entries.length === 0) return { ok: false, reason: '没有可保存的生产建筑' }
+  const templates = account.factory.templates ?? []
+  if (templates.length >= 5) return { ok: false, reason: '最多保存 5 套模板' }
+  const template: FactoryTemplate = {
+    id: `tpl_${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`,
+    name: name.trim().slice(0, 20) || `模板 ${templates.length + 1}`,
+    entries
+  }
+  account.factory.templates = [...templates, template]
+  return { ok: true }
+}
+
+export const applyTemplateAccount = (account: FactoryAccount, id: string): boolean => {
+  const template = (account.factory.templates ?? []).find(item => item.id === id)
+  if (!template) return false
+  const counters = new Map<BuildingId, number>()
+  for (const entry of template.entries) {
+    const index = counters.get(entry.buildingType) ?? 0
+    counters.set(entry.buildingType, index + 1)
+    const instances = account.factory.buildings.filter(inst => inst.type === entry.buildingType && inst.type !== 'lab')
+    const inst = instances[index]
+    if (!inst) continue
+    inst.slots.forEach((_, slotIndex) => {
+      setSlotAccount(account, inst.id, slotIndex, entry.recipes[slotIndex] ?? null)
+    })
+  }
+  return true
+}
+
+export const deleteTemplateAccount = (account: FactoryAccount, id: string): boolean => {
+  const templates = account.factory.templates ?? []
+  const index = templates.findIndex(item => item.id === id)
+  if (index < 0) return false
+  templates.splice(index, 1)
+  return true
+}
 
 export const placeMarketOrderAccount = (
   account: FactoryAccount,
