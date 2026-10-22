@@ -8,7 +8,7 @@
 
 Vue 3 + TypeScript로 재작성한 OGame 스타일 우주 전략 게임
 
-메인 저장소: [Gitee](https://gitee.com/shilianlvke/ogame-vue-ts) · 미러: [GitHub](https://github.com/shilianlvke/ogame-vue-ts)
+메인 저장소: [Gitee](https://gitee.com/shilianlvke/ogame-vue-ts) · 미러: [Gitee](https://gitee.com/shilianlvke/ogame-vue-ts)
 
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883?style=flat-square&logo=vue.js&logoColor=white)](https://vuejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -23,7 +23,7 @@ Vue 3 + TypeScript로 재작성한 OGame 스타일 우주 전략 게임
 
 > **중요 고지**
 >
-> 이 프로젝트는 [setube/ogame-vue-ts](https://github.com/setube/ogame-vue-ts)의 **비공식 2차 개발 버전**으로, 업스트림 프로젝트의 공식 브랜치가 아니며, Gameforge AG 또는 OGame 공식 팀과 제휴하거나 이들로부터 허가, 승인 또는 보증을 받지 않았습니다.
+> 이 프로젝트는 [shilianlvke/ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts)의 **비공식 2차 개발 버전**으로, 업스트림 프로젝트의 공식 브랜치가 아니며, Gameforge AG 또는 OGame 공식 팀과 제휴하거나 이들로부터 허가, 승인 또는 보증을 받지 않았습니다.
 >
 > 이 프로젝트는 학습, 연구 및 개인적 오락 목적으로만 사용되며, **어떤 형태의 상업적 사용도 금지됩니다**. 전체 고지는 [출처, 라이선스 및 법적 고지](#출처-라이선스-및-법적-고지)를 참조하십시오.
 
@@ -48,7 +48,7 @@ Vue 3 + TypeScript로 재작성한 OGame 스타일 우주 전략 게임
 
 ## 프로젝트 소개
 
-**OGame Vue TS · 멀티플레이 리워크**는 원작자 [setube](https://github.com/setube)의 오픈 소스 프로젝트 [ogame-vue-ts](https://github.com/setube/ogame-vue-ts)를 기반으로 2차 개발한 우주 전략 게임입니다.
+**OGame Vue TS · 멀티플레이 리워크**는 원작자 [shilianlvke](https://gitee.com/shilianlvke)의 오픈 소스 프로젝트 [ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts)를 기반으로 2차 개발한 우주 전략 게임입니다.
 
 이 프로젝트는 원작의 싱글 플레이 방식과 핵심 수치 체계를 유지하면서, 멀티플레이 아키텍처, 인터페이스 상호작용, 은하계 뷰, 기지 시스템, 배포 방식 등을 대폭 재구성하고 확장했습니다.
 
@@ -168,10 +168,10 @@ cd ogame-vue-ts
 pnpm install
 ```
 
-GitHub 미러:
+Gitee 미러:
 
 ```bash
-git clone https://github.com/shilianlvke/ogame-vue-ts.git
+git clone https://gitee.com/shilianlvke/ogame-vue-ts.git
 ```
 
 ### 로컬 개발
@@ -372,7 +372,7 @@ pnpm test
 문제와 피드백은 다음으로 제출해 주십시오:
 
 - Gitee: <https://gitee.com/shilianlvke/ogame-vue-ts>
-- GitHub: <https://github.com/shilianlvke/ogame-vue-ts>
+- Gitee: <https://gitee.com/shilianlvke/ogame-vue-ts>
 
 ## 출처, 라이선스 및 법적 고지
 
@@ -380,8 +380,8 @@ pnpm test
 
 ### 업스트림 프로젝트와 2차 개발 관계
 
-- **업스트림 프로젝트**: [setube/ogame-vue-ts](https://github.com/setube/ogame-vue-ts)
-- **업스트림 저자**: [setube](https://github.com/setube)
+- **업스트림 프로젝트**: [shilianlvke/ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts)
+- **업스트림 저자**: [shilianlvke](https://gitee.com/shilianlvke)
 - **이 프로젝트**: [shilianlvke](https://gitee.com/shilianlvke)가 유지 관리하는 2차 개발 버전
 
 이 프로젝트는 업스트림 프로젝트를 수정한 2차 개발(파생) 버전이며, 구체적인 수정 범위는 이 저장소의 Git 기록을 기준으로 합니다. 주요 변경 사항은 다음을 포함하되 이에 국한되지 않습니다:
@@ -442,7 +442,7 @@ pnpm test
 
 ## 감사의 말
 
-- [setube](https://github.com/setube) 님이 [ogame-vue-ts](https://github.com/setube/ogame-vue-ts)를 창작하고 오픈 소스로 공개해 주신 데 감사드립니다. 이 프로젝트의 모든 2차 개발은 그분의 작업을 기반으로 이루어졌습니다.
+- [shilianlvke](https://gitee.com/shilianlvke) 님이 [ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts)를 창작하고 오픈 소스로 공개해 주신 데 감사드립니다. 이 프로젝트의 모든 2차 개발은 그분의 작업을 기반으로 이루어졌습니다.
 - 업스트림 프로젝트의 역대 기여자와 커뮤니티 플레이어 여러분께 감사드립니다.
 - [OGame](https://ogame.org)이 선사한 고전적인 우주 전략 경험에 감사드립니다.
 - Vue, Vite, Pinia, Tailwind CSS, shadcn-vue, reka-ui, Lucide, Node.js, ws 등 오픈 소스 프로젝트와 기여자 여러분께 감사드립니다.
@@ -453,7 +453,7 @@ pnpm test
 
 **OGame Vue TS · 멀티플레이 리워크**
 
-원작자: [setube](https://github.com/setube)<br>
+원작자: [shilianlvke](https://gitee.com/shilianlvke)<br>
 이 버전 관리자: [shilianlvke](https://gitee.com/shilianlvke)
 
 <sub>비공식 프로젝트 · 비영리 사용 전용 · CC BY-NC 4.0</sub>

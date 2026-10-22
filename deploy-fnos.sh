@@ -10,6 +10,8 @@
 #
 #  可选参数：
 #    --tree "Factory"                 部署前切换到指定分支 / 标签
+#    --clear                          清空 data/ 存档（需确认；配合 --yes 跳过确认）
+#    --yes                            跳过 --clear 的交互确认
 #    --port 8080                      改宿主机端口（默认 25122）
 #    --registry https://registry.npmmirror.com   国内 npm 加速
 #    --base-image docker.m.daocloud.io/library/node:22-alpine   基础镜像换源
@@ -27,9 +29,11 @@ REG="https://registry.npmjs.org"
 BASE_IMAGE="node:22-alpine"
 PORT="25122"
 TREE=""
+CLEAR_DATA=0
+ASSUME_YES=0
 
 usage() {
-  sed -n '3,20p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '3,19p' "$0" | sed 's/^# \{0,1\}//'
   exit 0
 }
 
@@ -42,6 +46,8 @@ while [[ $# -gt 0 ]]; do
     --logs)       ACTION="logs"; shift ;;
     --status)     ACTION="status"; shift ;;
     --force|-f)   FORCE_BUILD=1; shift ;;
+    --clear)      CLEAR_DATA=1; shift ;;
+    --yes|-y)     ASSUME_YES=1; shift ;;
     --tree)
       TREE="${2:-}"
       if [[ -z "$TREE" || "$TREE" == -* ]]; then
@@ -116,6 +122,31 @@ for legacy in ogame ogame-vue-ts; do
     $DOCKER rm -f "$legacy" >/dev/null
   fi
 done
+
+# 清空 data/（世界存档、玩家分片、全局市场、账号）
+if [[ $CLEAR_DATA -eq 1 ]]; then
+  DATA_DIR="$PWD/data"
+  if [[ -z "$DATA_DIR" || "$DATA_DIR" != */data ]]; then
+    echo "错误：存档目录解析异常，已中止：$DATA_DIR"
+    exit 1
+  fi
+  echo "警告：即将删除存档目录：$DATA_DIR"
+  if [[ $ASSUME_YES -eq 0 ]]; then
+    if [[ ! -t 0 ]]; then
+      echo "错误：非交互环境使用 --clear 时必须同时加 --yes"
+      exit 1
+    fi
+    read -r -p "确认清空全部存档？输入 yes 继续：" answer
+    if [[ "$answer" != "yes" ]]; then
+      echo "已取消"
+      exit 1
+    fi
+  fi
+  $COMPOSE down >/dev/null 2>&1 || true
+  rm -rf -- "$DATA_DIR"
+  mkdir -p "$DATA_DIR"
+  echo "==> 已清空 $DATA_DIR"
+fi
 
 # 切换到指定分支 / 标签（--tree）
 switch_tree() {

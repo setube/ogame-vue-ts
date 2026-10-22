@@ -279,7 +279,8 @@ export const useFactoryStore = defineStore('factory', {
       const now = Date.now()
       const last = account.lastActiveAt || now
       const elapsed = Math.floor((now - last) / 1000)
-      if (elapsed < 60) {
+      // 离线不足/刚好 30 分钟不结算，直接视为连续在线
+      if (elapsed <= 1800) {
         account.lastActiveAt = now
         return null
       }

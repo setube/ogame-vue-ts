@@ -1271,24 +1271,12 @@ export default {
     speedReset: 'Ressourcenproduktionsgeschwindigkeit auf 1x zurückgesetzt',
     reset: 'Zurücksetzen',
     about: 'Über',
-    version: 'Version',
-    checkUpdate: 'Update prüfen',
-    checking: 'Prüfen...',
-    newVersionAvailable: 'Neue Version {version} verfügbar',
-    browserUpdateReady: 'Ein neuer Build ist verfügbar. Seite neu laden, um zu aktualisieren.',
-    refreshNow: 'Jetzt neu laden',
-    upToDate: 'Bereits auf dem neuesten Stand',
-    checkUpdateFailed: 'Update-Prüfung fehlgeschlagen, bitte überprüfen Sie Ihre Netzwerkverbindung',
-    viewUpdate: 'Update ansehen',
-    updateAvailable: 'Eine neue Version ist verfügbar. Klicken Sie, um die Versionshinweise anzuzeigen.',
-    download: 'Herunterladen',
     displaySettings: 'Anzeigeeinstellungen',
     displaySettingsDesc: 'Visuelle Effekte des Spiels anpassen',
     backgroundAnimation: 'Hintergrundanimation',
     backgroundAnimationDesc: 'Sternenhimmel-/Partikel-Hintergrundanimation anzeigen (kann die Leistung beeinträchtigen)',
-    buildDate: 'Build-Datum',
     community: 'Community',
-    github: 'GitHub-Repository',
+    gitee: 'Gitee-Repository',
     qqGroup: 'QQ-Gruppe',
     privacyPolicy: 'Datenschutzrichtlinie',
     notifications: 'Benachrichtigungseinstellungen',
@@ -1344,7 +1332,6 @@ export default {
       uploading: 'Lädt hoch...',
       uploadSuccess: 'Upload erfolgreich',
       uploadFailed: 'Upload fehlgeschlagen',
-      download: 'Herunterladen',
       downloadSuccess: 'Download erfolgreich',
       downloadFailed: 'Download fehlgeschlagen',
       selectFile: 'Spielstand wählen',
@@ -1687,12 +1674,12 @@ export default {
       noServer: {
         title: 'Keine Serverkommunikation',
         content:
-          'Dieses Spiel ist ein vollständig offline funktionierendes Einzelspielerspiel. Abgesehen von der Update-Prüfungsfunktion (die Versionsinformationen von GitHub abruft) kommuniziert das Spiel mit keinem Server. Ihre Spieldaten verlassen niemals Ihr Gerät.'
+          'Dieses Spiel ist ein vollständig offline funktionierendes Einzelspielerspiel. kommuniziert das Spiel mit keinem Server. Ihre Spieldaten verlassen niemals Ihr Gerät.'
       },
       thirdParty: {
         title: 'Drittanbieterdienste',
         content:
-          'Dieses Spiel verwendet Analyse-Dienste von Drittanbietern, um Besucherstatistiken und Traffic-Quellen zu erfassen. Dies hilft uns, Nutzungsmuster zu verstehen und das Spielerlebnis zu verbessern. Diese Analysedaten sind anonym und enthalten keine persönlich identifizierbaren Informationen. Wir verwenden keine Werbedienste oder andere kommerzielle Tracking-Tools.'
+          'Dieses Spiel verwendet keine Analyse- oder Werbedienste Dritter und überträgt keine Spieldaten an externe Server.'
       },
       dataControl: {
         title: 'Datenkontrolle',

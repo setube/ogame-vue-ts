@@ -58,24 +58,6 @@
         </div>
       </CardContent>
     </Card>
-
-    <!-- 目标 / 成就 / 排行 -->
-    <Tabs default-value="campaign" class="space-y-3">
-      <TabsList class="grid w-full grid-cols-3">
-        <TabsTrigger value="campaign">任务</TabsTrigger>
-        <TabsTrigger value="achievements">成就</TabsTrigger>
-        <TabsTrigger value="leaderboard">排行</TabsTrigger>
-      </TabsList>
-      <TabsContent value="campaign">
-        <FactoryCampaign />
-      </TabsContent>
-      <TabsContent value="achievements">
-        <FactoryAchievements />
-      </TabsContent>
-      <TabsContent value="leaderboard">
-        <FactoryLeaderboard />
-      </TabsContent>
-    </Tabs>
   </div>
 </template>
 
@@ -86,11 +68,7 @@
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-  import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
-  import FactoryCampaign from '@/components/factory/FactoryCampaign.vue'
-  import FactoryAchievements from '@/components/factory/FactoryAchievements.vue'
-  import FactoryLeaderboard from '@/components/factory/FactoryLeaderboard.vue'
   import { useGameStore } from '@/stores/gameStore'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { MATERIALS } from '@/config/factory/materials'

@@ -62,7 +62,6 @@
       <FactoryToolDialog label="生产诊断" title="生产诊断" :icon="Activity">
         <FactoryDiagnostics default-open />
       </FactoryToolDialog>
-      <span class="text-[11px] text-muted-foreground">配给 / 模板 / 诊断集中在这里，不再占用建筑列表空间</span>
     </div>
 
     <!-- 建筑分组筛选 -->
@@ -128,7 +127,6 @@
     </div>
 
     <InstancePanel v-model:open="panelOpen" :instance-id="activeId" />
-    <OfflineReportDialog />
   </div>
 </template>
 
@@ -146,7 +144,6 @@
   import FactoryPriority from '@/components/factory/FactoryPriority.vue'
   import FactoryTemplates from '@/components/factory/FactoryTemplates.vue'
   import FactoryToolDialog from '@/components/factory/FactoryToolDialog.vue'
-  import OfflineReportDialog from '@/components/factory/OfflineReportDialog.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { BUILDINGS, BUILDING_GROUP } from '@/config/factory/buildings'
   import { TECH_MAP } from '@/config/factory/techs'
@@ -225,7 +222,6 @@
   // 工厂由 core/engine 的 tickPlayerPhase 统一推进，这里只负责离线检测与活跃时间
   onMounted(() => {
     store.normalize()
-    store.checkOffline()
     store.touchActivity()
   })
   onUnmounted(() => {

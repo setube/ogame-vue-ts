@@ -1261,20 +1261,8 @@ export default {
     speedReset: '资源产出速度已重置为 1x',
     reset: '重置',
     about: '关于',
-    version: '版本',
-    checkUpdate: '检查更新',
-    checking: '检查中...',
-    newVersionAvailable: '发现新版本 {version}',
-    browserUpdateReady: '发现新版本，刷新页面即可完成更新',
-    refreshNow: '立即刷新',
-    upToDate: '已是最新版本',
-    checkUpdateFailed: '检查更新失败，请检查网络连接',
-    viewUpdate: '查看更新',
-    updateAvailable: '有新版本可用。点击查看更新内容。',
-    download: '下载',
-    buildDate: '构建日期',
     community: '社区',
-    github: 'GitHub 仓库',
+    gitee: 'Gitee 仓库',
     qqGroup: 'QQ 交流群',
     privacyPolicy: '隐私协议',
     displaySettings: '显示设置',
@@ -1334,7 +1322,6 @@ export default {
       uploading: '上传中...',
       uploadSuccess: '上传成功',
       uploadFailed: '上传失败',
-      download: '下载',
       downloadSuccess: '下载成功',
       downloadFailed: '下载失败',
       selectFile: '选择存档',
@@ -1772,12 +1759,12 @@ export default {
       noServer: {
         title: '无服务器通信',
         content:
-          '本游戏是一个完全离线的单机游戏。除了检查更新功能（从 GitHub 获取版本信息）外，游戏不会与任何服务器通信。您的游戏数据永远不会离开您的设备。'
+          '本游戏是一个完全离线的单机游戏。游戏不会与任何服务器通信。您的游戏数据永远不会离开您的设备。'
       },
       thirdParty: {
         title: '第三方服务',
         content:
-          '本游戏使用第三方流量分析服务来统计访问量和流量来源，帮助我们了解用户使用情况并改进游戏体验。这些分析数据是匿名的，不包含任何个人身份信息。我们不使用任何广告服务或其他商业追踪工具。'
+          '本游戏不接入第三方统计或广告服务，也不会将游戏数据发送到外部服务器。'
       },
       dataControl: {
         title: '数据控制',

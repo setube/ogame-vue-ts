@@ -25,7 +25,6 @@ export const useGameStore = defineStore('game', {
       fleetMissions: [] as FleetMission[],
       points: 0,
       isGMEnabled: false, // 鏄庣‘璁剧疆 GM 妯″紡榛樿涓?false
-      lastVersionCheckTime: 0, // 鏈€鍚庝竴娆℃鏌ョ増鏈殑鏃堕棿鎴筹紝榛樿涓?
     } as Player,
     currentPlanetId: '',
     isDark: '',

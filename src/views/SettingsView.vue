@@ -271,25 +271,6 @@
         <CardTitle>{{ t('settings.about') }}</CardTitle>
       </CardHeader>
       <CardContent class="space-y-4">
-        <div class="space-y-2">
-          <div class="flex items-center justify-between text-sm">
-            <span class="text-muted-foreground">{{ t('settings.version') }}:</span>
-            <span class="font-medium">{{ CURRENT_BUILD_INFO.version }}</span>
-          </div>
-          <div class="flex items-center justify-between text-sm">
-            <span class="text-muted-foreground">{{ t('settings.buildDate') }}:</span>
-            <span class="font-medium">{{ formatBuildTime(CURRENT_BUILD_INFO.buildTime) }}</span>
-          </div>
-          <!-- 检查更新按钮 -->
-          <div class="pt-2">
-            <Button @click="handleCheckVersion" variant="outline" size="sm" :disabled="isCheckingVersion" class="w-full">
-              <RefreshCw class="mr-2 h-4 w-4" :class="{ 'animate-spin': isCheckingVersion }" />
-              <template v-if="isCheckingVersion">{{ t('settings.checking') }}</template>
-              <template v-else>{{ t('settings.checkUpdate') }}</template>
-            </Button>
-          </div>
-        </div>
-
         <!-- 社区链接 -->
         <div class="pt-2 border-t space-y-2">
           <h3 class="text-sm font-medium">{{ t('settings.community') }}</h3>
@@ -299,10 +280,10 @@
               <Shield class="mr-2 h-4 w-4" />
               {{ t('settings.privacyPolicy') }}
             </Button>
-            <!-- GitHub -->
-            <Button variant="outline" class="w-full justify-start" @click="openGithub">
+            <!-- Gitee -->
+            <Button variant="outline" class="w-full justify-start" @click="openGitee">
               <ExternalLink class="mr-2 h-4 w-4" />
-              {{ t('settings.github') }}
+              {{ t('settings.gitee') }}
             </Button>
             <Button
               v-if="gameStore.locale === 'zh-CN' || gameStore.locale === 'zh-TW'"
@@ -374,7 +355,6 @@
     MessagesSquare,
     Play,
     Pause,
-    RefreshCw,
     ChevronDown,
     ChevronUp,
     RotateCcw,
@@ -388,7 +368,6 @@
   import { toast } from 'vue-sonner'
   import { decryptData, encryptData } from '@/utils/crypto'
   import pkg from '../../package.json'
-  import { CURRENT_BUILD_INFO, fetchLatestBuildInfo, formatBuildTime, isBuildChanged, reloadForUpdate } from '@/utils/appUpdate'
   import PrivacyDialog from '@/components/dialogs/PrivacyDialog.vue'
   import WebDAVConfigDialog from '@/components/settings/WebDAVConfigDialog.vue'
   import WebDAVFileListDialog from '@/components/settings/WebDAVFileListDialog.vue'
@@ -404,7 +383,6 @@
 
   const fileInputRef = ref<HTMLInputElement>()
   const isExporting = ref(false)
-  const isCheckingVersion = ref(false)
 
   const showConfirmDialog = ref(false)
   const confirmTitle = ref('')
@@ -481,12 +459,17 @@
     }
   }
 
-  const openGithub = () => {
-    window.open(`https://github.com/${pkg.author.name}/${pkg.name}`, '_blank')
+  const openGitee = () => {
+    window.open('https://gitee.com/shilianlvke/ogame-vue-ts', '_blank')
   }
 
-  const openQQGroup = () => {
-    window.open(`https://qm.qq.com/q/${pkg.id}`, '_blank')
+  const openQQGroup = async () => {
+    try {
+      await navigator.clipboard.writeText(pkg.qq)
+      toast.success(`QQ 群号已复制：${pkg.qq}`)
+    } catch {
+      toast.info(`QQ 交流群：${pkg.qq}`)
+    }
   }
 
   // 隐私协议弹窗状态
@@ -495,41 +478,6 @@
   // 打开隐私协议弹窗
   const openPrivacy = () => {
     showPrivacyDialog.value = true
-  }
-
-  // 手动触发“自动检测”逻辑：只检查站点部署的 version.json
-  const handleCheckVersion = async () => {
-    if (isCheckingVersion.value) return
-
-    isCheckingVersion.value = true
-    try {
-      const latestBuild = await fetchLatestBuildInfo()
-      if (!latestBuild) {
-        toast.error(t('settings.checkUpdateFailed'))
-        return
-      }
-
-      if (isBuildChanged(latestBuild)) {
-        toast.info(t('settings.browserUpdateReady'), {
-          duration: Infinity,
-          dismissible: true,
-          action: {
-            label: t('settings.refreshNow'),
-            onClick: () => {
-              void reloadForUpdate()
-            }
-          }
-        })
-        return
-      }
-
-      toast.success(t('settings.upToDate'))
-    } catch (error) {
-      console.error('Failed to check for updates:', error)
-      toast.error(t('settings.checkUpdateFailed'))
-    } finally {
-      isCheckingVersion.value = false
-    }
   }
 
   // 导出数据（包含游戏数据和地图数据）

@@ -43,14 +43,6 @@ const hints: Hint[] = [
     delay: 500
   },
   {
-    id: 'messages_intro',
-    route: '/messages',
-    titleKey: 'hints.messages.title',
-    messageKey: 'hints.messages.message',
-    icon: 'mail',
-    delay: 500
-  },
-  {
     id: 'settings_intro',
     route: '/settings',
     titleKey: 'hints.settings.title',

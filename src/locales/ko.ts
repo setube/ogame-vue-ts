@@ -1247,20 +1247,8 @@ export default {
     speedReset: '자원 생산 속도가 1x로 재설정되었습니다',
     reset: '재설정',
     about: '정보',
-    version: '버전',
-    checkUpdate: '업데이트 확인',
-    checking: '확인 중...',
-    newVersionAvailable: '새 버전 {version} 사용 가능',
-    browserUpdateReady: '새 빌드가 준비되었습니다. 페이지를 새로 고쳐 업데이트하세요.',
-    refreshNow: '지금 새로 고침',
-    upToDate: '이미 최신 버전입니다',
-    checkUpdateFailed: '업데이트 확인 실패, 네트워크 연결을 확인하세요',
-    viewUpdate: '업데이트 보기',
-    updateAvailable: '새 버전이 사용 가능합니다. 릴리스 노트를 보려면 클릭하세요.',
-    download: '다운로드',
-    buildDate: '빌드 날짜',
     community: '커뮤니티',
-    github: 'GitHub 저장소',
+    gitee: 'Gitee 저장소',
     qqGroup: 'QQ 그룹',
     privacyPolicy: '개인정보처리방침',
     displaySettings: '디스플레이 설정',
@@ -1320,7 +1308,6 @@ export default {
       uploading: '업로드 중...',
       uploadSuccess: '업로드 성공',
       uploadFailed: '업로드 실패',
-      download: '다운로드',
       downloadSuccess: '다운로드 성공',
       downloadFailed: '다운로드 실패',
       selectFile: '세이브 파일 선택',
@@ -1661,12 +1648,12 @@ export default {
       noServer: {
         title: '서버 통신 없음',
         content:
-          '이 게임은 완전히 오프라인인 싱글 플레이어 게임입니다. 업데이트 확인 기능(GitHub에서 버전 정보를 가져옴)을 제외하고 게임은 어떤 서버와도 통신하지 않습니다. 귀하의 게임 데이터는 절대로 장치를 떠나지 않습니다.'
+          '이 게임은 완전히 오프라인인 싱글 플레이어 게임입니다. 게임은 어떤 서버와도 통신하지 않습니다. 귀하의 게임 데이터는 절대로 장치를 떠나지 않습니다.'
       },
       thirdParty: {
         title: '제3자 서비스',
         content:
-          '이 게임은 방문자 통계 및 트래픽 소스를 추적하기 위해 제3자 분석 서비스를 사용합니다. 이를 통해 사용 패턴을 이해하고 게임 경험을 개선할 수 있습니다. 이 분석 데이터는 익명이며 개인 식별 정보를 포함하지 않습니다. 광고 서비스나 기타 상업적 추적 도구는 사용하지 않습니다.'
+          '이 게임은 제3자 분석 또는 광고 서비스를 사용하지 않으며 게임 데이터를 외부 서버로 전송하지 않습니다.'
       },
       dataControl: {
         title: '데이터 제어',

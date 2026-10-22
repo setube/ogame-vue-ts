@@ -58,12 +58,12 @@
           <p class="text-muted-foreground">
             {{ t('privacy.sections.contact.content') }}
             <a
-              :href="`https://github.com/${pkg.author.name}/${pkg.name}/issues`"
+              :href="`https://gitee.com/shilianlvke/${pkg.name}/issues`"
               target="_blank"
               rel="noopener noreferrer"
               class="text-primary hover:underline"
             >
-              GitHub Issues
+              Gitee Issues
             </a>
           </p>
         </section>

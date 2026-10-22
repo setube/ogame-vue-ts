@@ -1290,20 +1290,8 @@ export default {
     speedReset: 'Resource production speed reset to 1x',
     reset: 'Reset',
     about: 'About',
-    version: 'Version',
-    checkUpdate: 'Check Update',
-    checking: 'Checking...',
-    newVersionAvailable: 'New version {version} available',
-    browserUpdateReady: 'A new build is available. Refresh the page to update.',
-    refreshNow: 'Refresh now',
-    upToDate: 'Already up to date',
-    checkUpdateFailed: 'Failed to check for updates, please check your network connection',
-    viewUpdate: 'View Update',
-    updateAvailable: 'A new version is available. Click to view release notes.',
-    download: 'Download',
-    buildDate: 'Build Date',
     community: 'Community',
-    github: 'GitHub Repository',
+    gitee: 'Gitee Repository',
     qqGroup: 'QQ Group',
     privacyPolicy: 'Privacy Policy',
     displaySettings: 'Display Settings',
@@ -1363,7 +1351,6 @@ export default {
       uploading: 'Uploading...',
       uploadSuccess: 'Upload successful',
       uploadFailed: 'Upload failed',
-      download: 'Download',
       downloadSuccess: 'Download successful',
       downloadFailed: 'Download failed',
       selectFile: 'Select Save File',
@@ -1724,12 +1711,12 @@ export default {
       noServer: {
         title: 'No Server Communication',
         content:
-          'This game is a completely offline single-player game. Except for the update check feature (which fetches version information from GitHub), the game does not communicate with any server. Your game data never leaves your device.'
+          'This game is a completely offline single-player game. The game does not communicate with any server. Your game data never leaves your device.'
       },
       thirdParty: {
         title: 'Third-Party Services',
         content:
-          'This game uses third-party analytics services to track visitor statistics and traffic sources, helping us understand usage patterns and improve the gaming experience. This analytics data is anonymous and does not contain any personally identifiable information. We do not use any advertising services or other commercial tracking tools.'
+          'This game does not use third-party analytics or advertising services and does not send game data to external servers.'
       },
       dataControl: {
         title: 'Data Control',

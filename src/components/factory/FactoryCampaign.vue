@@ -70,7 +70,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
+  import { computed, onMounted, onUnmounted, ref } from 'vue'
   import { toast } from 'vue-sonner'
   import { CheckCircle2, ChevronDown, Circle, Flag } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
@@ -88,6 +88,17 @@
 
   const store = useFactoryStore()
   const open = ref(false)
+  // 产能窗口是普通对象（非响应式），用秒级 tick 驱动任务状态重算
+  const refresh = ref(0)
+  let refreshTimer: ReturnType<typeof setInterval> | null = null
+  onMounted(() => {
+    refreshTimer = setInterval(() => {
+      refresh.value += 1
+    }, 1000)
+  })
+  onUnmounted(() => {
+    if (refreshTimer) clearInterval(refreshTimer)
+  })
 
   const claimed = computed(() => new Set(store.campaignClaimed))
   const claimedCount = computed(() => store.campaignClaimed.length)
@@ -95,6 +106,7 @@
   const chapters = CAMPAIGN_CHAPTERS
 
   function statusOf(quest: CampaignQuest): QuestStatus {
+    void refresh.value
     return questStatus(quest, store.campaignContext, claimed.value)
   }
 
@@ -114,16 +126,19 @@
   }
 
   function met(goal: CampaignGoal): boolean {
+    void refresh.value
     return isGoalMet(goal, store.campaignContext)
   }
 
   function progressText(goal: CampaignGoal): string {
+    void refresh.value
     const { current, target } = goalProgress(goal, store.campaignContext)
     if (goal.type === 'produce') return `${current.toFixed(2)} / ${target}/s`
     return `${formatNum(current)} / ${formatNum(target)}`
   }
 
   function percentOf(goal: CampaignGoal): number {
+    void refresh.value
     const { current, target } = goalProgress(goal, store.campaignContext)
     return target > 0 ? Math.min(100, (current / target) * 100) : 0
   }

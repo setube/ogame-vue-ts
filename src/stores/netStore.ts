@@ -37,9 +37,7 @@ const LOCAL_PLAYER_FIELDS = [
   'hintsEnabled',
   'dismissedHints',
   'backgroundEnabled',
-  'tutorialProgress',
-  'lastVersionCheckTime',
-  'lastManualUpdateCheck'
+  'tutorialProgress'
 ] as const
 
 interface NetSettings {

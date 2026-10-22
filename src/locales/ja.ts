@@ -1292,23 +1292,10 @@ export default {
     speedReset: '資源生産速度を1xにリセットしました',
     reset: 'リセット',
     about: 'について',
-    version: 'バージョン',
     latestVersion: '最新バージョン',
-    checkUpdate: 'アップデート確認',
-    checking: '確認中...',
-    newVersionAvailable: '新バージョン{version}が利用可能です',
-    browserUpdateReady: '新しいビルドが利用可能です。ページを再読み込みして更新してください。',
-    refreshNow: '今すぐ再読み込み',
-    upToDate: '最新バージョンです',
-    checkUpdateCooldown: 'しばらくしてから再度お試しください（5分間のクールダウン）',
-    checkUpdateFailed: 'アップデートの確認に失敗しました。ネットワーク接続を確認してください',
-    viewUpdate: '更新を表示',
-    updateAvailable: '新しいバージョンが利用可能です。クリックしてリリースノートを表示します。',
-    download: 'ダウンロード',
     goToDownload: 'ダウンロードへ',
-    buildDate: 'ビルド日',
     community: 'コミュニティ',
-    github: 'GitHubリポジトリ',
+    gitee: 'Gitee リポジトリ',
     qqGroup: 'QQグループ',
     privacyPolicy: 'プライバシーポリシー',
     displaySettings: '表示設定',
@@ -1369,7 +1356,6 @@ export default {
       uploading: 'アップロード中...',
       uploadSuccess: 'アップロード成功',
       uploadFailed: 'アップロード失敗',
-      download: 'ダウンロード',
       downloadSuccess: 'ダウンロード成功',
       downloadFailed: 'ダウンロード失敗',
       selectFile: 'セーブファイルを選択',
@@ -1713,12 +1699,12 @@ export default {
       noServer: {
         title: 'サーバー通信なし',
         content:
-          'このゲームは完全にオフラインのシングルプレイヤーゲームです。アップデート確認機能（GitHubからバージョン情報を取得）を除き、ゲームはいかなるサーバーとも通信しません。お客様のゲームデータがデバイスから離れることはありません。'
+          'このゲームは完全にオフラインのシングルプレイヤーゲームです。ゲームはいかなるサーバーとも通信しません。お客様のゲームデータがデバイスから離れることはありません。'
       },
       thirdParty: {
         title: 'サードパーティサービス',
         content:
-          'このゲームは、訪問者統計とトラフィックソースを追跡するためにサードパーティの分析サービスを使用しています。これにより、利用パターンを理解し、ゲーム体験を向上させることができます。この分析データは匿名であり、個人を特定できる情報は含まれていません。広告サービスやその他の商業的追跡ツールは使用していません。'
+          '本ゲームは第三者の解析・広告サービスを利用せず、ゲームデータを外部サーバーへ送信しません。'
       },
       dataControl: {
         title: 'データ管理',

@@ -8,7 +8,7 @@
 
 Vue 3 + TypeScript で書き直した OGame 風の宇宙戦略ゲーム
 
-メインリポジトリ：[Gitee](https://gitee.com/shilianlvke/ogame-vue-ts) · ミラー：[GitHub](https://github.com/shilianlvke/ogame-vue-ts)
+メインリポジトリ：[Gitee](https://gitee.com/shilianlvke/ogame-vue-ts) · ミラー：[Gitee](https://gitee.com/shilianlvke/ogame-vue-ts)
 
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883?style=flat-square&logo=vue.js&logoColor=white)](https://vuejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -23,7 +23,7 @@ Vue 3 + TypeScript で書き直した OGame 風の宇宙戦略ゲーム
 
 > **重要なお知らせ**
 >
-> 本プロジェクトは [setube/ogame-vue-ts](https://github.com/setube/ogame-vue-ts) の**非公式な二次開発版（派生プロジェクト）**であり、上流プロジェクトの公式ブランチではありません。また、Gameforge AG または OGame 公式から認可・承認・推奨を受けたものでもありません。
+> 本プロジェクトは [shilianlvke/ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts) の**非公式な二次開発版（派生プロジェクト）**であり、上流プロジェクトの公式ブランチではありません。また、Gameforge AG または OGame 公式から認可・承認・推奨を受けたものでもありません。
 >
 > 本プロジェクトは学習、研究、個人の娯楽のみを目的としており、**いかなる形態の商業利用も禁止**しています。声明の全文は[出典・ライセンス・法的声明](#出典ライセンス法的声明)をご覧ください。
 
@@ -48,7 +48,7 @@ Vue 3 + TypeScript で書き直した OGame 風の宇宙戦略ゲーム
 
 ## プロジェクト概要
 
-**OGame Vue TS · マルチプレイ再構築版**は、原作者 [setube](https://github.com/setube) のオープンソースプロジェクト [ogame-vue-ts](https://github.com/setube/ogame-vue-ts) を基に二次開発した宇宙戦略ゲームです。
+**OGame Vue TS · マルチプレイ再構築版**は、原作者 [shilianlvke](https://gitee.com/shilianlvke) のオープンソースプロジェクト [ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts) を基に二次開発した宇宙戦略ゲームです。
 
 本プロジェクトは原作のシングルプレイの遊び方と中核となる数値体系を維持しつつ、マルチプレイ用のアーキテクチャ、UI 操作、銀河ビュー、基地システム、デプロイ方式などを大幅に再構築・拡張しています。
 
@@ -168,10 +168,10 @@ cd ogame-vue-ts
 pnpm install
 ```
 
-GitHub ミラー：
+Gitee ミラー：
 
 ```bash
-git clone https://github.com/shilianlvke/ogame-vue-ts.git
+git clone https://gitee.com/shilianlvke/ogame-vue-ts.git
 ```
 
 ### ローカル開発
@@ -372,7 +372,7 @@ Issue および Pull Request の提出を歓迎します。ただし、以下の
 問題やフィードバックは以下へお寄せください：
 
 - Gitee：<https://gitee.com/shilianlvke/ogame-vue-ts>
-- GitHub：<https://github.com/shilianlvke/ogame-vue-ts>
+- Gitee：<https://gitee.com/shilianlvke/ogame-vue-ts>
 
 ## 出典・ライセンス・法的声明
 
@@ -380,8 +380,8 @@ Issue および Pull Request の提出を歓迎します。ただし、以下の
 
 ### 上流プロジェクトと二次開発の関係
 
-- **上流プロジェクト**：[setube/ogame-vue-ts](https://github.com/setube/ogame-vue-ts)
-- **上流の作者**：[setube](https://github.com/setube)
+- **上流プロジェクト**：[shilianlvke/ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts)
+- **上流の作者**：[shilianlvke](https://gitee.com/shilianlvke)
 - **本プロジェクト**：[shilianlvke](https://gitee.com/shilianlvke) がメンテナンスする二次開発版
 
 本プロジェクトは上流プロジェクトを改変したものであり、具体的な改変範囲は本リポジトリの Git 履歴を基準とします。主な変更点は、以下を含みますが、これらに限定されません：
@@ -442,7 +442,7 @@ Issue および Pull Request の提出を歓迎します。ただし、以下の
 
 ## 謝辞
 
-- [setube](https://github.com/setube) 氏が [ogame-vue-ts](https://github.com/setube/ogame-vue-ts) を制作し、オープンソースとして公開してくださったことに感謝します。本プロジェクトの二次開発はすべて、氏の成果の上に成り立っています；
+- [shilianlvke](https://gitee.com/shilianlvke) 氏が [ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts) を制作し、オープンソースとして公開してくださったことに感謝します。本プロジェクトの二次開発はすべて、氏の成果の上に成り立っています；
 - 上流プロジェクトの歴代のコントリビューターと、コミュニティのプレイヤーの皆様に感謝します；
 - クラシックな宇宙戦略体験をもたらしてくれた [OGame](https://ogame.org) に感謝します；
 - Vue、Vite、Pinia、Tailwind CSS、shadcn-vue、reka-ui、Lucide、Node.js、ws などのオープンソースプロジェクトと、そのコントリビューターの皆様に感謝します。
@@ -453,7 +453,7 @@ Issue および Pull Request の提出を歓迎します。ただし、以下の
 
 **OGame Vue TS · マルチプレイ再構築版**
 
-オリジナル作者：[setube](https://github.com/setube)<br>
+オリジナル作者：[shilianlvke](https://gitee.com/shilianlvke)<br>
 本バージョンのメンテナンス：[shilianlvke](https://gitee.com/shilianlvke)
 
 <sub>非公式プロジェクト · 非営利利用のみ · CC BY-NC 4.0</sub>

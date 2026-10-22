@@ -8,7 +8,7 @@
 
 Космическая стратегическая игра в стиле OGame, переписанная на Vue 3 и TypeScript
 
-Основной репозиторий: [Gitee](https://gitee.com/shilianlvke/ogame-vue-ts) · Зеркало: [GitHub](https://github.com/shilianlvke/ogame-vue-ts)
+Основной репозиторий: [Gitee](https://gitee.com/shilianlvke/ogame-vue-ts) · Зеркало: [Gitee](https://gitee.com/shilianlvke/ogame-vue-ts)
 
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883?style=flat-square&logo=vue.js&logoColor=white)](https://vuejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -23,7 +23,7 @@
 
 > **Важное заявление**
 >
-> Настоящий проект представляет собой **неофициальную производную разработку (форк)** [setube/ogame-vue-ts](https://github.com/setube/ogame-vue-ts), а не официальную ветку исходного проекта. Он не получил разрешения, одобрения или поддержки ни со стороны Gameforge AG, ни со стороны официальной команды OGame.
+> Настоящий проект представляет собой **неофициальную производную разработку (форк)** [shilianlvke/ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts), а не официальную ветку исходного проекта. Он не получил разрешения, одобрения или поддержки ни со стороны Gameforge AG, ни со стороны официальной команды OGame.
 >
 > Проект предназначен исключительно для обучения, исследований и личного развлечения. **Любое коммерческое использование в любой форме запрещено.** Полное заявление приведено в разделе [«Происхождение, лицензия и правовая информация»](#происхождение-лицензия-и-правовая-информация).
 
@@ -48,7 +48,7 @@
 
 ## О проекте
 
-**OGame Vue TS · Версия с переработанным сетевым режимом** — космическая стратегическая игра, созданная в результате дальнейшей разработки открытого проекта [ogame-vue-ts](https://github.com/setube/ogame-vue-ts) автора [setube](https://github.com/setube).
+**OGame Vue TS · Версия с переработанным сетевым режимом** — космическая стратегическая игра, созданная в результате дальнейшей разработки открытого проекта [ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts) автора [shilianlvke](https://gitee.com/shilianlvke).
 
 В проекте сохранены одиночный режим и ключевая система игровых параметров оригинала, при этом архитектура сетевой игры, интерфейс, вид галактики, система баз и способы развёртывания были существенно переработаны и расширены.
 
@@ -171,10 +171,10 @@ cd ogame-vue-ts
 pnpm install
 ```
 
-Зеркало на GitHub:
+Зеркало на Gitee:
 
 ```bash
-git clone https://github.com/shilianlvke/ogame-vue-ts.git
+git clone https://gitee.com/shilianlvke/ogame-vue-ts.git
 ```
 
 ### Локальная разработка
@@ -375,7 +375,7 @@ pnpm test
 Вопросы и отзывы направляйте сюда:
 
 - Gitee: <https://gitee.com/shilianlvke/ogame-vue-ts>
-- GitHub: <https://github.com/shilianlvke/ogame-vue-ts>
+- Gitee: <https://gitee.com/shilianlvke/ogame-vue-ts>
 
 ## Происхождение, лицензия и правовая информация
 
@@ -383,8 +383,8 @@ pnpm test
 
 ### Связь с исходным проектом и производная разработка
 
-- **Исходный проект**: [setube/ogame-vue-ts](https://github.com/setube/ogame-vue-ts)
-- **Автор исходного проекта**: [setube](https://github.com/setube)
+- **Исходный проект**: [shilianlvke/ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts)
+- **Автор исходного проекта**: [shilianlvke](https://gitee.com/shilianlvke)
 - **Настоящий проект**: производная версия, поддерживаемая [shilianlvke](https://gitee.com/shilianlvke)
 
 Настоящий проект основан на исходном проекте и содержит изменения; конкретный объём изменений определяется историей Git данного репозитория. К основным изменениям относятся, в частности:
@@ -445,7 +445,7 @@ pnpm test
 
 ## Благодарности
 
-- Благодарим [setube](https://github.com/setube) за создание и открытие исходного кода [ogame-vue-ts](https://github.com/setube/ogame-vue-ts): вся дальнейшая разработка настоящего проекта основана на его работе;
+- Благодарим [shilianlvke](https://gitee.com/shilianlvke) за создание и открытие исходного кода [ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts): вся дальнейшая разработка настоящего проекта основана на его работе;
 - Благодарим всех, кто внёс вклад в исходный проект, и игровое сообщество;
 - Благодарим [OGame](https://ogame.org) за классический опыт космической стратегии;
 - Благодарим проекты с открытым исходным кодом Vue, Vite, Pinia, Tailwind CSS, shadcn-vue, reka-ui, Lucide, Node.js, ws и участников этих проектов.
@@ -456,7 +456,7 @@ pnpm test
 
 **OGame Vue TS · Версия с переработанным сетевым режимом**
 
-Автор оригинала: [setube](https://github.com/setube)<br>
+Автор оригинала: [shilianlvke](https://gitee.com/shilianlvke)<br>
 Сопровождающий этой версии: [shilianlvke](https://gitee.com/shilianlvke)
 
 <sub>Неофициальный проект · Только некоммерческое использование · CC BY-NC 4.0</sub>

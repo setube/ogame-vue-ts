@@ -8,7 +8,7 @@
 
 以 Vue 3 + TypeScript 重寫的 OGame 風格太空策略遊戲
 
-主儲存庫：[Gitee](https://gitee.com/shilianlvke/ogame-vue-ts) · 鏡像：[GitHub](https://github.com/shilianlvke/ogame-vue-ts)
+主儲存庫：[Gitee](https://gitee.com/shilianlvke/ogame-vue-ts) · 鏡像：[Gitee](https://gitee.com/shilianlvke/ogame-vue-ts)
 
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883?style=flat-square&logo=vue.js&logoColor=white)](https://vuejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -23,7 +23,7 @@
 
 > **重要聲明**
 >
-> 本專案是 [setube/ogame-vue-ts](https://github.com/setube/ogame-vue-ts) 的**非官方二次開發版本**，並非上游專案的官方分支，也未獲得 Gameforge AG 或 OGame 官方的授權、認可或背書。
+> 本專案是 [shilianlvke/ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts) 的**非官方二次開發版本**，並非上游專案的官方分支，也未獲得 Gameforge AG 或 OGame 官方的授權、認可或背書。
 >
 > 本專案僅供學習、研究與個人娛樂使用，**禁止任何形式的商業使用**。完整聲明請見 [來源、授權條款與法律聲明](#來源授權條款與法律聲明)。
 
@@ -48,7 +48,7 @@
 
 ## 專案簡介
 
-**OGame Vue TS · 連線重構版** 是在原作者 [setube](https://github.com/setube) 的開源專案 [ogame-vue-ts](https://github.com/setube/ogame-vue-ts) 基礎上二次開發而成的太空策略遊戲。
+**OGame Vue TS · 連線重構版** 是在原作者 [shilianlvke](https://gitee.com/shilianlvke) 的開源專案 [ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts) 基礎上二次開發而成的太空策略遊戲。
 
 本專案保留了原作的單機玩法與核心數值體系，並在此基礎上針對連線架構、介面互動、星系檢視、基地系統、部署方式等進行了較大幅度的重構與擴充。
 
@@ -168,10 +168,10 @@ cd ogame-vue-ts
 pnpm install
 ```
 
-GitHub 鏡像：
+Gitee 鏡像：
 
 ```bash
-git clone https://github.com/shilianlvke/ogame-vue-ts.git
+git clone https://gitee.com/shilianlvke/ogame-vue-ts.git
 ```
 
 ### 本機開發
@@ -372,7 +372,7 @@ pnpm test
 問題與回饋請提交到：
 
 - Gitee：<https://gitee.com/shilianlvke/ogame-vue-ts>
-- GitHub：<https://github.com/shilianlvke/ogame-vue-ts>
+- Gitee：<https://gitee.com/shilianlvke/ogame-vue-ts>
 
 ## 來源、授權條款與法律聲明
 
@@ -380,8 +380,8 @@ pnpm test
 
 ### 上游專案與二次開發關係
 
-- **上游專案**：[setube/ogame-vue-ts](https://github.com/setube/ogame-vue-ts)
-- **上游作者**：[setube](https://github.com/setube)
+- **上游專案**：[shilianlvke/ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts)
+- **上游作者**：[shilianlvke](https://gitee.com/shilianlvke)
 - **本專案**：由 [shilianlvke](https://gitee.com/shilianlvke) 維護的二次開發版本
 
 本專案基於上游專案進行修改，具體修改範圍以本儲存庫的 Git 歷史為準。主要變更包括但不限於：
@@ -442,7 +442,7 @@ pnpm test
 
 ## 致謝
 
-- 感謝 [setube](https://github.com/setube) 創作並開源 [ogame-vue-ts](https://github.com/setube/ogame-vue-ts)，本專案的所有二次開發都建立在其工作之上；
+- 感謝 [shilianlvke](https://gitee.com/shilianlvke) 創作並開源 [ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts)，本專案的所有二次開發都建立在其工作之上；
 - 感謝上游專案的歷史貢獻者與社群玩家；
 - 感謝 [OGame](https://ogame.org) 帶來的經典太空策略體驗；
 - 感謝 Vue、Vite、Pinia、Tailwind CSS、shadcn-vue、reka-ui、Lucide、Node.js、ws 等開源專案及其貢獻者。
@@ -453,7 +453,7 @@ pnpm test
 
 **OGame Vue TS · 連線重構版**
 
-原版作者：[setube](https://github.com/setube)<br>
+原版作者：[shilianlvke](https://gitee.com/shilianlvke)<br>
 本版本維護：[shilianlvke](https://gitee.com/shilianlvke)
 
 <sub>非官方專案 · 僅限非商業使用 · CC BY-NC 4.0</sub>

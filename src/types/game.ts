@@ -604,8 +604,6 @@ export interface Player {
   fleetMissions: FleetMission[]
   points: number // 总积分（仅联机玩家列表展示）
   isGMEnabled?: boolean // GM模式开关（默认false，通过秘籍激活）
-  lastVersionCheckTime?: number // 最后一次自动检查版本的时间戳（被动检测）
-  lastManualUpdateCheck?: number // 最后一次手动检查更新的时间戳（主动检测）
   // 新手引导字段
   tutorialProgress?: TutorialProgress // 新手引导进度
   // 隐私协议同意状态

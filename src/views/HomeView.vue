@@ -143,20 +143,6 @@
       </Button>
     </div>
 
-    <!-- 登录页版本更新弹窗 -->
-    <AlertDialog v-model:open="showUpdateDialog">
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{{ t('settings.newVersionAvailable', { version: latestBuildInfo?.version || '' }) }}</AlertDialogTitle>
-          <AlertDialogDescription>{{ t('settings.browserUpdateReady') }}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{{ t('common.cancel') }}</AlertDialogCancel>
-          <AlertDialogAction @click="handleUpdateNow">{{ t('settings.refreshNow') }}</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-
     <!-- 隐私协议弹窗 -->
     <PrivacyDialog v-model:open="showPrivacyDialog" />
 
@@ -195,12 +181,11 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, onMounted, ref, watch } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { useRouter } from 'vue-router'
   import { useGameStore } from '@/stores/gameStore'
   import { defaultServerUrl, useNetStore } from '@/stores/netStore'
   import { useI18n } from '@/composables/useI18n'
-  import { fetchLatestBuildInfo, isBuildChanged, reloadForUpdate, type BuildInfo } from '@/utils/appUpdate'
   import { localeNames, type Locale } from '@/locales'
   import { describeNetError, describeNetStatus } from '@/net/messages'
   import { Button } from '@/components/ui/button'
@@ -236,8 +221,6 @@
   /** 同意协议后要执行的动作（单机进入 / 联机连接 / 进入已连接的游戏） */
   const pendingAction = ref<'single' | 'online' | 'enter' | null>(null)
 
-  const showUpdateDialog = ref(false)
-  const latestBuildInfo = ref<BuildInfo | null>(null)
   /** 用户在本页发起了联机，登录成功后自动进入游戏 */
   const pendingOnlineEntry = ref(false)
 
@@ -328,22 +311,6 @@
     }
   )
 
-  const checkLoginPageUpdate = async () => {
-    const latest = await fetchLatestBuildInfo()
-    if (latest && isBuildChanged(latest)) {
-      latestBuildInfo.value = latest
-      showUpdateDialog.value = true
-    }
-  }
-
-  const handleUpdateNow = () => {
-    void reloadForUpdate()
-  }
-
-  // 每次打开登录页检查一次站点构建版本
-  onMounted(() => {
-    void checkLoginPageUpdate()
-  })
 </script>
 
 <style scoped>

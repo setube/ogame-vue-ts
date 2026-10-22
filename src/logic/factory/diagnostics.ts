@@ -65,14 +65,14 @@ export class ProductionWindow {
   rateOf(recipeId: string): number {
     let total = 0
     for (const e of this.entries) total += e.perRecipe[recipeId] ?? 0
-    return total / this.span
+    return total / Math.max(1, Math.min(this.span, this.totalSeconds))
   }
 
   /** 最近 60 秒材料平均秒产（含流体与采掘矿，供任务产能目标使用） */
   materialRate(material: MaterialId): number {
     let total = 0
     for (const e of this.entries) total += e.perMaterial[material] ?? 0
-    return total / this.span
+    return total / Math.max(1, Math.min(this.span, this.totalSeconds))
   }
 
   /** 清空窗口（重置存档时调用） */

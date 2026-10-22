@@ -8,7 +8,7 @@
 
 Un juego de estrategia espacial al estilo OGame reescrito con Vue 3 + TypeScript
 
-Repositorio principal: [Gitee](https://gitee.com/shilianlvke/ogame-vue-ts) · Espejo: [GitHub](https://github.com/shilianlvke/ogame-vue-ts)
+Repositorio principal: [Gitee](https://gitee.com/shilianlvke/ogame-vue-ts) · Espejo: [Gitee](https://gitee.com/shilianlvke/ogame-vue-ts)
 
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883?style=flat-square&logo=vue.js&logoColor=white)](https://vuejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -23,7 +23,7 @@ Repositorio principal: [Gitee](https://gitee.com/shilianlvke/ogame-vue-ts) · Es
 
 > **Aviso importante**
 >
-> Este proyecto es una **versión de desarrollo derivada no oficial** de [setube/ogame-vue-ts](https://github.com/setube/ogame-vue-ts). No es una rama oficial del proyecto original y no está afiliado a Gameforge AG ni al OGame oficial, ni cuenta con su autorización, aprobación o respaldo.
+> Este proyecto es una **versión de desarrollo derivada no oficial** de [shilianlvke/ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts). No es una rama oficial del proyecto original y no está afiliado a Gameforge AG ni al OGame oficial, ni cuenta con su autorización, aprobación o respaldo.
 >
 > Este proyecto se ofrece únicamente con fines de aprendizaje, investigación y entretenimiento personal, y **se prohíbe cualquier forma de uso comercial**. Consulta la declaración completa en [Origen, licencia y avisos legales](#origen-licencia-y-avisos-legales).
 
@@ -48,7 +48,7 @@ Repositorio principal: [Gitee](https://gitee.com/shilianlvke/ogame-vue-ts) · Es
 
 ## Introducción al proyecto
 
-**OGame Vue TS · Versión multijugador reconstruida** es un juego de estrategia espacial desarrollado de forma derivada a partir del proyecto de código abierto [ogame-vue-ts](https://github.com/setube/ogame-vue-ts), del autor original [setube](https://github.com/setube).
+**OGame Vue TS · Versión multijugador reconstruida** es un juego de estrategia espacial desarrollado de forma derivada a partir del proyecto de código abierto [ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts), del autor original [shilianlvke](https://gitee.com/shilianlvke).
 
 Este proyecto conserva el modo de juego para un jugador y el sistema de valores centrales del original y, sobre esa base, ha reconstruido y ampliado de forma considerable la arquitectura en línea, la interacción de la interfaz, la vista de la galaxia, el sistema de bases y las formas de despliegue, entre otros aspectos.
 
@@ -170,10 +170,10 @@ cd ogame-vue-ts
 pnpm install
 ```
 
-Espejo en GitHub:
+Espejo en Gitee:
 
 ```bash
-git clone https://github.com/shilianlvke/ogame-vue-ts.git
+git clone https://gitee.com/shilianlvke/ogame-vue-ts.git
 ```
 
 ### Desarrollo local
@@ -374,7 +374,7 @@ Puedes enviar issues y pull requests; antes de hacerlo, ten en cuenta lo siguien
 Envía tus preguntas y comentarios a:
 
 - Gitee: <https://gitee.com/shilianlvke/ogame-vue-ts>
-- GitHub: <https://github.com/shilianlvke/ogame-vue-ts>
+- Gitee: <https://gitee.com/shilianlvke/ogame-vue-ts>
 
 ## Origen, licencia y avisos legales
 
@@ -382,8 +382,8 @@ Envía tus preguntas y comentarios a:
 
 ### Relación con el proyecto original y desarrollo derivado
 
-- **Proyecto original**: [setube/ogame-vue-ts](https://github.com/setube/ogame-vue-ts)
-- **Autor original**: [setube](https://github.com/setube)
+- **Proyecto original**: [shilianlvke/ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts)
+- **Autor original**: [shilianlvke](https://gitee.com/shilianlvke)
 - **Este proyecto**: versión de desarrollo derivada mantenida por [shilianlvke](https://gitee.com/shilianlvke)
 
 Este proyecto se basa en el proyecto original y lo modifica. El alcance exacto de las modificaciones se determina conforme al historial de Git de este repositorio. Los principales cambios incluyen, entre otros:
@@ -444,7 +444,7 @@ En la máxima medida permitida por la legislación aplicable, los autores y cola
 
 ## Agradecimientos
 
-- Gracias a [setube](https://github.com/setube) por crear y publicar como código abierto [ogame-vue-ts](https://github.com/setube/ogame-vue-ts); todo el desarrollo derivado de este proyecto se basa en su trabajo;
+- Gracias a [shilianlvke](https://gitee.com/shilianlvke) por crear y publicar como código abierto [ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts); todo el desarrollo derivado de este proyecto se basa en su trabajo;
 - Gracias a los colaboradores históricos del proyecto original y a los jugadores de la comunidad;
 - Gracias a [OGame](https://ogame.org) por la clásica experiencia de estrategia espacial;
 - Gracias a los proyectos de código abierto Vue, Vite, Pinia, Tailwind CSS, shadcn-vue, reka-ui, Lucide, Node.js y ws, así como a sus colaboradores.
@@ -455,7 +455,7 @@ En la máxima medida permitida por la legislación aplicable, los autores y cola
 
 **OGame Vue TS · Versión multijugador reconstruida**
 
-Autor de la versión original: [setube](https://github.com/setube)<br>
+Autor de la versión original: [shilianlvke](https://gitee.com/shilianlvke)<br>
 Mantenimiento de esta versión: [shilianlvke](https://gitee.com/shilianlvke)
 
 <sub>Proyecto no oficial · Solo para uso no comercial · CC BY-NC 4.0</sub>

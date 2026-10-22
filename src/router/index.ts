@@ -18,7 +18,7 @@ const router = createRouter({
     { path: '/launch', redirect: { path: '/base', query: { tab: 'launch' } } },
     { path: '/galaxy', name: 'galaxy', component: () => import('@/views/GalaxyView.vue') },
     { path: '/starmap', redirect: '/galaxy' },
-    { path: '/messages', name: 'messages', component: () => import('@/views/MessagesView.vue') },
+    { path: '/messages', redirect: '/overview' },
     // 旧系统地址：全部收敛回工厂主线
     { path: '/fleet', redirect: '/base' },
     { path: '/officers', redirect: '/base' },

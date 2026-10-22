@@ -8,7 +8,7 @@
 
 一个以 Vue 3 + TypeScript 重写的 OGame 风格太空策略游戏
 
-主仓库：[Gitee](https://gitee.com/shilianlvke/ogame-vue-ts) · 镜像：[GitHub](https://github.com/shilianlvke/ogame-vue-ts)
+主仓库：[Gitee](https://gitee.com/shilianlvke/ogame-vue-ts) · QQ 交流群：1053031064
 
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883?style=flat-square&logo=vue.js&logoColor=white)](https://vuejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -23,7 +23,7 @@
 
 > **重要声明**
 >
-> 本项目是 [setube/ogame-vue-ts](https://github.com/setube/ogame-vue-ts) 的**非官方二次开发版本**，不是上游项目的官方分支，也未获得 Gameforge AG 或 OGame 官方的授权、认可或背书。
+> 本项目由 [shilianlvke](https://gitee.com/shilianlvke) 维护，是一个独立的 OGame 风格粉丝向技术项目，未获得 Gameforge AG 或 OGame 官方的授权、认可或背书。
 >
 > 本项目仅用于学习、研究和个人娱乐，**禁止任何形式的商业使用**。完整声明见 [来源、许可与法律声明](#来源许可与法律声明)。
 
@@ -48,14 +48,14 @@
 
 ## 项目简介
 
-**OGame Vue TS · 联机重构版** 是在原作者 [setube](https://github.com/setube) 的开源项目 [ogame-vue-ts](https://github.com/setube/ogame-vue-ts) 基础上二次开发得到的太空策略游戏。
+**OGame Vue TS · 联机重构版** 是一个以 Vue 3 + TypeScript 编写的 OGame 风格太空策略游戏，由 [shilianlvke](https://gitee.com/shilianlvke) 维护。
 
 本项目保留了原作的单机玩法与核心数值体系，并在此基础上对联机架构、界面交互、星系视图、基地系统、部署方式等进行了较大幅度的重构与扩展。
 
 当前版本提供两种运行方式：
 
 - **单机模式**：游戏核心运行在浏览器中，存档保存在本地，开箱即玩；
-- **联机模式**：由 Node.js WebSocket 服务端作为唯一权威状态源，支持账号、多人同服、PvP、聊天、排行榜与星图地点。
+- **联机模式**：由 Node.js WebSocket 服务端作为唯一权威状态源，支持账号、多人同服、工厂、全局异步市场、聊天与排行榜。
 
 > 本项目目前只维护 **Web 端 + 飞牛 fnOS Docker** 部署方式。Android、Electron、Go 服务端等旧部署形态已移除，相关代码可从 Git 历史中查阅。
 
@@ -169,12 +169,6 @@ cd ogame-vue-ts
 pnpm install
 ```
 
-GitHub 镜像：
-
-```bash
-git clone https://github.com/shilianlvke/ogame-vue-ts.git
-```
-
 ### 本地开发
 
 ```bash
@@ -260,6 +254,8 @@ chmod +x deploy-fnos.sh
 ./deploy-fnos.sh --status
 ./deploy-fnos.sh --port 8080
 ./deploy-fnos.sh --china
+./deploy-fnos.sh --clear          # 清空 data/ 存档（需确认）
+./deploy-fnos.sh --clear --yes    # 清空存档并直接重新部署
 ```
 
 ### 方式二：电脑构建镜像后导入
@@ -370,41 +366,38 @@ pnpm test
 
 欢迎提交 Issue 和 Pull Request，但请先确认：
 
-1. **本项目的问题不要提交到上游仓库**。上游作者不对本二次开发版本负责。
+1. 提交前请先在本仓库 Issue 中说明问题或方案。
 2. 提交代码即表示你同意以本项目的 CC BY-NC 4.0 许可发布该贡献。
-3. 不要移除或弱化上游署名、许可证链接和修改说明。
+3. 不要移除许可证链接和必要的版权说明。
 4. 不要提交任何商业授权、付费服务或与官方 OGame 相关的误导性内容。
 5. 涉及联机、安全、存档格式的改动，请同时补充测试与文档。
 
 问题与反馈请提交到：
 
 - Gitee：<https://gitee.com/shilianlvke/ogame-vue-ts>
-- GitHub：<https://github.com/shilianlvke/ogame-vue-ts>
+- QQ 交流群：1053031064
 
 ## 来源、许可与法律声明
 
 > 本节用于说明项目来源、许可与基本立场，不构成法律意见。涉及商业使用、公开运营、再分发或大规模部署时，请自行咨询专业法律人士。
 
-### 上游项目与二次开发关系
+### 项目维护
 
-- **上游项目**：[setube/ogame-vue-ts](https://github.com/setube/ogame-vue-ts)
-- **上游作者**：[setube](https://github.com/setube)
-- **本项目**：由 [shilianlvke](https://gitee.com/shilianlvke) 维护的二次开发版本
+- **项目**：OGame Vue TS · 联机重构版
+- **维护者**：[shilianlvke](https://gitee.com/shilianlvke)
+- **仓库**：<https://gitee.com/shilianlvke/ogame-vue-ts>
 
-本项目基于上游项目进行修改，具体修改范围以本仓库 Git 历史为准。主要改动包括但不限于：
+本项目为独立维护的 OGame 风格粉丝向技术项目，主要包含：
 
-- 联机架构、Node.js WebSocket 服务端、账号与多人同步；
-- 界面、基地、舰队、星图地点、排行、消息等页面重构；
+- 工厂生产、科技、战斗、前哨、市场与发射；
+- Node.js WebSocket 服务端、账号与多人同步；
 - 全屏 2.5D 星系视图与聚焦交互；
-- 星系、周目、星门、未知信号等玩法扩展；
-- Docker / 飞牛 fnOS 部署；
-- 移除 Android、Electron、Go 服务端等旧部署形态。
-
-本版本与上游作者之间不存在隶属、合作、赞助或背书关系。上游作者不对本版本的代码、部署、运营或任何后果负责。
+- 星系、周目、星门、未知信号等玩法；
+- Docker / 飞牛 fnOS 部署。
 
 ### 许可证
 
-本项目沿用上游项目的许可协议：
+本项目采用：
 
 **[Creative Commons Attribution-NonCommercial 4.0 International（CC BY-NC 4.0）](https://creativecommons.org/licenses/by-nc/4.0/)** · [许可证文件](LICENSE)
 
@@ -417,7 +410,7 @@ pnpm test
 
 但必须遵守：
 
-- **署名**：保留上游作者、本项目作者、许可证链接和修改说明，不得暗示作者为你或你的使用背书；
+- **署名**：保留本项目作者、许可证链接和修改说明，不得暗示作者为你或你的使用背书；
 - **非商业使用**：不得将本项目用于商业目的；
 - **不得追加限制**：不得通过法律条款或技术手段限制他人行使许可证允许的权利。
 
@@ -449,9 +442,8 @@ pnpm test
 
 ## 致谢
 
-- 感谢 [setube](https://github.com/setube) 创作并开源 [ogame-vue-ts](https://github.com/setube/ogame-vue-ts)，本项目的全部二次开发都建立在其工作之上；
-- 感谢上游项目的历史贡献者与社区玩家；
 - 感谢 [OGame](https://ogame.org) 带来的经典太空策略体验；
+- 感谢社区玩家的反馈与测试；
 - 感谢 Vue、Vite、Pinia、Tailwind CSS、shadcn-vue、reka-ui、Lucide、Node.js、ws 等开源项目及其贡献者。
 
 ---
@@ -460,8 +452,8 @@ pnpm test
 
 **OGame Vue TS · 联机重构版**
 
-原版作者：[setube](https://github.com/setube)<br>
-本版本维护：[shilianlvke](https://gitee.com/shilianlvke)
+维护：[shilianlvke](https://gitee.com/shilianlvke)<br>
+QQ 交流群：1053031064
 
 <sub>非官方项目 · 仅限非商业使用 · CC BY-NC 4.0</sub>
 

@@ -8,7 +8,7 @@
 
 An OGame-style space strategy game rewritten in Vue 3 + TypeScript
 
-Main repository: [Gitee](https://gitee.com/shilianlvke/ogame-vue-ts) · Mirror: [GitHub](https://github.com/shilianlvke/ogame-vue-ts)
+Main repository: [Gitee](https://gitee.com/shilianlvke/ogame-vue-ts) · Mirror: [Gitee](https://gitee.com/shilianlvke/ogame-vue-ts)
 
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883?style=flat-square&logo=vue.js&logoColor=white)](https://vuejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -23,7 +23,7 @@ Main repository: [Gitee](https://gitee.com/shilianlvke/ogame-vue-ts) · Mirror: 
 
 > **Important Notice**
 >
-> This project is an **unofficial derivative** of [setube/ogame-vue-ts](https://github.com/setube/ogame-vue-ts). It is not an official branch of the upstream project, and it has not been authorized, approved, or endorsed by Gameforge AG or the official OGame team.
+> This project is an **unofficial derivative** of [shilianlvke/ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts). It is not an official branch of the upstream project, and it has not been authorized, approved, or endorsed by Gameforge AG or the official OGame team.
 >
 > This project is intended solely for learning, research, and personal entertainment. **Any form of commercial use is prohibited.** See [Origin, License and Legal Notices](#origin-license-and-legal-notices) for the complete statement.
 
@@ -48,7 +48,7 @@ Main repository: [Gitee](https://gitee.com/shilianlvke/ogame-vue-ts) · Mirror: 
 
 ## Project Overview
 
-**OGame Vue TS · Multiplayer Rework** is a space strategy game developed as a derivative of [ogame-vue-ts](https://github.com/setube/ogame-vue-ts), the open-source project by the original author [setube](https://github.com/setube).
+**OGame Vue TS · Multiplayer Rework** is a space strategy game developed as a derivative of [ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts), the open-source project by the original author [shilianlvke](https://gitee.com/shilianlvke).
 
 The project retains the original single-player gameplay and core game-balance values, and builds on that foundation with extensive reworking and expansion of the multiplayer architecture, UI interactions, galaxy view, base system, and deployment approach.
 
@@ -168,10 +168,10 @@ cd ogame-vue-ts
 pnpm install
 ```
 
-GitHub mirror:
+Gitee mirror:
 
 ```bash
-git clone https://github.com/shilianlvke/ogame-vue-ts.git
+git clone https://gitee.com/shilianlvke/ogame-vue-ts.git
 ```
 
 ### Local Development
@@ -372,7 +372,7 @@ Issues and pull requests are welcome, but please check the following first:
 Please submit issues and feedback to:
 
 - Gitee: <https://gitee.com/shilianlvke/ogame-vue-ts>
-- GitHub: <https://github.com/shilianlvke/ogame-vue-ts>
+- Gitee: <https://gitee.com/shilianlvke/ogame-vue-ts>
 
 ## Origin, License and Legal Notices
 
@@ -380,8 +380,8 @@ Please submit issues and feedback to:
 
 ### Upstream Project and Derivative Relationship
 
-- **Upstream project**: [setube/ogame-vue-ts](https://github.com/setube/ogame-vue-ts)
-- **Upstream author**: [setube](https://github.com/setube)
+- **Upstream project**: [shilianlvke/ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts)
+- **Upstream author**: [shilianlvke](https://gitee.com/shilianlvke)
 - **This project**: a derivative version maintained by [shilianlvke](https://gitee.com/shilianlvke)
 
 This project is a modified version of the upstream project; the exact scope of changes is determined by this repository's Git history. Major changes include, but are not limited to:
@@ -442,7 +442,7 @@ To the maximum extent permitted by applicable law, the authors and contributors 
 
 ## Acknowledgments
 
-- Thanks to [setube](https://github.com/setube) for creating and open-sourcing [ogame-vue-ts](https://github.com/setube/ogame-vue-ts); all of this project's derivative work builds on that work;
+- Thanks to [shilianlvke](https://gitee.com/shilianlvke) for creating and open-sourcing [ogame-vue-ts](https://gitee.com/shilianlvke/ogame-vue-ts); all of this project's derivative work builds on that work;
 - Thanks to the upstream project's past contributors and community players;
 - Thanks to [OGame](https://ogame.org) for the classic space strategy experience;
 - Thanks to Vue, Vite, Pinia, Tailwind CSS, shadcn-vue, reka-ui, Lucide, Node.js, ws, and the contributors behind these open-source projects.
@@ -453,7 +453,7 @@ To the maximum extent permitted by applicable law, the authors and contributors 
 
 **OGame Vue TS · Multiplayer Rework**
 
-Original author: [setube](https://github.com/setube)<br>
+Original author: [shilianlvke](https://gitee.com/shilianlvke)<br>
 Maintainer of this version: [shilianlvke](https://gitee.com/shilianlvke)
 
 <sub>Unofficial project · Non-commercial use only · CC BY-NC 4.0</sub>

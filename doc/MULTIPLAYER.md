@@ -179,7 +179,7 @@ pnpm test          # 以上三项串起来
 |---|---|---|
 | `CampaignView` | 战役进度的兜底初始化 | 服务端创建玩家时已初始化；单机保留兜底 |
 | `FleetView` | `fleetPresets` | 玩家本地偏好（重连快照会保留） |
-| `SettingsView` / `HomeView` | 主题、隐私协议、检查更新 | 本地偏好 |
+| `SettingsView` / `HomeView` | 主题、隐私协议、本地偏好 | 本地偏好 |
 | `GMView` | 资源 / 建筑 / 舰队 / 防御 | 开发工具，仅建议单机使用 |
 | `GMView` | 调试后门 | 联机模式必须在服务端禁用 |
 

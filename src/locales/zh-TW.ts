@@ -1260,23 +1260,10 @@ export default {
     speedReset: '資源產出速度已重置為 1x',
     reset: '重置',
     about: '關於',
-    version: '版本',
     latestVersion: '最新版本',
-    checkUpdate: '檢查更新',
-    checking: '檢查中...',
-    newVersionAvailable: '發現新版本 {version}',
-    browserUpdateReady: '發現新版本，重新整理頁面即可完成更新',
-    refreshNow: '立即重新整理',
-    upToDate: '已是最新版本',
-    checkUpdateCooldown: '請稍後再試（5分鐘冷卻時間）',
-    checkUpdateFailed: '檢查更新失敗，請檢查網路連線',
-    viewUpdate: '查看更新',
-    updateAvailable: '有新版本可用。點擊查看更新內容。',
-    download: '下載',
     goToDownload: '前往下載',
-    buildDate: '建置日期',
     community: '社群',
-    github: 'GitHub 儲存庫',
+    gitee: 'Gitee 倉庫',
     qqGroup: 'QQ 交流群',
     privacyPolicy: '隱私協議',
     displaySettings: '顯示設定',
@@ -1337,7 +1324,6 @@ export default {
       uploading: '上傳中...',
       uploadSuccess: '上傳成功',
       uploadFailed: '上傳失敗',
-      download: '下載',
       downloadSuccess: '下載成功',
       downloadFailed: '下載失敗',
       selectFile: '選擇存檔',
@@ -1681,12 +1667,12 @@ export default {
       noServer: {
         title: '無伺服器通訊',
         content:
-          '本遊戲是一個完全離線的單機遊戲。除了檢查更新功能（從 GitHub 獲取版本資訊）外，遊戲不會與任何伺服器通訊。您的遊戲資料永遠不會離開您的設備。'
+          '本遊戲是一個完全離線的單機遊戲。遊戲不會與任何伺服器通訊。您的遊戲資料永遠不會離開您的設備。'
       },
       thirdParty: {
         title: '第三方服務',
         content:
-          '本遊戲使用第三方流量分析服務來統計訪問量和流量來源，幫助我們了解用戶使用情況並改進遊戲體驗。這些分析資料是匿名的，不包含任何個人身份資訊。我們不使用任何廣告服務或其他商業追蹤工具。'
+          '本遊戲不接入第三方統計或廣告服務，也不會將遊戲資料傳送到外部伺服器。'
       },
       dataControl: {
         title: '資料控制',

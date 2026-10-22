@@ -2,7 +2,7 @@
 
 项目使用「Vue 静态前端 + Node.js WebSocket 服务端」一体化镜像，只暴露 **25122** 一个端口。
 
-当前仓库只维护飞牛 fnOS 的 Docker 部署方式，不再提供 Electron、Android、Go 服务端、GitHub Pages、静态 nginx 镜像等部署文件。
+当前仓库只维护飞牛 fnOS 的 Docker 部署方式，不再提供 Electron、Android、Go 服务端、Gitee Pages、静态 nginx 镜像等部署文件。
 
 ## 文件说明
 
@@ -51,6 +51,8 @@ chmod +x deploy-fnos.sh
 ./deploy-fnos.sh --registry https://registry.npmmirror.com
 ./deploy-fnos.sh --base-image docker.m.daocloud.io/library/node:22-alpine
 ./deploy-fnos.sh --china         # 国内 npm + 基础镜像源
+./deploy-fnos.sh --clear         # 清空 data/ 存档（交互确认）
+./deploy-fnos.sh --clear --yes   # 清空存档并直接重新部署
 ```
 
 `--tree` 用于部署前切换 git 分支或标签：脚本会 `git fetch`，本地有该分支则 checkout，只有远端分支则创建同名跟踪分支，然后按需快进。工作区有未提交修改时 git 可能拒绝切换，请先提交或 stash。非 git 目录使用 `--tree` 会直接报错。
@@ -143,7 +145,7 @@ curl http://127.0.0.1:25122/health
 
 ## 更新与缓存
 
-每次 `pnpm build` 都会生成 `docs/version.json`，页面会自动检查新构建并提示刷新。
+构建产物直接覆盖 `docs/` 即可，不再进行远端版本检查，也不会弹出“发现新版本”。
 
 如果首次打开仍是旧界面：
 
@@ -151,7 +153,7 @@ curl http://127.0.0.1:25122/health
 http://<NAS IP>:25122/reset-sw
 ```
 
-反向代理不要缓存 `version.json` 和 `index.html`。
+反向代理不要缓存 `index.html`；带 hash 的 `assets/` 可以长缓存。
 
 ## 常见问题
 

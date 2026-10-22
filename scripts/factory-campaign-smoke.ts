@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import { CAMPAIGN_CHAPTERS, CAMPAIGN_QUESTS, QUEST_MAP } from '@/config/factory/campaign'
 import { createFactoryState, grantBuilding, isRecipeUnlocked } from '@/logic/factory/engine'
+import { ProductionWindow } from '@/logic/factory/diagnostics'
 import { applyReward, isChapterUnlocked, isGoalMet, isQuestComplete, questStatus, type CampaignAccount, type CampaignContext } from '@/logic/factory/campaign'
 
 const emptyCtx = (factory = createFactoryState('standard')): CampaignContext => ({
@@ -39,6 +40,16 @@ assert.equal(ids.size, 130, '任务 id 应唯一')
   assert.ok(!isGoalMet({ type: 'research', target: 'power', amount: 1 }, ctx), '未研究科技')
   factory.techs.push('power')
   assert.ok(isGoalMet({ type: 'research', target: 'power', amount: 1 }, ctx), '完成科技判定')
+}
+
+// ---------- 产能目标：短窗口使用真实秒数，而不是固定除以 60 ----------
+{
+  const factory = createFactoryState('standard')
+  const window = new ProductionWindow()
+  window.add(factory, { powerRatio: 1, produced: { ironPlate: 6.3 }, consumed: {}, researched: [] }, 10)
+  const ctx: CampaignContext = { ...emptyCtx(factory), productionWindow: window }
+  assert.ok(isGoalMet({ type: 'produce', target: 'ironPlate', amount: 0.6 }, ctx), '10 秒产 6.3 铁板应为 0.63/s')
+  assert.ok(!isGoalMet({ type: 'produce', target: 'ironPlate', amount: 0.7 }, ctx), '0.63/s 不应满足 0.7/s')
 }
 
 // ---------- 状态机与章节解锁 ----------

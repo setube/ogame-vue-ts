@@ -113,13 +113,6 @@
               >
                 <component :is="item.icon" />
                 <span>{{ item.name.value }}</span>
-                <!-- 未读消息数量 -->
-                <SidebarMenuBadge
-                  v-if="item.path === '/messages' && unreadMessagesCount > 0"
-                  class="bg-destructive text-destructive-foreground"
-                >
-                  {{ unreadMessagesCount }}
-                </SidebarMenuBadge>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -315,10 +308,34 @@
       <!-- 返回顶部 -->
       <BackToTop />
 
-      <!-- 工程服装备：全页可用的悬浮入口 -->
-      <FactoryToolDialog icon-only label="工程服装备" title="工程服装备" :icon="Backpack">
+      <!-- 右下角工具浮窗 -->
+      <FloatingPanel
+        id="offline"
+        label="离线结算"
+        title="离线结算"
+        :icon="Clock"
+        :badge="offlinePending ? '!' : undefined"
+      >
+        <template #default="{ close }">
+          <FactoryOfflineContent @done="close" />
+        </template>
+      </FloatingPanel>
+
+      <FloatingPanel id="equipment" label="工程服装备" title="工程服装备" :icon="Backpack">
         <FactoryEquipment />
-      </FactoryToolDialog>
+      </FloatingPanel>
+
+      <FloatingPanel id="campaign" label="任务" title="战役任务" :icon="ScrollText">
+        <FactoryCampaign />
+      </FloatingPanel>
+
+      <FloatingPanel id="achievements" label="成就" title="成就" :icon="Award">
+        <FactoryAchievements />
+      </FloatingPanel>
+
+      <FloatingPanel id="leaderboard" label="排行" title="工厂排行榜" :icon="Trophy">
+        <FactoryLeaderboard />
+      </FloatingPanel>
 
       <!-- 星际通讯站（仅联机模式） -->
       <ChatPanel v-if="netStore.enabled" />
@@ -339,8 +356,7 @@
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-    <!-- 更新弹窗 -->
-    <UpdateDialog v-model:open="showUpdateDialog" :version-info="updateInfo" />
+    <!-- 更新弹窗已移除：不再检测远端版本 -->
     <!-- 弱引导提示系统 -->
     <HintToast />
     <!-- Toast 通知 -->
@@ -385,7 +401,6 @@
   import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
   import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
   import { Input } from '@/components/ui/input'
-  import UpdateDialog from '@/components/dialogs/UpdateDialog.vue'
   import {
     Sidebar,
     SidebarContent,
@@ -394,7 +409,6 @@
     SidebarHeader,
     SidebarInset,
     SidebarMenu,
-    SidebarMenuBadge,
     SidebarMenuButton,
     SidebarMenuItem,
     SidebarProvider,
@@ -415,20 +429,25 @@
   } from '@/components/ui/alert-dialog'
   import HintToast from '@/components/notifications/HintToast.vue'
   import BackToTop from '@/components/common/BackToTop.vue'
-  import FactoryToolDialog from '@/components/factory/FactoryToolDialog.vue'
+  import FloatingPanel from '@/components/factory/FloatingPanel.vue'
+  import FactoryOfflineContent from '@/components/factory/FactoryOfflineContent.vue'
   import FactoryEquipment from '@/components/factory/FactoryEquipment.vue'
+  import FactoryCampaign from '@/components/factory/FactoryCampaign.vue'
+  import FactoryAchievements from '@/components/factory/FactoryAchievements.vue'
+  import FactoryLeaderboard from '@/components/factory/FactoryLeaderboard.vue'
   import ChatPanel from '@/components/chat/ChatPanel.vue'
   import Sonner from '@/components/ui/sonner/Sonner.vue'
   import { BuildingType, TechnologyType } from '@/types/game'
-  import type { VersionInfo } from '@/utils/versionCheck'
-  import { formatNumber } from '@/utils/format'
   import {
+    Award,
     Backpack,
+    Clock,
     Moon,
+    ScrollText,
     Sun,
+    Trophy,
     Home,
     Building2,
-    Mail,
     Globe,
     Languages,
     Settings,
@@ -446,11 +465,10 @@
   import { createEngineContext } from '@/core/types'
   import type { EngineEvent } from '@/core/types'
   import { dispatchCommand, setGameRuntime } from '@/core/runtime'
+  import { formatNumber } from '@/utils/format'
   import { saveStorage } from '@/services/saveStorage'
   import pkg from '../package.json'
   import { toast } from 'vue-sonner'
-  import { checkLatestVersion } from '@/utils/versionCheck'
-  import { useAppUpdate } from '@/composables/useAppUpdate'
   import { StarsBackground } from '@/components/ui/bg-stars'
   import { ParticlesBg } from '@/components/ui/particles-bg'
 
@@ -470,16 +488,12 @@
   const { isDark } = useTheme()
   const { t } = useI18n()
   const { BUILDINGS, TECHNOLOGIES } = useGameConfig()
-  const appUpdate = useAppUpdate()
   // ConfirmDialog 状态
   const confirmDialogOpen = ref(false)
   const confirmDialogTitle = ref('')
   const confirmDialogMessage = ref('')
   const innerWidth = computed(() => window.innerWidth)
   const confirmDialogAction = ref<(() => void) | null>(null)
-  // 更新弹窗状态
-  const showUpdateDialog = ref(false)
-  const updateInfo = ref<VersionInfo | null>(null)
   // 所有可用的语言选项
   const locales: Locale[] = ['zh-CN', 'zh-TW', 'en', 'de', 'ru', 'es-LA', 'ko', 'ja']
   // 侧边栏状态（不持久化，根据屏幕尺寸初始化）
@@ -491,7 +505,6 @@
   // 游戏循环定时器
   const gameLoop = ref<ReturnType<typeof setInterval> | null>(null)
   const konamiCleanup = ref<(() => void) | null>(null)
-  const versionCheckInterval = ref<ReturnType<typeof setInterval> | null>(null) // 重命名星球相关状态
   const renameDialogOpen = ref(false)
   const renamingPlanetId = ref<string | null>(null)
   const newPlanetName = ref('')
@@ -505,18 +518,12 @@
   // 顶栏关键工厂材料
   const headerMaterials: MaterialId[] = ['ironPlate', 'copperPlate', 'steel', 'circuit']
 
+  const offlinePending = computed(() => (factoryStore.offlineSeconds ?? 0) > 0)
   const navItems = computed(() => [
-    { name: computed(() => t('nav.overview')), path: '/overview', icon: Home },
-    { name: computed(() => t('nav.base')), path: '/base', icon: Building2 },
+    { name: computed(() => t('nav.overview')), path: '/overview', icon: Home },    { name: computed(() => t('nav.base')), path: '/base', icon: Building2 },
     { name: computed(() => t('nav.galaxy')), path: '/galaxy', icon: Globe },
-    { name: computed(() => t('nav.messages')), path: '/messages', icon: Mail },
     { name: computed(() => t('nav.settings')), path: '/settings', icon: Settings }
   ])
-
-  // 未读消息数量
-  const unreadMessagesCount = computed(
-    () => (gameStore.player.chatMessages ?? []).filter(message => !message.read).length
-  )
 
   const handleNotification = (type: string, itemType: string, level?: number) => {
     const settings = gameStore.notificationSettings
@@ -704,6 +711,10 @@
     }
   }
 
+  const handleVisibilityChange = () => {
+    if (document.visibilityState === 'visible' && !netStore.enabled) factoryStore.checkOffline()
+  }
+
   // 启动游戏循环
   const startGameLoop = () => {
     if (gameStore.isPaused) return
@@ -839,50 +850,14 @@
         await initGame()
       }
 
+      // 单机模式启动前检查离线时长；联机模式由服务端统一快进
+      if (!netStore.enabled) factoryStore.checkOffline()
+      document.addEventListener('visibilitychange', handleVisibilityChange)
+
       // 启动游戏循环（联机模式下只更新时间戳，不推进世界）
       startGameLoop()
-      // 检测站点是否部署了新构建（版本号或构建时间变化）
-      appUpdate.start()
       // 启动科乐美秘籍监听
       konamiCleanup.value = setupKonamiCode()
-
-      // 首次检查版本（被动检测）
-      const versionInfo = await checkLatestVersion(gameStore.player.lastVersionCheckTime || 0, (time: number) => {
-        gameStore.player.lastVersionCheckTime = time
-      })
-      if (versionInfo) {
-        updateInfo.value = versionInfo
-        toast.info(t('settings.newVersionAvailable', { version: versionInfo.version }), {
-          duration: Infinity,
-          dismissible: true,
-          action: {
-            label: t('settings.viewUpdate'),
-            onClick: () => {
-              showUpdateDialog.value = true
-            }
-          }
-        })
-      }
-
-      // 启动版本检查定时器（每5分钟被动检查一次）
-      versionCheckInterval.value = setInterval(async () => {
-        const versionInfo = await checkLatestVersion(gameStore.player.lastVersionCheckTime || 0, (time: number) => {
-          gameStore.player.lastVersionCheckTime = time
-        })
-        if (versionInfo) {
-          updateInfo.value = versionInfo
-          toast.info(t('settings.newVersionAvailable', { version: versionInfo.version }), {
-            duration: Infinity,
-            dismissible: true,
-            action: {
-              label: t('settings.viewUpdate'),
-              onClick: () => {
-                showUpdateDialog.value = true
-              }
-            }
-          })
-        }
-      }, 5 * 60 * 1000)
     } catch (error) {
       console.error('Error during game initialization:', error)
       // 即使初始化失败，也尝试启动基本的游戏循环
@@ -894,8 +869,7 @@
   onUnmounted(() => {
     if (gameLoop.value) clearInterval(gameLoop.value)
     if (konamiCleanup.value) konamiCleanup.value()
-    if (versionCheckInterval.value) clearInterval(versionCheckInterval.value)
-    appUpdate.stop()
+    document.removeEventListener('visibilitychange', handleVisibilityChange)
   })
 </script>
 
