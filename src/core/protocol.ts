@@ -24,6 +24,7 @@ import type { EngineEvent, World } from './types'
 import type { GameCommand } from './commands'
 import { allPlayers, inCurrentCycle, positionKey } from './world'
 import { calculatePlayerScores } from '@/logic/rankingLogic'
+import { factoryScoreOf, type FactoryScore } from '@/logic/factory/leaderboard'
 import { getPlayerTradeStatus } from '@/logic/playerTradeLogic'
 
 /** 协议版本：客户端与服务端不一致时拒绝连接 */
@@ -52,6 +53,8 @@ export interface PlayerPublicProfile {
   tradeUnlocked: boolean
   /** 当前交易损耗百分比（双方取较高值后生效） */
   tradeLossPercent: number
+  /** 工厂排行榜指标 */
+  factory?: FactoryScore
 }
 
 /* -------------------------------------------------------------------------- */
@@ -255,7 +258,8 @@ export const collectPlayerProfiles = (world: World, onlineIds?: readonly string[
       online: onlineSet.has(player.id),
       lastSeenAt: player.lastSeenAt,
       tradeUnlocked: trade.unlocked,
-      tradeLossPercent: trade.lossPercent
+      tradeLossPercent: trade.lossPercent,
+      factory: player.factory ? factoryScoreOf(player.factory) : undefined
     }
   })
 }

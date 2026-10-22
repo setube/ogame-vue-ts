@@ -60,6 +60,9 @@
     <!-- 成就 -->
     <FactoryAchievements />
 
+    <!-- 工厂排行榜 -->
+    <FactoryLeaderboard />
+
     <!-- 派系 -->
     <FactoryFactions />
 
@@ -137,6 +140,7 @@
   import FactoryDiagnostics from '@/components/factory/FactoryDiagnostics.vue'
   import FactoryCampaign from '@/components/factory/FactoryCampaign.vue'
   import FactoryAchievements from '@/components/factory/FactoryAchievements.vue'
+  import FactoryLeaderboard from '@/components/factory/FactoryLeaderboard.vue'
   import FactoryFactions from '@/components/factory/FactoryFactions.vue'
   import FactoryPriority from '@/components/factory/FactoryPriority.vue'
   import FactoryEquipment from '@/components/factory/FactoryEquipment.vue'
