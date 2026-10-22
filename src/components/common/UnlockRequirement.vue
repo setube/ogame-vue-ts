@@ -76,6 +76,6 @@
   })
 
   const goToBuildings = () => {
-    router.push({ path: '/base', query: { tab: 'buildings' } })
+    router.push({ path: '/base', query: { tab: 'factory' } })
   }
 </script>

@@ -65,8 +65,8 @@
     return t('energy.deficitDetail', { deficit: deficit.toString() })
   })
 
-  // 跳转到建筑页面建造太阳能电站
+  // 跳转到工厂生产页，建造发电建筑
   const goToBuildSolarPlant = () => {
-    router.push({ path: '/base', query: { tab: 'buildings' } })
+    router.push({ path: '/base', query: { tab: 'factory' } })
   }
 </script>
