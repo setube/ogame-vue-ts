@@ -18,7 +18,7 @@ import {
   storageCap,
   upgradeBuilding
 } from './engine'
-import { SHIP_COSTS, INFINITE_RESEARCH, TECH_MAP } from '@/config/factory'
+import { SHIP_COSTS, INFINITE_RESEARCH, TECH_MAP, RECIPE_MAP } from '@/config/factory'
 import { createOutpost, MAX_OUTPOSTS } from './outposts'
 import {
   cancelAllOrders as cancelAllMarketOrders,
@@ -208,6 +208,21 @@ export const cancelMarketOrderAccount = (account: FactoryAccount, orderId: strin
 
 export const cancelAllMarketOrdersAccount = (account: FactoryAccount) =>
   cancelAllMarketOrders(account.market, account.factory)
+
+/** 设置某物品的消费配方顺序（只保留真实消费该物品的配方） */
+export const setPriorityAccount = (
+  account: FactoryAccount,
+  material: MaterialId,
+  recipeIds: string[]
+): boolean => {
+  const valid = recipeIds.filter(id => {
+    const recipe = RECIPE_MAP[id]
+    return Boolean(recipe && (recipe.inputs[material] ?? 0) > 0)
+  })
+  if (valid.length === 0) return false
+  account.factory.priority = { ...(account.factory.priority ?? {}), [material]: valid }
+  return true
+}
 
 export const campaignContextOf = (account: FactoryAccount): CampaignContext => ({
   factory: account.factory,

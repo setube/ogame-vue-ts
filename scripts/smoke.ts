@@ -8,7 +8,7 @@
  */
 import { reactive } from 'vue'
 import { createWorld } from '@/core/world'
-import { tick } from '@/core/engine'
+import { tick, trimReportArrays } from '@/core/engine'
 import { createEngineContext } from '@/core/types'
 import type { EngineEvent } from '@/core/types'
 import { applyCommand } from '@/core/commands'
@@ -202,6 +202,17 @@ const run = async () => {
     const snapshot = buildSnapshot(world, player)
     if (!snapshot.self.factory) fail('快照缺少工厂状态')
     console.log(`工厂命令层与核心 tick 正常：lastTickAt ${tickBefore} → ${account.lastTickAt}，铁矿 ${oreBefore} → ${account.factory.stock.ironOre}`)
+  }
+
+  // 场景 A3：报告数组上限（§14.4）
+  {
+    for (let i = 0; i < 60; i++) {
+      player.battleReports.push({ id: `cap-${i}` } as unknown as (typeof player.battleReports)[number])
+    }
+    trimReportArrays(player)
+    if (player.battleReports.length !== 30) fail(`战报未被裁剪到 30 条（${player.battleReports.length}）`)
+    if (player.battleReports[player.battleReports.length - 1]!.id !== 'cap-59') fail('报告裁剪没有保留最新记录')
+    console.log('报告数组上限正常：战报保留最近 30 条')
   }
 
   // 场景 B：验证浏览器端（Pinia）的引用语义

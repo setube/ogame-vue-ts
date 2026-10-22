@@ -7,6 +7,7 @@ import {
   addBuilding,
   assignRecipe,
   createFactoryState,
+  grantBuilding,
   setOreSlot,
   tickFactory
 } from '@/logic/factory/engine'
@@ -177,4 +178,27 @@ console.log('工厂引擎冒烟通过：自举链路、电力满足率、研究�
   assert.ok(missing.includes('铁矿石'), `断料缺失项应含铁矿石，实际 ${missing.join('、')}`)
 }
 
-console.log('工厂引擎冒烟通过：自举链路、电力满足率、研究推进、库存上限、波次结算、诊断面板')
+// ---------- 7. 配给优先级：同 tick 内高优先配方先拿料 ----------
+{
+  const state = createFactoryState('standard')
+  state.techs.push('mechanics')
+  const pipeMachine = grantBuilding(state, 'assembler', 1)
+  const gearMachine = grantBuilding(state, 'assembler', 1)
+  const pipeInst = state.buildings.find(b => b.type === 'assembler' && b.slots[0]?.recipeId === null)!
+  const gearInst = state.buildings.filter(b => b.type === 'assembler')[1]!
+  assert.ok(pipeMachine && gearMachine, '装配机应可建造')
+  assignRecipe(state, pipeInst.id, 'pipe', 1)
+  assignRecipe(state, gearInst.id, 'ironGear', 1)
+  for (const inst of [pipeInst, gearInst]) {
+    const slot = inst.slots[0]!
+    slot.progress = 1
+    slot.status = 'running'
+  }
+  state.stock.ironPlate = 2 // 只够 pipe×1，不够 ironGear×2
+  state.priority = { ironPlate: ['pipe', 'ironGear'] }
+  const report = tickFactory(state, ctx(0), 1)
+  assert.ok((report.produced.pipe ?? 0) > 0, '高优先的管道应先拿到铁板')
+  assert.equal(report.produced.ironGear ?? 0, 0, '低优先的齿轮应断料')
+}
+
+console.log('工厂引擎冒烟通过：自举链路、电力满足率、研究推进、库存上限、波次结算、诊断面板、配给优先级')

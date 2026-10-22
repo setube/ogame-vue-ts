@@ -146,6 +146,10 @@ export const useFactoryStore = defineStore('factory', {
       return dispatchCommand({ type: 'factory.assign', instanceId, recipeId, count })
     },
 
+    setPriority(material: MaterialId, recipeIds: string[]) {
+      return dispatchCommand({ type: 'factory.priority.set', material, recipeIds }).ok
+    },
+
     assignOre(instanceId: string, slotIndex: number, ore: MaterialId | null) {
       return dispatchCommand({ type: 'factory.assignOre', instanceId, slotIndex, ore })
     },

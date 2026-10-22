@@ -166,6 +166,7 @@ export type GameCommand =
   | { type: 'factory.upgrade'; instanceId: string }
   | { type: 'factory.demolish'; instanceId: string }
   | { type: 'factory.assign'; instanceId: string; recipeId: string; count: number }
+  | { type: 'factory.priority.set'; material: MaterialId; recipeIds: string[] }
   | { type: 'factory.assignOre'; instanceId: string; slotIndex: number; ore: MaterialId | null }
   | { type: 'factory.setSlot'; instanceId: string; slotIndex: number; recipeId: string | null }
   | { type: 'factory.setModule'; instanceId: string; moduleType: ModuleType; count: number }
@@ -1121,6 +1122,11 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
       factoryActions.assignRecipeAccount(player.factory, command.instanceId, command.recipeId, command.count)
       return succeed()
     }
+    case 'factory.priority.set': {
+      return factoryActions.setPriorityAccount(player.factory, command.material, command.recipeIds)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
     case 'factory.assignOre': {
       return factoryActions.assignOreAccount(player.factory, command.instanceId, command.slotIndex, command.ore)
         ? succeed()
@@ -1253,8 +1259,16 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
         : fail('errors.requirementsNotMet')
     }
     case 'factory.launch': {
+      // 星图阵列：持有即跨周目保留全部已发现星系；否则清空
+      const carryStarChart = (player.factory.factory.payloads.starChart ?? 0) >= 1
       const result = factoryActions.launchRocketAccount(player.factory, command.selection)
-      return result.ok ? succeed() : fail(result.reason)
+      if (!result.ok) return fail(result.reason)
+      if (carryStarChart) {
+        player.discoveredSystems ??= {}
+      } else {
+        player.discoveredSystems = {}
+      }
+      return succeed()
     }
 
     default: {

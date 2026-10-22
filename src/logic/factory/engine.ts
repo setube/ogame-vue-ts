@@ -541,11 +541,13 @@ export function tickFactory(state: PlanetFactory, ctx: FactoryContext, dt = 1): 
   }
 
   // 3~4. 配方槽位推进
+  // 收集可生产槽位，按「物品 → 配方」配给顺序排序；同一 tick 内先结算高优先配方。
+  const recipeSlots: Array<{ inst: BuildingInstance; slot: Slot; recipe: RecipeDef; order: number }> = []
+  let slotOrder = 0
   for (const inst of state.buildings) {
     if (!inst.enabled) continue
     const def = BUILDINGS[inst.type]
     if (!def.categories.length) continue
-    const speedMult = inst.coalMode ? 1 : ratio
     for (const slot of inst.slots) {
       if (!slot.recipeId) {
         slot.status = 'idle'
@@ -556,32 +558,41 @@ export function tickFactory(state: PlanetFactory, ctx: FactoryContext, dt = 1): 
         slot.status = 'idle'
         continue
       }
-      if (def.coalPerSlot) {
-        const need = def.coalPerSlot * dt
-        if ((state.stock.coal ?? 0) < need) {
-          slot.status = 'starved'
-          continue
-        }
-        state.stock.coal = (state.stock.coal ?? 0) - need
-      }
-      if (slot.progress >= 1) {
-        // 等待产出，先尝试结算
-        if (tryProduce(state, inst, slot, recipe, cap, produced, consumed)) {
-          slot.progress = 0
-          slot.status = 'running'
-        }
+      recipeSlots.push({ inst, slot, recipe, order: slotOrder++ })
+    }
+  }
+  recipeSlots.sort(
+    (a, b) => recipePriorityScore(a.recipe, state.priority) - recipePriorityScore(b.recipe, state.priority) || a.order - b.order
+  )
+
+  for (const { inst, slot, recipe } of recipeSlots) {
+    const def = BUILDINGS[inst.type]
+    const speedMult = inst.coalMode ? 1 : ratio
+    if (def.coalPerSlot) {
+      const need = def.coalPerSlot * dt
+      if ((state.stock.coal ?? 0) < need) {
+        slot.status = 'starved'
         continue
       }
-      slot.progress += (slotSpeed(inst, recipe, ctx, state) * speedMult * dt) / recipe.time
-      if (slot.progress >= 1) {
-        slot.progress = 1
-        if (tryProduce(state, inst, slot, recipe, cap, produced, consumed)) {
-          slot.progress = 0
-          slot.status = 'running'
-        }
-      } else {
+      state.stock.coal = (state.stock.coal ?? 0) - need
+    }
+    if (slot.progress >= 1) {
+      // 等待产出，先尝试结算
+      if (tryProduce(state, inst, slot, recipe, cap, produced, consumed)) {
+        slot.progress = 0
         slot.status = 'running'
       }
+      continue
+    }
+    slot.progress += (slotSpeed(inst, recipe, ctx, state) * speedMult * dt) / recipe.time
+    if (slot.progress >= 1) {
+      slot.progress = 1
+      if (tryProduce(state, inst, slot, recipe, cap, produced, consumed)) {
+        slot.progress = 0
+        slot.status = 'running'
+      }
+    } else {
+      slot.status = 'running'
     }
   }
 
@@ -666,6 +677,24 @@ const LAYER_PACK_IDS: Record<number, MaterialId[]> = {
 
 export function packsForLayer(layer: number): MaterialId[] {
   return LAYER_PACK_IDS[layer] ?? LAYER_PACK_IDS[1]!
+}
+
+/** 配给排序分：配方输入在各物品配给表中的排名之和，越小越优先 */
+function recipePriorityScore(
+  recipe: RecipeDef,
+  priority: Partial<Record<MaterialId, string[]>>
+): number {
+  let score = 0
+  for (const input of Object.keys(recipe.inputs)) {
+    const order = priority[input as MaterialId]
+    if (!order) {
+      score += 1000
+      continue
+    }
+    const index = order.indexOf(recipe.id)
+    score += index >= 0 ? index : 1000
+  }
+  return score
 }
 
 /** 尝试完成一次产出 */
