@@ -902,7 +902,6 @@
         break
       }
       case 'factoryMaterials': {
-        factoryStore.grantMaterials(event.materials)
         const summary = Object.entries(event.materials)
           .map(([id, n]) => `${id} ×${n}`)
           .join('、')

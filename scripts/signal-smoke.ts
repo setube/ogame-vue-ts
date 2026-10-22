@@ -73,6 +73,7 @@ for (const systemId of allSystemIds) {
   const result = applyCommand(world, ctx, { type: 'signal.collect', systemId })
   assert.equal(result.ok, true, `遗迹回收应成功：${'reason' in result ? result.reason : ''}`)
   assert.ok(home.resources.metal > 0 && home.resources.crystal > 0, '遗迹应产出旧资源')
+  assert.ok((player.factory.factory.stock.rustAlloy ?? 0) >= 3, '遗迹应写入工厂仓库的锈蚀合金')
   const factoryEvent = events.find(event => event.kind === 'factoryMaterials')
   assert.ok(factoryEvent, '遗迹应产出工厂材料事件')
   if (factoryEvent?.kind === 'factoryMaterials') {
@@ -116,9 +117,13 @@ for (const systemId of allSystemIds) {
 
   home.fleet[ShipType.LightFighter] = 1_000_000
   events.length = 0
+  const rustBefore = player.factory.factory.stock.rustAlloy ?? 0
+  const cordBefore = player.factory.factory.stock.neuralCord ?? 0
   const strong = applyCommand(world, ctx, { type: 'signal.lair', systemId })
   assert.equal(strong.ok, true, `战力足够时巢穴挑战应成功：${'reason' in strong ? strong.reason : ''}`)
   assert.ok(home.resources.metal > 0, '巢穴应产出旧资源')
+  assert.equal(player.factory.factory.stock.rustAlloy, rustBefore + 20, '巢穴应写入 20 个锈蚀合金')
+  assert.equal(player.factory.factory.stock.neuralCord, cordBefore + 2, '巢穴应写入 2 个神经索')
   assert.ok(events.some(event => event.kind === 'factoryMaterials'), '巢穴应产出工厂材料事件')
   assert.ok((home.fleet[ShipType.LightFighter] ?? 0) < 1_000_000, '巢穴战损应扣除舰船')
 

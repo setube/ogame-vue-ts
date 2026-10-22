@@ -269,6 +269,26 @@ const main = async () => {
   assert((aliceHomeInPatch!.resources.metal ?? Number.MAX_SAFE_INTEGER) < 1_000_000, '补丁中资源没有扣除')
   assert(server.room.profileOf(alice.playerId)!.planets[0].buildQueue.length === 1, '服务端状态未入队')
 
+  // 5.0) 工厂命令：服务端权威状态 + 补丁同步
+  {
+    const factoryPlayer = server.room.profileOf(alice.playerId)!
+    const before = factoryPlayer.factory.factory.buildings.length
+    alice.client.send({ t: 'cmd', seq: 90, command: { type: 'factory.build', buildingType: 'mine', level: 1 } })
+    await alice.client.next(m => m.t === 'ack' && m.seq === 90, 5000, '工厂建造 ack')
+    assert(factoryPlayer.factory.factory.buildings.length === before + 1, '服务端没有应用工厂建造命令')
+    await alice.client.next(
+      m =>
+        m.t === 'patch' &&
+        !!m.self?.factory &&
+        m.self.factory.factory.buildings.some(instance => instance.type === 'mine'),
+      5000,
+      '工厂补丁'
+    )
+    const snapshot = server.room.snapshotFor(alice.playerId)!
+    assert(snapshot.self.factory.factory.buildings.length === before + 1, '快照缺少工厂建筑')
+    console.log('[factory] 工厂命令与补丁同步正常')
+  }
+
   // 5.1) 等待队列命令：服务端必须真正写入，并通过补丁同步，不能被下一份补丁覆盖
   aliceHome.buildings[BuildingType.Shipyard] = 1
   alicePlayer.technologies[TechnologyType.CombustionDrive] = 1

@@ -56,6 +56,10 @@ import * as playerTradeLogic from '@/logic/playerTradeLogic'
 import type { MessageCollection } from '@/logic/messageLogic'
 import * as gameLogic from '@/logic/gameLogic'
 import { EXPEDITION_ZONES } from '@/config/gameConfig'
+import type { BuildingId, InfiniteResearchId, LaunchSelection, MaterialId, ModuleType, TechId } from '@/types/factory'
+import type { OrderSide } from '@/logic/factory/market'
+import type { FreeFleetEventType } from '@/logic/factory/factions'
+import * as factoryActions from '@/logic/factory/actions'
 
 /** 传感器阵列单次扫描消耗的重氢（原先硬编码在 GalaxyView 中） */
 export const PHALANX_SCAN_COST = 5000
@@ -157,6 +161,38 @@ export type GameCommand =
     }
   | { type: 'player.trade.respond'; offerId: string; action: 'accept' | 'decline' }
   | { type: 'player.trade.cancel'; offerId: string }
+  // 工厂（§14.1：全部通过命令层，服务端与单机共用）
+  | { type: 'factory.build'; buildingType: BuildingId; level?: number }
+  | { type: 'factory.upgrade'; instanceId: string }
+  | { type: 'factory.demolish'; instanceId: string }
+  | { type: 'factory.assign'; instanceId: string; recipeId: string; count: number }
+  | { type: 'factory.assignOre'; instanceId: string; slotIndex: number; ore: MaterialId | null }
+  | { type: 'factory.setSlot'; instanceId: string; slotIndex: number; recipeId: string | null }
+  | { type: 'factory.setModule'; instanceId: string; moduleType: ModuleType; count: number }
+  | { type: 'factory.bindTech'; instanceId: string; slotIndex: number; techId: TechId | null }
+  | { type: 'factory.toggle'; instanceId: string }
+  | { type: 'factory.toggleCoal'; instanceId: string }
+  | { type: 'factory.market.place'; side: OrderSide; material: MaterialId; price: number; amount: number }
+  | { type: 'factory.market.cancel'; orderId: string }
+  | { type: 'factory.market.cancelAll' }
+  | { type: 'factory.campaign.claim'; questId: string }
+  | { type: 'factory.faction.buyBlueprint' }
+  | { type: 'factory.faction.useBlueprint'; techId: TechId }
+  | { type: 'factory.faction.startEvent'; eventType: FreeFleetEventType }
+  | { type: 'factory.faction.claimEvent'; id: string }
+  | { type: 'factory.ship.build'; name: string }
+  | { type: 'factory.outpost.colonize'; name: string; ore: MaterialId }
+  | { type: 'factory.outpost.buildMine'; id: string; levels?: number }
+  | { type: 'factory.outpost.buildWarehouse'; id: string }
+  | { type: 'factory.outpost.buildSolar'; id: string }
+  | { type: 'factory.outpost.assignCargo'; id: string; cargo: number }
+  | { type: 'factory.wave.start'; wave: number; overload?: boolean }
+  | { type: 'factory.wave.auto'; wave: number }
+  | { type: 'factory.wave.abandon' }
+  | { type: 'factory.research.start'; techId: TechId }
+  | { type: 'factory.research.cancel'; instanceId: string; slotIndex: number }
+  | { type: 'factory.research.infinite'; id: InfiniteResearchId }
+  | { type: 'factory.launch'; selection: LaunchSelection }
 
 /** 命令成功 */
 export interface CommandSuccess {
@@ -168,6 +204,8 @@ export interface CommandSuccess {
   scan?: FleetMission[]
   /** 星图扫描结果（只在 galaxy.scan 时返回） */
   galaxyScan?: { systemId: string; scans: number; tier: 1 | 2 }
+  /** 工厂蓝图价格等返回数据 */
+  price?: number
 }
 
 /** 命令失败 */
@@ -931,10 +969,9 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
       // 遗迹额外产出工厂材料（§9.5：锈蚀合金 ×3~8）
       if (signal.kind === 'ruin') {
         const rand = ctx.random ?? Math.random
-        ctx.emit(
-          { kind: 'factoryMaterials', materials: { rustAlloy: 3 + Math.floor(rand() * 6) }, source: 'ruin' },
-          player.id
-        )
+        const materials = { rustAlloy: 3 + Math.floor(rand() * 6) }
+        factoryActions.grantMaterialsAccount(player.factory, materials)
+        ctx.emit({ kind: 'factoryMaterials', materials, source: 'ruin' }, player.id)
       }
       return { ok: true }
     }
@@ -1013,14 +1050,9 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
       target.resources.crystal += signal.reward.crystal
       target.resources.deuterium += signal.reward.deuterium
       record.lairCleared = true
-      ctx.emit(
-        {
-          kind: 'factoryMaterials',
-          materials: { rustAlloy: 20, neuralCord: 2 },
-          source: 'lair'
-        },
-        player.id
-      )
+      const materials = { rustAlloy: 20, neuralCord: 2 }
+      factoryActions.grantMaterialsAccount(player.factory, materials)
+      ctx.emit({ kind: 'factoryMaterials', materials, source: 'lair' }, player.id)
       return { ok: true }
     }
     case 'galaxy.jump': {
@@ -1067,6 +1099,162 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
       }
 
       return succeed()
+    }
+    /* ---------------------------------- 工厂 ---------------------------------- */
+    case 'factory.build': {
+      const inst = factoryActions.buildBuildingAccount(player.factory, command.buildingType, command.level ?? 1)
+      return inst ? succeed() : fail('errors.requirementsNotMet')
+    }
+    case 'factory.upgrade': {
+      return factoryActions.upgradeBuildingAccount(player.factory, command.instanceId)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.demolish': {
+      return factoryActions.demolishBuildingAccount(player.factory, command.instanceId)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.assign': {
+      const inst = player.factory.factory.buildings.find(b => b.id === command.instanceId)
+      if (!inst) return fail('errors.requirementsNotMet')
+      factoryActions.assignRecipeAccount(player.factory, command.instanceId, command.recipeId, command.count)
+      return succeed()
+    }
+    case 'factory.assignOre': {
+      return factoryActions.assignOreAccount(player.factory, command.instanceId, command.slotIndex, command.ore)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.setSlot': {
+      return factoryActions.setSlotAccount(player.factory, command.instanceId, command.slotIndex, command.recipeId)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.setModule': {
+      return factoryActions.setModuleAccount(player.factory, command.instanceId, command.moduleType, command.count)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.bindTech': {
+      return factoryActions.bindTechAccount(player.factory, command.instanceId, command.slotIndex, command.techId)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.toggle': {
+      return factoryActions.toggleBuildingAccount(player.factory, command.instanceId)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.toggleCoal': {
+      return factoryActions.toggleCoalAccount(player.factory, command.instanceId)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.market.place': {
+      const order = factoryActions.placeMarketOrderAccount(
+        player.factory,
+        command.side,
+        command.material,
+        command.price,
+        command.amount
+      )
+      return order ? succeed() : fail('errors.requirementsNotMet')
+    }
+    case 'factory.market.cancel': {
+      return factoryActions.cancelMarketOrderAccount(player.factory, command.orderId)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.market.cancelAll': {
+      factoryActions.cancelAllMarketOrdersAccount(player.factory)
+      return succeed()
+    }
+    case 'factory.campaign.claim': {
+      return factoryActions.claimQuestRewardAccount(player.factory, command.questId)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.faction.buyBlueprint': {
+      const result = factoryActions.buyBlueprintAccount(player.factory)
+      return result.ok ? succeed({ price: result.price }) : fail(result.reason)
+    }
+    case 'factory.faction.useBlueprint': {
+      return factoryActions.useBlueprintAccount(player.factory, command.techId)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.faction.startEvent': {
+      const result = factoryActions.startEventAccount(player.factory, command.eventType)
+      return result.ok ? succeed() : fail(result.reason)
+    }
+    case 'factory.faction.claimEvent': {
+      return factoryActions.claimEventAccount(player.factory, command.id)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.ship.build': {
+      return factoryActions.buildShipAccount(player.factory, command.name)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.outpost.colonize': {
+      return factoryActions.colonizeAccount(player.factory, command.name, command.ore)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.outpost.buildMine': {
+      return factoryActions.buildOutpostMineAccount(player.factory, command.id, command.levels ?? 1)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.outpost.buildWarehouse': {
+      return factoryActions.buildOutpostWarehouseAccount(player.factory, command.id)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.outpost.buildSolar': {
+      return factoryActions.buildOutpostSolarAccount(player.factory, command.id)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.outpost.assignCargo': {
+      return factoryActions.assignCargoAccount(player.factory, command.id, command.cargo)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.wave.start': {
+      return factoryActions.startWaveAccount(player.factory, command.wave, command.overload)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.wave.auto': {
+      return factoryActions.autoWaveAccount(player.factory, command.wave)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.wave.abandon': {
+      factoryActions.abandonWaveAccount(player.factory)
+      return succeed()
+    }
+    case 'factory.research.start': {
+      return factoryActions.startResearchAccount(player.factory, command.techId)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.research.cancel': {
+      return factoryActions.cancelResearchAccount(player.factory, command.instanceId, command.slotIndex)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.research.infinite': {
+      return factoryActions.buyInfiniteAccount(player.factory, command.id)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.launch': {
+      const result = factoryActions.launchRocketAccount(player.factory, command.selection)
+      return result.ok ? succeed() : fail(result.reason)
     }
 
     default: {

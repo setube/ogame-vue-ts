@@ -19,7 +19,6 @@ import * as planetLogic from '@/logic/planetLogic'
 import * as fleetLogic from '@/logic/fleetLogic'
 import * as buildingLogic from '@/logic/buildingLogic'
 import * as waitingQueueLogic from '@/logic/waitingQueueLogic'
-import { grantBuilding, setOreSlot } from '@/logic/factory/engine'
 import type { Resources, FleetMission, Planet, DebrisField, QuestNotification } from '@/types/game'
 import { BuildingType, DefenseType, MissionType, OfficerType, ShipType, TechnologyType } from '@/types/game'
 
@@ -182,21 +181,27 @@ const run = async () => {
   console.log(`宇宙星球校验通过：${planetCount} 个`)
   console.log(`残骸场：${Object.keys(world.debrisFields).length}，玩家积分：${publicPoints(player)}`)
 
-  // 场景 A2：工厂账户已并入 Player，由 tickPlayerPhase 推进
+  // 场景 A2：工厂账户已并入 Player，由 tickPlayerPhase 推进，且所有操作走命令层
   {
     const account = player.factory
     const tickBefore = account.lastTickAt
-    if (!grantBuilding(account.factory, 'mine', 1)) fail('无法创建测试矿井')
+    if (!applyCommand(world, ctx, { type: 'factory.build', buildingType: 'mine', level: 1 }).ok) {
+      fail('factory.build 命令失败')
+    }
     const mine = account.factory.buildings.find(b => b.type === 'mine')!
-    mine.coalMode = true
-    if (!setOreSlot(account.factory, mine.id, 0, 'ironOre')) fail('无法给矿井分配铁矿')
+    if (!applyCommand(world, ctx, { type: 'factory.toggleCoal', instanceId: mine.id }).ok) {
+      fail('factory.toggleCoal 命令失败')
+    }
+    if (!applyCommand(world, ctx, { type: 'factory.assignOre', instanceId: mine.id, slotIndex: 0, ore: 'ironOre' }).ok) {
+      fail('factory.assignOre 命令失败')
+    }
     const oreBefore = account.factory.stock.ironOre ?? 0
     await tick(world, ctx, now + 10_000, 10)
     if (account.lastTickAt <= tickBefore) fail('工厂 lastTickAt 未推进')
     if ((account.factory.stock.ironOre ?? 0) <= oreBefore) fail('工厂矿井未产出铁矿')
     const snapshot = buildSnapshot(world, player)
     if (!snapshot.self.factory) fail('快照缺少工厂状态')
-    console.log(`工厂并入核心 tick 正常：lastTickAt ${tickBefore} → ${account.lastTickAt}，铁矿 ${oreBefore} → ${account.factory.stock.ironOre}`)
+    console.log(`工厂命令层与核心 tick 正常：lastTickAt ${tickBefore} → ${account.lastTickAt}，铁矿 ${oreBefore} → ${account.factory.stock.ironOre}`)
   }
 
   // 场景 B：验证浏览器端（Pinia）的引用语义

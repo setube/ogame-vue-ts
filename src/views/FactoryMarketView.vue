@@ -187,7 +187,7 @@
       toast.success(`挂单已提交：${side.value === 'buy' ? '买入' : '卖出'} ${MATERIALS[material].name} ×${amountNum.value}`)
       closeEditor()
     } else {
-      toast.error(result.reason)
+      toast.error(result.reason ?? '挂单失败')
     }
   }
 

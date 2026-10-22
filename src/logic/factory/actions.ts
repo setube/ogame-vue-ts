@@ -1,0 +1,390 @@
+import type {
+  BuildingId,
+  FactoryAccount,
+  InfiniteResearchId,
+  LaunchSelection,
+  MaterialId,
+  ModuleType,
+  TechId
+} from '@/types/factory'
+import type { CampaignContext } from './campaign'
+import {
+  addBuilding,
+  assignRecipe,
+  removeBuilding,
+  setModuleCount,
+  setOreSlot,
+  setSlot,
+  storageCap,
+  upgradeBuilding
+} from './engine'
+import { SHIP_COSTS, INFINITE_RESEARCH, TECH_MAP } from '@/config/factory'
+import { createOutpost, MAX_OUTPOSTS } from './outposts'
+import {
+  cancelAllOrders as cancelAllMarketOrders,
+  cancelOrder as cancelMarketOrder,
+  placeOrder as placeMarketOrder,
+  type OrderSide
+} from './market'
+import { createBattle, maxWave, stepBattle, waveHp } from './waves'
+import { nextCycle, resetFactory, resetMarket } from './cycle'
+import { QUEST_MAP } from '@/config/factory/campaign'
+import { applyReward, isQuestComplete } from './campaign'
+import {
+  blueprintPrice,
+  BLUEPRINT_TOTAL,
+  COUNCIL_REP_PER_DARK_MATTER,
+  createEvent,
+  EVENT_COOLDOWN_SECONDS,
+  EVENT_MAX_ACTIVE,
+  FACTION_OTHERS,
+  halfRep,
+  hasCombatShip,
+  type FreeFleetEvent,
+  type FreeFleetEventType
+} from './factions'
+import { addFactionRepAccount, repOfAccount, settleWaveAccount } from './account'
+import { productionWindow } from './diagnostics'
+
+/**
+ * 工厂账户的可变更操作。
+ *
+ * 所有函数只操作 `FactoryAccount`，由 `core/commands.ts` 与 Pinia action 共用，
+ * 保证单机与联机走同一套校验/副作用。
+ */
+
+export const grantMaterialsAccount = (account: FactoryAccount, materials: Partial<Record<MaterialId, number>>): void => {
+  const cap = storageCap(account.factory)
+  for (const [k, v] of Object.entries(materials)) {
+    const id = k as MaterialId
+    account.factory.stock[id] = Math.min(cap, (account.factory.stock[id] ?? 0) + (v as number))
+  }
+}
+
+export const buildShipAccount = (account: FactoryAccount, name: string): boolean => {
+  const def = SHIP_COSTS[name]
+  if (!def) return false
+  const parts: Partial<Record<MaterialId, number>> = {
+    hullFrame: def.hull,
+    thrusterAssembly: def.thruster,
+    weaponAssembly: def.weapon,
+    shieldAssembly: def.shield
+  }
+  for (const [k, v] of Object.entries(parts)) {
+    if ((account.factory.stock[k as MaterialId] ?? 0) < (v as number)) return false
+  }
+  for (const [k, v] of Object.entries(parts)) {
+    account.factory.stock[k as MaterialId] = (account.factory.stock[k as MaterialId] ?? 0) - (v as number)
+  }
+  account.ships[name] = (account.ships[name] ?? 0) + 1
+  return true
+}
+
+export const colonizeAccount = (account: FactoryAccount, name: string, ore: MaterialId): boolean => {
+  if (account.outposts.length >= MAX_OUTPOSTS) return false
+  if ((account.ships['殖民船'] ?? 0) < 1) return false
+  account.ships['殖民船'] = (account.ships['殖民船'] ?? 0) - 1
+  account.outposts.push(createOutpost(name, ore, account.preset))
+  return true
+}
+
+export const buildOutpostMineAccount = (account: FactoryAccount, id: string, levels = 1): boolean => {
+  const op = account.outposts.find(o => o.id === id)
+  if (!op) return false
+  const cost = { ironPlate: 20 * levels, stone: 10 * levels }
+  for (const [k, v] of Object.entries(cost)) {
+    if ((account.factory.stock[k as MaterialId] ?? 0) < (v as number)) return false
+  }
+  for (const [k, v] of Object.entries(cost)) {
+    account.factory.stock[k as MaterialId] = (account.factory.stock[k as MaterialId] ?? 0) - (v as number)
+  }
+  op.mineSlots += levels
+  return true
+}
+
+export const buildOutpostWarehouseAccount = (account: FactoryAccount, id: string): boolean => {
+  const op = account.outposts.find(o => o.id === id)
+  if (!op) return false
+  const cost = { ironPlate: 50, stoneBrick: 20 }
+  for (const [k, v] of Object.entries(cost)) {
+    if ((account.factory.stock[k as MaterialId] ?? 0) < (v as number)) return false
+  }
+  for (const [k, v] of Object.entries(cost)) {
+    account.factory.stock[k as MaterialId] = (account.factory.stock[k as MaterialId] ?? 0) - (v as number)
+  }
+  op.warehouseLevel += 1
+  return true
+}
+
+export const buildOutpostSolarAccount = (account: FactoryAccount, id: string): boolean => {
+  const op = account.outposts.find(o => o.id === id)
+  if (!op) return false
+  if ((account.factory.stock.solarPanel ?? 0) < 10) return false
+  account.factory.stock.solarPanel = (account.factory.stock.solarPanel ?? 0) - 10
+  op.solarLevel += 1
+  return true
+}
+
+export const assignCargoAccount = (account: FactoryAccount, id: string, cargo: number): boolean => {
+  const op = account.outposts.find(o => o.id === id)
+  if (!op) return false
+  const used = account.outposts.filter(o => o.id !== id).reduce((a, o) => a + o.cargo, 0)
+  const totalCargo = (account.ships['小型货船'] ?? 0) * 600 + (account.ships['大型货船'] ?? 0) * 2500
+  op.cargo = Math.max(0, Math.min(cargo, totalCargo - used))
+  return true
+}
+
+export const buildBuildingAccount = (account: FactoryAccount, type: BuildingId, level = 1) =>
+  addBuilding(account.factory, type, level)
+
+export const upgradeBuildingAccount = (account: FactoryAccount, instanceId: string) =>
+  upgradeBuilding(account.factory, instanceId)
+
+export const demolishBuildingAccount = (account: FactoryAccount, instanceId: string) =>
+  removeBuilding(account.factory, instanceId)
+
+export const assignRecipeAccount = (account: FactoryAccount, instanceId: string, recipeId: string, count: number) =>
+  assignRecipe(account.factory, instanceId, recipeId, count)
+
+export const assignOreAccount = (
+  account: FactoryAccount,
+  instanceId: string,
+  slotIndex: number,
+  ore: MaterialId | null
+) => setOreSlot(account.factory, instanceId, slotIndex, ore)
+
+export const setSlotAccount = (
+  account: FactoryAccount,
+  instanceId: string,
+  slotIndex: number,
+  recipeId: string | null
+) => setSlot(account.factory, instanceId, slotIndex, recipeId)
+
+export const setModuleAccount = (
+  account: FactoryAccount,
+  instanceId: string,
+  type: ModuleType,
+  count: number
+) => setModuleCount(account.factory, instanceId, type, count)
+
+export const bindTechAccount = (
+  account: FactoryAccount,
+  instanceId: string,
+  slotIndex: number,
+  techId: TechId | null
+): boolean => {
+  const inst = account.factory.buildings.find(b => b.id === instanceId)
+  const slot = inst?.slots[slotIndex]
+  if (!slot) return false
+  slot.techId = techId ?? undefined
+  slot.status = techId ? 'running' : 'idle'
+  return true
+}
+
+export const toggleBuildingAccount = (account: FactoryAccount, instanceId: string): boolean => {
+  const inst = account.factory.buildings.find(b => b.id === instanceId)
+  if (!inst) return false
+  inst.enabled = !inst.enabled
+  return true
+}
+
+export const toggleCoalAccount = (account: FactoryAccount, instanceId: string): boolean => {
+  const inst = account.factory.buildings.find(b => b.id === instanceId)
+  if (!inst) return false
+  inst.coalMode = !inst.coalMode
+  return true
+}
+
+export const placeMarketOrderAccount = (
+  account: FactoryAccount,
+  side: OrderSide,
+  material: MaterialId,
+  price: number,
+  amount: number
+) => placeMarketOrder(account.market, account.factory, side, material, price, amount, account.lastTickAt)
+
+export const cancelMarketOrderAccount = (account: FactoryAccount, orderId: string) =>
+  cancelMarketOrder(account.market, account.factory, orderId)
+
+export const cancelAllMarketOrdersAccount = (account: FactoryAccount) =>
+  cancelAllMarketOrders(account.market, account.factory)
+
+export const campaignContextOf = (account: FactoryAccount): CampaignContext => ({
+  factory: account.factory,
+  clearCounts: account.wave.clearCounts,
+  outposts: account.outposts.length,
+  routeCapacity: account.outposts.reduce((a, o) => a + o.cargo, 0),
+  ships: account.ships,
+  cycle: account.cycle.cycle,
+  launchCount: account.cycle.launchCount
+})
+
+export const claimQuestRewardAccount = (account: FactoryAccount, questId: string): boolean => {
+  const quest = QUEST_MAP[questId]
+  if (!quest || account.campaignClaimed.includes(questId)) return false
+  if (!isQuestComplete(quest, campaignContextOf(account))) return false
+  const rewardAccount = { ships: account.ships, darkMatter: account.darkMatter }
+  applyReward(quest.reward, account.factory, rewardAccount)
+  account.ships = rewardAccount.ships
+  account.darkMatter = rewardAccount.darkMatter
+  account.campaignClaimed.push(questId)
+  return true
+}
+
+export const buyBlueprintAccount = (account: FactoryAccount): { ok: boolean; price?: number; reason?: string } => {
+  const price = blueprintPrice(repOfAccount(account, 'deepCouncil'))
+  if (account.blueprintsPurchased >= BLUEPRINT_TOTAL) return { ok: false, reason: '蓝图已售罄' }
+  if (account.darkMatter < price) return { ok: false, reason: '暗物质不足' }
+  account.darkMatter -= price
+  account.blueprintsPurchased += 1
+  account.factory.stock.damagedBlueprint = (account.factory.stock.damagedBlueprint ?? 0) + 1
+  addFactionRepAccount(account, 'deepCouncil', Math.floor(price / COUNCIL_REP_PER_DARK_MATTER))
+  return { ok: true, price }
+}
+
+export const useBlueprintAccount = (account: FactoryAccount, techId: TechId): boolean => {
+  if ((account.factory.stock.damagedBlueprint ?? 0) < 1) return false
+  const tech = TECH_MAP[techId]
+  if (!tech || account.factory.techs.includes(techId)) return false
+  if (!tech.requires.every(r => account.factory.techs.includes(r))) return false
+  account.factory.stock.damagedBlueprint = (account.factory.stock.damagedBlueprint ?? 0) - 1
+  account.factory.techs.push(techId)
+  return true
+}
+
+export const startEventAccount = (
+  account: FactoryAccount,
+  type: FreeFleetEventType
+): { ok: boolean; reason?: string } => {
+  if (account.freeFleetEvents.length >= EVENT_MAX_ACTIVE) return { ok: false, reason: '同时最多 3 个事件' }
+  if (account.lastTickAt < account.eventCooldownUntil) return { ok: false, reason: '领取冷却中' }
+  if ((type === 'caravan' || type === 'raid') && !hasCombatShip(account.ships)) {
+    return { ok: false, reason: '需要战斗舰' }
+  }
+  account.eventCooldownUntil = account.lastTickAt + EVENT_COOLDOWN_SECONDS
+  const ev = createEvent(type, account.lastTickAt)
+  if (type === 'raid') {
+    grantEventRewardAccount(account, ev)
+    return { ok: true }
+  }
+  account.freeFleetEvents.push(ev)
+  return { ok: true }
+}
+
+export const claimEventAccount = (account: FactoryAccount, id: string): boolean => {
+  const idx = account.freeFleetEvents.findIndex(e => e.id === id)
+  if (idx < 0) return false
+  const ev = account.freeFleetEvents[idx]!
+  if (account.lastTickAt < ev.doneAt) return false
+  account.freeFleetEvents.splice(idx, 1)
+  grantEventRewardAccount(account, ev)
+  return true
+}
+
+export const grantEventRewardAccount = (account: FactoryAccount, ev: FreeFleetEvent): void => {
+  const bonus = 1 + repOfAccount(account, 'freeFleet') / 100
+  for (const [k, v] of Object.entries(ev.reward)) {
+    const id = k as MaterialId
+    account.factory.stock[id] = (account.factory.stock[id] ?? 0) + Math.round((v as number) * bonus)
+  }
+  addFactionRepAccount(account, 'freeFleet', ev.repDelta)
+}
+
+export const launchRocketAccount = (
+  account: FactoryAccount,
+  selection: LaunchSelection
+): { ok: boolean; reason?: string } => {
+  const factory = account.factory
+  if ((factory.rockets ?? 0) < 1) return { ok: false, reason: '缺少火箭，需在发射井装配' }
+  if ((factory.payloads.seedPod ?? 0) < 1) return { ok: false, reason: '缺少种子舱' }
+  if (factory.buildings.length <= 20) account.achStats.minimalLaunch = true
+  const carryDataCore = Boolean(selection.tech) && factory.techs.includes(selection.tech!) && (factory.payloads.dataCore ?? 0) >= 1
+  const carryIndustrial =
+    Boolean(selection.buildingInstanceId) &&
+    factory.buildings.some(b => b.id === selection.buildingInstanceId) &&
+    (factory.payloads.industrialSeed ?? 0) >= 1
+  const carryCargoPod = (factory.payloads.cargoPod ?? 0) >= 1
+  resetMarket(account.market, factory)
+  const next = nextCycle(account.cycle.cycle)
+  account.factory = resetFactory(factory, account.preset, next, carryCargoPod, {
+    tech: carryDataCore ? selection.tech : undefined,
+    buildingInstanceId: carryIndustrial ? selection.buildingInstanceId : undefined
+  })
+  account.outposts = []
+  account.wave = { clearCounts: {}, cooldownUntil: {}, dailyKey: '', battle: null, lastResult: null }
+  account.campaignClaimed = []
+  account.freeFleetEvents = []
+  account.eventCooldownUntil = 0
+  for (const id of FACTION_OTHERS) account.factionRep[id] = halfRep(account.factionRep[id] ?? 0)
+  account.cycle.cycle = next
+  account.cycle.launchCount += 1
+  productionWindow.reset()
+  return { ok: true }
+}
+
+export const waveCapAccount = (account: FactoryAccount): number => maxWave(account.factory)
+
+export const previewHpAccount = (account: FactoryAccount, n: number): number => waveHp(n, 1, account.cycle.cycle)
+
+export const waveCooldownLeftAccount = (account: FactoryAccount, n: number): number =>
+  Math.max(0, (account.wave.cooldownUntil[n] ?? 0) - Date.now())
+
+export const startWaveAccount = (account: FactoryAccount, n: number, overload = false): boolean => {
+  if (account.wave.battle && !account.wave.battle.finished) return false
+  if (n > waveCapAccount(account)) return false
+  if (waveCooldownLeftAccount(account, n) > 0) return false
+  account.wave.battle = createBattle(account.factory, n, account.cycle.cycle, overload)
+  account.wave.lastResult = null
+  return true
+}
+
+export const autoWaveAccount = (account: FactoryAccount, n: number): boolean => {
+  if (!startWaveAccount(account, n, false)) return false
+  const battle = account.wave.battle
+  if (!battle) return false
+  let guard = 0
+  while (!battle.finished && guard < 100000) {
+    stepBattle(account.factory, battle, 1)
+    guard++
+  }
+  if (!battle.finished) return false
+  settleWaveAccount(account, 0.8)
+  return true
+}
+
+export const abandonWaveAccount = (account: FactoryAccount): void => {
+  const battle = account.wave.battle
+  if (!battle) return
+  battle.finished = true
+  battle.won = false
+  settleWaveAccount(account)
+}
+
+export const startResearchAccount = (account: FactoryAccount, techId: TechId): boolean => {
+  const tech = TECH_MAP[techId]
+  if (!tech || account.factory.techs.includes(techId)) return false
+  if (!tech.requires.every(r => account.factory.techs.includes(r))) return false
+  for (const inst of account.factory.buildings) {
+    if (inst.type !== 'lab' || !inst.enabled) continue
+    const index = inst.slots.findIndex(s => !s.techId)
+    if (index >= 0) return bindTechAccount(account, inst.id, index, techId)
+  }
+  return false
+}
+
+export const cancelResearchAccount = (account: FactoryAccount, instanceId: string, slotIndex: number): boolean =>
+  bindTechAccount(account, instanceId, slotIndex, null)
+
+export const buyInfiniteAccount = (account: FactoryAccount, id: InfiniteResearchId): boolean => {
+  const meta = INFINITE_RESEARCH.find(x => x.id === id)
+  if (!meta) return false
+  const level = account.factory.infiniteResearch[id]
+  const cost = Math.round(meta.baseCost * Math.pow(meta.growth, level))
+  const packs: MaterialId[] = ['automationPack', 'logisticPack', 'chemicalPack', 'militaryPack', 'productionPack', 'utilityPack']
+  for (const p of packs) {
+    if ((account.factory.stock[p] ?? 0) < cost) return false
+  }
+  for (const p of packs) account.factory.stock[p] = (account.factory.stock[p] ?? 0) - cost
+  account.factory.infiniteResearch[id] = level + 1
+  return true
+}
