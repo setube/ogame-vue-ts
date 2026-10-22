@@ -37,6 +37,8 @@ export interface ServerState {
   gates?: Record<string, import('@/logic/gateCaptureLogic').GateState>
   /** 全局异步市场订单簿 */
   globalMarket?: GlobalMarketState
+  /** 上次服务端 tick 的墙钟时间（ms），用于重启后的离线快进 */
+  lastTickAt?: number
 }
 
 export interface CreateStateOptions {
@@ -55,7 +57,8 @@ export const createState = (options: CreateStateOptions = {}): ServerState => {
     accounts: {},
     players: {},
     planets: {},
-    debrisFields: {}
+    debrisFields: {},
+    lastTickAt: Date.now()
   }
 }
 

@@ -7,6 +7,7 @@
  */
 import type { DebrisField, Planet, Player } from '@/types/game'
 import type { ServerPatch, WorldSnapshot } from '@/core/protocol'
+import { applyFactoryDelta } from '@/core/factoryDelta'
 
 /** 需要被服务端状态覆盖的本地槽位 */
 export interface GameStateTarget {
@@ -64,6 +65,9 @@ export const applySnapshot = (target: GameStateTarget, snapshot: WorldSnapshot):
 export const applyPatch = (target: GameStateTarget, patch: ServerPatch, currentPlanetId: string): { currentPlanetId?: string } => {
   if (patch.self) {
     Object.assign(target.player, patch.self)
+  }
+  if (patch.factory) {
+    applyFactoryDelta(target.player.factory as unknown as Record<string, unknown>, patch.factory)
   }
   if (patch.reports) {
     Object.assign(target.player, patch.reports)

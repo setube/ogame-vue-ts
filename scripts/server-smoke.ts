@@ -12,7 +12,7 @@
  */
 // 必须先于其它 import：为客户端 store 补 localStorage/location
 import './node-shims'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import WebSocket from 'ws'
@@ -248,8 +248,8 @@ const main = async () => {
     await alice.client.next(
       m =>
         m.t === 'patch' &&
-        !!m.self?.factory &&
-        m.self.factory.factory.buildings.some(instance => instance.type === 'mine'),
+        !!m.factory &&
+        m.factory.ops.some(op => op.p === 'factory.buildings' || op.p.startsWith('factory.buildings.')),
       5000,
       '工厂补丁'
     )
@@ -380,6 +380,8 @@ const main = async () => {
   assert(aliceAgain.snapshot.self.planets[0].id === aliceHomeRef.id, '重连后数据丢失')
 
   // 8) 存档 + 重启
+  const offlinePlayer = server.room.profileOf(alice.playerId)!
+  offlinePlayer.factory.factory.stock.ironOre = 0
   bob.client.close()
   aliceAgain.client.close()
   await new Promise(resolveSleep => setTimeout(resolveSleep, 100))
@@ -387,8 +389,14 @@ const main = async () => {
 
   const saved = JSON.parse(readFileSync(join(dataDir, 'world.json'), 'utf8')) as {
     players: Record<string, unknown>
+    lastTickAt?: number
   }
-  assert(Object.keys(saved.players).length === 3, '存档中的玩家数量不正确')
+  assert(Object.keys(saved.players).length === 0, 'world.json 不应再内嵌玩家')
+  const playerShards = readdirSync(join(dataDir, 'players')).filter(file => file.endsWith('.json'))
+  assert(playerShards.length === 3, `玩家分片数量不正确：${playerShards.length}`)
+  // 模拟服务端停机 1 小时，重启后应按 §14.4 快进
+  saved.lastTickAt = Date.now() - 3_600_000
+  writeFileSync(join(dataDir, 'world.json'), JSON.stringify(saved), 'utf8')
 
   server = await startServer({
     port: 0,
@@ -403,6 +411,11 @@ const main = async () => {
   const resumed = await connectAndJoin(server.port, 'Alice', alice.token)
   assert(resumed.playerId === alice.playerId, '重启后令牌失效')
   assert(resumed.snapshot.self.planets.length === 1, '重启后星球丢失')
+  assert(
+    (resumed.snapshot.self.factory.factory.stock.ironOre ?? 0) > 0,
+    '服务端停机后的离线快进没有产出'
+  )
+  console.log('[offline] 服务端停机 1 小时后，重启快进正常')
 
   // 9) 在线人数统计
   assert(server.room.onlineCount === 1, '在线人数统计不正确')

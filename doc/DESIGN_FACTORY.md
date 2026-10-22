@@ -2202,8 +2202,11 @@ NPC 相关项已完成下线：
 - 旧舰队 / 战役 / 军官 / 战斗模拟器 / 战斗 Worker 已删除；`Player` 只保留工厂、星门驻守、聊天与设置，`Planet` 只保留身份与坐标。
 - 指令面收敛为工厂 / 星图 / 信号 / 消息 / 聊天 / 改名；消息中心只剩聊天记录。
 - 服务端全局异步市场已接入：跨玩家共享订单簿，60 秒撮合，材料与星币双向结算，订单簿随 `ServerState.globalMarket` 落盘。
+- 存档分片：`data/world.json` 只存全局（账号/市场/星门），玩家写入 `data/players/<id>.json`；自动保存只重写脏玩家。
+- 同步粒度：`patch.self` 不再携带整个工厂，改为 `patch.factory` 路径级增量；数组增删时整段替换，避免客户端错位。
+- 离线快进：服务端重启按 `lastTickAt` 补算，固定 60 秒步长、上限 12 小时；客户端离线结算复用同一 `tickFactoryAccount`。
 
-仍待后续阶段处理：服务端存档分片、同步粒度与离线快进（§14.4）；星门驻守仍复用 `fleetMissions` 作为最小状态。
+仍待后续阶段处理：星门驻守仍复用 `fleetMissions` 作为最小状态。
 
 ### 14.3 容量基线
 
@@ -2237,11 +2240,9 @@ NPC 相关项已完成下线：
 
 | 类型 | 上限 | 超出处理 |
 |---|---|---|
-| 战报 | 30 | 最旧归档到 `data/archive/<playerId>/` |
-| 任务报告 | 50 | 同上 |
-| 通知类 | 20 | 直接丢弃最旧 |
+| 聊天记录 | 100 | 直接丢弃最旧 |
 
-无上限时单人可达数 MB，是全库唯一的无界增长点。
+旧战报/任务报告/通知已随旧舰队与战役系统删除；聊天记录是当前唯一的无界增长点，已加 100 条上限。
 
 **（2）存档按玩家分片**
 
@@ -2256,19 +2257,25 @@ data/world.json                市场、星门、残骸、账号（全局，约 
 
 **（3）同步粒度**
 
-现状：`core/protocol.ts` 按 `Player` 顶层字段比对，`planets` 中任一数值变化会导致整个 `planets` 字段（含全部建筑与槽位）重发，约 15 KB / tick / 玩家。
+旧实现按 `Player` 顶层字段比对，工厂账户任一数值变化都会重发整个 `Player.factory`。当前实现：
 
-改造：
-
-| 层级 | 比对粒度 | 每 tick 体积 |
+| 层级 | 比对粒度 | 说明 |
 |---|---|---|
-| `planet.resources` | 55 个数值 | ~1 KB |
-| `planet.buildings[].slots` | 不下发，仅下发聚合成效 | ~0.3 KB |
-| `planet.fleet` / `defense` | 变化时下发 | 0 |
-| `self.discoveredSystems` | 变化时下发 | 0 |
+| `Player.factory` 标量/对象 | 路径级叶子 | `patch.factory.ops`，只发变化的 `stock.*`、槽位状态、电力等 |
+| `factory.buildings` / 槽位数组 | 长度或元素 id 不变时递归到槽位 | 增删建筑/模块时整段替换，避免数组错位 |
+| 聊天记录 | 整体变化时下发 | 旧战报/任务报告已删除 |
 
-改造后单玩家每 tick 上行约 1.3 KB，10 人合计 13 KB/s。
+路径格式为 `factory.stock.ironPlate`、`factory.buildings.0.slots.1.status`。核心冒烟实测单矿井 tick 为 4 个叶子 / 168 bytes；建筑未增删时不会重发整座工厂。
 
 **（4）离线快进**
 
 固定步长 60 秒批量模拟，单次上限 12 小时，即最多 720 步。
+
+服务端重启时用 `ServerState.lastTickAt`（墙钟 ms）计算停机时长，对所有玩家调用同一 `tickFactoryAccount`；客户端单机离线结算继续复用同一函数。服务端冒烟覆盖“停机 1 小时后重启快进”。
+
+**实施状态**
+
+- 已实现 `data/world.json` + `data/players/<id>.json` 分片；自动保存通过 `Room.consumeDirtyPlayers()` 只重写脏玩家。
+- 已实现 `patch.factory` 路径级增量与客户端 `applyFactoryDelta` 合并。
+- 已实现服务端重启离线快进（60 秒步长、12 小时上限）与单机离线结算共用。
+- 战报/任务报告随旧舰队系统删除，消息中心只保留聊天记录（100 条上限）。

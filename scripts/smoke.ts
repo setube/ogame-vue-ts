@@ -8,7 +8,8 @@ import { createWorld } from '@/core/world'
 import { tick, trimReportArrays } from '@/core/engine'
 import { createEngineContext } from '@/core/types'
 import { applyCommand } from '@/core/commands'
-import { buildSnapshot } from '@/core/protocol'
+import { buildPatch, buildSnapshot, createPatchState, seedPatchState } from '@/core/protocol'
+import { applyFactoryDelta } from '@/core/factoryDelta'
 import * as gameLogic from '@/logic/gameLogic'
 import * as planetLogic from '@/logic/planetLogic'
 
@@ -84,6 +85,23 @@ const run = async () => {
   if (!snapshot.self.factory) fail('快照缺少工厂状态')
   if (snapshot.self.factory.factory.buildings.length === 0) fail('快照工厂建筑为空')
   console.log('客户端快照包含工厂状态')
+
+  // 增量同步：self 不再携带整个工厂，只下发路径级 factory delta
+  {
+    const patchState = createPatchState()
+    seedPatchState(patchState, snapshot)
+    const beforeFactory = JSON.parse(JSON.stringify(player.factory))
+    await tick(world, ctx, now + 1, 1)
+    const patch = buildPatch(world, player, patchState)
+    if (!patch.factory) fail('tick 后没有工厂增量')
+    const delta = patch.factory!
+    if ('factory' in (patch.self ?? {})) fail('self 仍然携带整个工厂')
+    const deltaSize = JSON.stringify(delta).length
+    if (deltaSize > 20_000) fail(`工厂增量过大：${deltaSize} bytes`)
+    applyFactoryDelta(beforeFactory, delta)
+    if (JSON.stringify(beforeFactory) !== JSON.stringify(player.factory)) fail('工厂增量应用后与源状态不一致')
+    console.log(`工厂增量同步正常：${delta.ops.length} 个叶子，${deltaSize} bytes`)
+  }
 
   console.log('✅ 无头引擎冒烟测试通过')
 }

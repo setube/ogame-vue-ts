@@ -14,6 +14,7 @@ import type { EngineEvent, World } from './types'
 import type { GameCommand } from './commands'
 import { allPlayers, inCurrentCycle, positionKey } from './world'
 import { factoryScoreOf, type FactoryScore } from '@/logic/factory/leaderboard'
+import { diffFactory, type FactoryDelta } from './factoryDelta'
 
 /** 协议版本：客户端与服务端不一致时拒绝连接 */
 export const PROTOCOL_VERSION = 3
@@ -96,8 +97,10 @@ export interface ServerPatch {
   t: 'patch'
   tick: number
   serverTime: number
-  /** 自己发生变化的顶层字段（浅合并） */
+  /** 自己发生变化的顶层字段（浅合并；factory 单独用路径增量） */
   self?: Partial<Player>
+  /** 工厂账户路径级增量 */
+  factory?: FactoryDelta
   /** 报告类数组（变化时整体替换，客户端按 id 去重） */
   reports?: Record<string, unknown>
   /** 新增/变化的可见星球 */
@@ -217,6 +220,7 @@ const splitPlayer = (player: Player): { core: Record<string, unknown>; reports: 
   const core: Record<string, unknown> = {}
   const reports: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(player)) {
+    if (key === 'factory') continue
     if ((REPORT_KEYS as readonly string[]).includes(key)) {
       reports[key] = value
     } else {
@@ -268,6 +272,7 @@ export interface PatchState {
   debris: string
   self: Record<string, string>
   reports: string
+  factory: unknown
 }
 
 export const createPatchState = (): PatchState => ({
@@ -275,7 +280,8 @@ export const createPatchState = (): PatchState => ({
   players: '',
   debris: '',
   self: {},
-  reports: ''
+  reports: '',
+  factory: null
 })
 
 /** 用快照初始化增量基线，避免客户端刚连上就收到一份等价的重复数据 */
@@ -292,6 +298,7 @@ export const seedPatchState = (state: PatchState, snapshot: WorldSnapshot): void
     state.self[key] = JSON.stringify(value)
   }
   state.reports = JSON.stringify(reports)
+  state.factory = JSON.parse(JSON.stringify(snapshot.self.factory))
 }
 
 export interface PatchOptions extends SnapshotOptions {
@@ -359,6 +366,17 @@ export const buildPatch = (world: World, viewer: Player, state: PatchState, opti
   if (reportsJson !== state.reports) {
     patch.reports = reports
     state.reports = reportsJson
+  }
+
+  // —— 工厂账户：路径级增量，避免整个工厂（含全部槽位）每 tick 重发 ——
+  if (state.factory !== null) {
+    const ops = diffFactory(state.factory, viewer.factory)
+    if (ops.length > 0) {
+      patch.factory = { ops }
+      state.factory = JSON.parse(JSON.stringify(viewer.factory))
+    }
+  } else {
+    state.factory = JSON.parse(JSON.stringify(viewer.factory))
   }
 
   // —— 事件 ——

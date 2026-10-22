@@ -55,7 +55,7 @@ chmod +x deploy-fnos.sh
 
 `--tree` 用于部署前切换 git 分支或标签：脚本会 `git fetch`，本地有该分支则 checkout，只有远端分支则创建同名跟踪分支，然后按需快进。工作区有未提交修改时 git 可能拒绝切换，请先提交或 stash。非 git 目录使用 `--tree` 会直接报错。
 
-存档位于 `./data/world.json`，重建容器不会删除。
+存档位于 `./data/world.json`（全局）与 `./data/players/*.json`（玩家分片），重建容器不会删除。
 
 ## 方式二：电脑构建镜像，复制到飞牛
 

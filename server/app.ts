@@ -238,7 +238,9 @@ export const startServer = async (options: StartOptions): Promise<RunningServer>
   const saveTimer = stateFile
     ? setInterval(() => {
         if (!room.isDirty()) return
-        if (saveWorld(stateFile, state)) room.markClean()
+        const dirty = room.consumeDirtyPlayers()
+        if (saveWorld(stateFile, state, dirty)) room.markClean()
+        else room.restoreDirtyPlayers(dirty)
       }, autosaveMs)
     : null
 

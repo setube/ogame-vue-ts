@@ -29,6 +29,8 @@ import * as planetLogic from '@/logic/planetLogic'
 import { generatePlanetName } from '@/logic/nameGenerator'
 import { createToken, hashPassword, verifyPassword } from './auth'
 import { createGlobalMarketState, syncGlobalMarketMirror, tickGlobalMarket } from '@/logic/factory/globalMarket'
+import { tickFactoryAccount } from '@/logic/factory/account'
+import { OFFLINE_MAX_HOURS } from '@/config/factory/balance'
 import type { Account, ServerState } from './state'
 
 /** 与具体 WebSocket 实现解耦的连接抽象 */
@@ -102,6 +104,8 @@ export class Room {
   private hotCycles = new Map<number, number>()
   private ticking = false
   private dirty = true
+  /** 自上次落盘以来发生变化的玩家 ID（用于分片存档） */
+  private dirtyPlayers = new Set<string>()
 
   /**
    * 当前需要模拟的周目。
@@ -141,6 +145,19 @@ export class Room {
       player.factory.market.global = true
     }
     syncGlobalMarketMirror(this.world)
+
+    // 服务端停机期间的离线快进：从上次 tick 的墙钟时间开始补，固定 60 秒步长，最多 12 小时
+    const elapsedMs = Math.min(Math.max(0, Date.now() - (state.lastTickAt ?? Date.now())), OFFLINE_MAX_HOURS * 3_600_000)
+    if (elapsedMs >= 60_000) {
+      const seconds = Math.floor(elapsedMs / 1000)
+      for (const player of players) {
+        tickFactoryAccount(player.factory, seconds)
+        this.dirtyPlayers.add(player.id)
+      }
+      console.log(`[offline] 服务端停机 ${Math.floor(seconds / 60)} 分钟，已为 ${players.length} 名玩家快进`)
+    }
+    state.lastTickAt = Date.now()
+    syncGlobalMarketMirror(this.world)
   }
 
   /* ------------------------------- 基础信息 ------------------------------- */
@@ -167,6 +184,18 @@ export class Room {
 
   markClean(): void {
     this.dirty = false
+  }
+
+  /** 取走并清空脏玩家列表 */
+  consumeDirtyPlayers(): string[] {
+    const ids = [...this.dirtyPlayers]
+    this.dirtyPlayers.clear()
+    return ids
+  }
+
+  /** 落盘失败时把脏标记放回 */
+  restoreDirtyPlayers(ids: readonly string[]): void {
+    for (const id of ids) this.dirtyPlayers.add(id)
   }
 
   /* -------------------------------- 翻译 --------------------------------- */
@@ -324,6 +353,7 @@ export class Room {
     player.planets = [this.createHomePlanet(account)]
     player.points = 0
     this.state.players[player.id] = player
+    this.dirtyPlayers.add(player.id)
     return player
   }
 
@@ -538,6 +568,7 @@ export class Room {
       return false
     }
     item.session.connection.send({ t: 'ack', seq: item.seq })
+    if (result.ok) this.dirtyPlayers.add(player.id)
 
     return true
   }
@@ -586,10 +617,14 @@ export class Room {
           this.world.player = player
           this.world.locale = this.localeOf(player.id)
           await tickPlayerPhase(this.world, this.ctxFor(player, this.localeOf(player.id)), now, delta)
+          this.dirtyPlayers.add(player.id)
         }
 
         // 阶段 2：全局异步市场撮合（60 秒一次）
-        tickGlobalMarket(this.world, Math.floor(now / 1000))
+        const marketFills = tickGlobalMarket(this.world, Math.floor(now / 1000))
+        if (marketFills > 0) {
+          for (const player of Object.values(this.state.players)) this.dirtyPlayers.add(player.id)
+        }
         this.state.globalMarket = this.world.globalMarket
 
         // 阶段 3：星门等世界级状态（NPC 已按工厂版 §14.2 下线）
@@ -606,6 +641,7 @@ export class Room {
         }
       }
 
+      this.state.lastTickAt = now
       this.broadcast(now)
       this.dirty = true
     } finally {
@@ -618,6 +654,7 @@ export class Room {
   private static isEmptyPatch(patch: ReturnType<typeof buildPatch>): boolean {
     return (
       !patch.self &&
+      !patch.factory &&
       !patch.reports &&
       !patch.planets &&
       !patch.removedPlanets &&
