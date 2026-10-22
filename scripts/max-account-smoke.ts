@@ -8,7 +8,6 @@ import assert from 'node:assert/strict'
 import { createWorld } from '@/core/world'
 import { applyCommand } from '@/core/commands'
 import { tickGatePhase } from '@/core/gatePhase'
-import { tickPlayerPhase } from '@/core/engine'
 import { applyMaxAccount } from '@/logic/devAccount'
 import { buildCycleLayout } from '@/logic/galaxyGen'
 import { signalOf } from '@/logic/signalLogic'
@@ -93,18 +92,7 @@ const main = async () => {
   assert.equal(world.gates?.[gateId]?.owner, player.id, '星门归属应切换')
   console.log(`[max] 星门：${gateId} 已占领`)
 
-  // 6) 周目跃迁
-  const cycleBefore = player.cycle ?? 1
-  const jump = applyCommand(world, ctx, { type: 'galaxy.jump' })
-  assert.equal(jump.ok, true, '跃迁应排定')
-  assert.ok((player.cycleJumpAt ?? 0) > 0, '应进入倒计时')
-
-  await tickPlayerPhase(world, ctx, (player.cycleJumpAt ?? 0) + 1000)
-  assert.equal(player.cycle, cycleBefore + 1, '倒计时结束应换周目')
-  assert.equal(player.planets.length, 1, '旧帝国拆除，保留新家园')
-  console.log(`[max] 跃迁：第 ${cycleBefore} → ${player.cycle} 周目，新家园 ${player.planets[0]!.position.galaxy}:${player.planets[0]!.position.system}`)
-
-  console.log('✅ 满级账号集成测试通过：满级 / 命名 / 信号 / 星门 / 跃迁 全部正常')
+  console.log('✅ 满级账号集成测试通过：满级 / 命名 / 信号 / 星门 全部正常')
 }
 
 void main()

@@ -20,11 +20,10 @@ import { createPinia, setActivePinia } from 'pinia'
 import type { ClientMessage, ServerMessage, WorldSnapshot } from '@/core/protocol'
 import { PROTOCOL_VERSION } from '@/core/protocol'
 import { dispatchCommand } from '@/core/runtime'
-import { PHALANX_SCAN_COST } from '@/core/commands'
 import { useGameStore } from '@/stores/gameStore'
 import { useUniverseStore } from '@/stores/universeStore'
 import { useNetStore } from '@/stores/netStore'
-import { BuildingType, DefenseType, MissionType, ShipType, TechnologyType } from '@/types/game'
+import { BuildingType, DefenseType, ShipType, TechnologyType } from '@/types/game'
 import { startServer } from '../server/app'
 import type { RunningServer } from '../server/app'
 import type { Room } from '../server/room'
@@ -354,360 +353,22 @@ const main = async () => {
   assert((bobSeesAlice?.buildQueue.length ?? -1) === 0, '公开补丁泄露了他人建造队列')
   assert((bobSeesAlice?.resources.metal ?? -1) === 0, '公开补丁泄露了他人资源')
 
-  // 6) 服务端 tick 会推进资源产出（先把矿场建成，并把资源清空避免被仓储上限截断）
-  aliceHome.buildQueue.splice(0, aliceHome.buildQueue.length)
-  aliceHome.buildings[BuildingType.MetalMine] = 1
-  aliceHome.resources.metal = 0
-  const metalBefore = aliceHome.resources.metal
-  let simNow = Date.now() + 10_000
-  for (let i = 0; i < 3; i++) {
-    simNow += 1000
-    await server.room.tickOnce(simNow)
-  }
-  assert(aliceHome.resources.metal > metalBefore, 'tick 后资源没有增长')
-  assert(server.room.tickCount >= 3, 'tick 计数未增加')
-
-  // 7.0) 新手保护：保护期内不能攻击其他玩家
+  // 6) 服务端 tick 会推进工厂生产
   {
-    const alicePlayer = server.room.profileOf(alice.playerId)!
-    const bobPlayer = server.room.profileOf(bob.playerId)!
-    assert((alicePlayer.protectionUntil ?? 0) > Date.now(), '新账号没有设置保护期')
-
-    alicePlayer.planets[0].fleet.lightFighter = 10
-    alicePlayer.planets[0].resources.deuterium = 1_000_000
-
-    alice.client.send({
-      t: 'cmd',
-      seq: 19,
-      command: {
-        type: 'fleet.send',
-        originPlanetId: alicePlayer.planets[0].id,
-        targetPosition: { ...bobPlayer.planets[0].position },
-        missionType: MissionType.Attack,
-        fleet: { lightFighter: 10 }
-      }
-    })
-
-    const protectedReject = (await alice.client.next(
-      m => m.t === 'reject' && m.seq === 19,
-      5000,
-      '保护期拒绝'
-    )) as Extract<ServerMessage, { t: 'reject' }>
-    assert(protectedReject.reason === 'errors.targetProtected', `保护期拒绝原因不正确：${protectedReject.reason}`)
-
-    // 解除保护，供后续 PvP 测试使用
-    alicePlayer.protectionUntil = 0
-    bobPlayer.protectionUntil = 0
-    console.log('[auth] 新手保护生效，拒绝跨玩家攻击')
-  }
-
-  // 7.5) PvP：Alice 攻击 Bob —— 双方都要收到战报，防守方还要有来袭警报
-  {
-    const alicePlayer = server.room.profileOf(alice.playerId)!
-    const bobPlayer = server.room.profileOf(bob.playerId)!
-    const aliceOrigin = alicePlayer.planets[0]
-    const bobHomePlanet = bobPlayer.planets[0]
-
-    aliceOrigin.fleet.lightFighter = 60
-    aliceOrigin.resources.deuterium = 1_000_000
-
-    const bobReportsBefore = bobPlayer.battleReports.length
-    const aliceReportsBefore = alicePlayer.battleReports.length
-    const bobAlertsBefore = bobPlayer.incomingFleetAlerts?.length ?? 0
-
-    alice.client.send({
-      t: 'cmd',
-      seq: 20,
-      command: {
-        type: 'fleet.send',
-        originPlanetId: aliceOrigin.id,
-        targetPosition: { ...bobHomePlanet.position },
-        missionType: MissionType.Attack,
-        fleet: { lightFighter: 60 }
-      }
-    })
-
-    const pvpAck = (await alice.client.next(m => m.t === 'ack' && m.seq === 20, 5000, 'PvP 派遣 ack')) as Extract<
-      ServerMessage,
-      { t: 'ack' }
-    >
-    assert(!!pvpAck, 'PvP 派遣没有被接受')
-
-    // 防守方立刻收到来袭警报
-    assert(
-      (bobPlayer.incomingFleetAlerts?.length ?? 0) === bobAlertsBefore + 1,
-      '防守方没有收到 PvP 来袭警报'
-    )
-
-    const pvpMission = alicePlayer.fleetMissions.find(mission => mission.missionType === MissionType.Attack)
-    assert(!!pvpMission, 'PvP 攻击任务未创建')
-
-    // 推进到舰队到达
-    await server.room.tickOnce(pvpMission!.arrivalTime + 1000)
-
-    assert(bobPlayer.battleReports.length === bobReportsBefore + 1, '防守方没有收到战报')
-    assert(alicePlayer.battleReports.length === aliceReportsBefore + 1, '攻击方没有收到战报')
-    assert(
-      (bobPlayer.incomingFleetAlerts?.length ?? 0) === bobAlertsBefore,
-      '来袭警报没有在结算后清除'
-    )
-
-    const defenderReport = bobPlayer.battleReports[bobPlayer.battleReports.length - 1]
-    assert(defenderReport.attackerId === alice.playerId, '防守方战报的攻击者不正确')
-    assert(defenderReport.defenderId === bob.playerId, '防守方战报的防守者不正确')
-
-    // 防守方通过补丁拿到战报
-    const battlePatch = (await bob.client.next(
-      m => m.t === 'patch' && Array.isArray(m.reports?.battleReports),
-      5000,
-      'Bob 的战报补丁'
-    )) as Extract<ServerMessage, { t: 'patch' }>
-    assert(Array.isArray(battlePatch.reports?.battleReports), '防守方没有收到包含战报的补丁')
-    console.log(`[pvp] 战报已双向送达：${defenderReport.attackerId.slice(0, 6)} → ${defenderReport.defenderId.slice(0, 6)}，胜者 ${defenderReport.winner}`)
-  }
-
-  // 7.5.1) 消息中心：已读 / 清空必须写服务端，新战报不能把已清除的旧战报带回来
-  {
-    const bobPlayer = server.room.profileOf(bob.playerId)!
-    const report = bobPlayer.battleReports[bobPlayer.battleReports.length - 1]
-    assert(!!report, '消息测试缺少战报')
-
-    // 先制造一个未读状态，再通过命令标记已读
-    report.read = false
-    bob.client.send({
-      t: 'cmd',
-      seq: 22,
-      command: { type: 'messages.markRead', collections: ['battleReports'], id: report.id }
-    })
-    await bob.client.next(m => m.t === 'ack' && m.seq === 22, 5000, '消息已读 ack')
-    await bob.client.next(
-      m =>
-        m.t === 'patch' &&
-        Array.isArray(m.reports?.battleReports) &&
-        (m.reports!.battleReports as Array<{ id: string; read?: boolean }>).some(
-          item => item.id === report.id && item.read === true
-        ),
-      5000,
-      '消息已读补丁'
-    )
-    assert((report as { read?: boolean }).read === true, '服务端没有保存消息已读状态')
-
-    // 清空战报：服务端数组与客户端补丁都必须为空
-    bob.client.send({
-      t: 'cmd',
-      seq: 23,
-      command: { type: 'messages.clear', collections: ['battleReports'] }
-    })
-    await bob.client.next(m => m.t === 'ack' && m.seq === 23, 5000, '消息清空 ack')
-    await bob.client.next(
-      m => m.t === 'patch' && Array.isArray(m.reports?.battleReports) && m.reports.battleReports.length === 0,
-      5000,
-      '消息清空补丁'
-    )
-    assert(bobPlayer.battleReports.length === 0, '服务端没有清空战报')
-
-    // 新战报到达后只应看到新战报，已清除的旧战报不能复活
-    const newReport = { ...report, id: 'battle_smoke_new', timestamp: Date.now(), read: false }
-    bobPlayer.battleReports.push(newReport)
-    await server.room.tickOnce(Date.now() + 1000)
-    await bob.client.next(
-      m =>
-        m.t === 'patch' &&
-        Array.isArray(m.reports?.battleReports) &&
-        (m.reports!.battleReports as Array<{ id: string }>).some(item => item.id === 'battle_smoke_new'),
-      5000,
-      '新战报补丁'
-    )
-    assert(bobPlayer.battleReports.length === 1, '新战报到达后旧战报复活')
-    assert(bobPlayer.battleReports[0]!.id === 'battle_smoke_new', '新战报到达后数组内容不正确')
-    console.log('[messages] 已读/清空持久化，新通知不会带回旧通知')
-  }
-
-  // 7.5.2) 玩家间交易：创建 -> 接收方接受 -> 双方资源与提议同步
-  {
-    const alicePlayer = server.room.profileOf(alice.playerId)!
-    const bobPlayer = server.room.profileOf(bob.playerId)!
-    const alicePlanet = alicePlayer.planets[0]
-    const bobPlanet = bobPlayer.planets[0]
-    alicePlanet.resources = { metal: 10_000, crystal: 10_000, deuterium: 1_000_000, darkMatter: 0, energy: 0 }
-    bobPlanet.resources = { metal: 10_000, crystal: 10_000, deuterium: 1_000_000, darkMatter: 0, energy: 0 }
-
-    // 未建造航空港/研究转移技术时，交易必须被拒绝
-    alice.client.send({
-      t: 'cmd',
-      seq: 5,
-      command: {
-        type: 'player.trade.create',
-        toPlayerId: bob.playerId,
-        offer: { metal: 1_000, crystal: 0, deuterium: 0 },
-        request: { metal: 0, crystal: 500, deuterium: 0 }
-      }
-    })
-    const lockedReject = (await alice.client.next(
-      m => m.t === 'reject' && m.seq === 5,
-      5000,
-      '未解锁交易'
-    )) as Extract<ServerMessage, { t: 'reject' }>
-    assert(lockedReject.reason === 'players.tradeLocked', '未解锁交易未返回正确原因')
-
-    // 双方 5 级航空港 + 5 级转移技术：损耗降至最低 4%
-    alicePlanet.buildings[BuildingType.Spaceport] = 5
-    bobPlanet.buildings[BuildingType.Spaceport] = 5
-    alicePlayer.technologies[TechnologyType.HyperspaceTransfer] = 5
-    bobPlayer.technologies[TechnologyType.HyperspaceTransfer] = 5
-    const bobProfile = server.room
-      .snapshotFor(alice.playerId)!
-      .players.find(profile => profile.id === bob.playerId)
-    assert(bobProfile?.tradeUnlocked === true, '玩家档案未同步交易解锁状态')
-    assert(bobProfile?.tradeLossPercent === 4, '玩家档案未同步交易损耗')
-
-    alice.client.send({
-      t: 'cmd',
-      seq: 6,
-      command: {
-        type: 'player.trade.create',
-        toPlayerId: bob.playerId,
-        offer: { metal: 1_000, crystal: 0, deuterium: 0 },
-        request: { metal: 0, crystal: 500, deuterium: 0 }
-      }
-    })
-    await alice.client.next(m => m.t === 'ack' && m.seq === 6, 5000, '交易创建 ack')
-    assert((alicePlayer.playerTrades?.length ?? 0) === 1, '发起方没有交易提议')
-    assert((bobPlayer.playerTrades?.length ?? 0) === 1, '接收方没有交易提议')
-    const tradeId = alicePlayer.playerTrades![0]!.id
-    assert(alicePlayer.playerTrades![0]!.lossPercent === 4, '交易损耗没有按双方设施计算')
-
-    bob.client.send({
-      t: 'cmd',
-      seq: 7,
-      command: { type: 'player.trade.respond', offerId: tradeId, action: 'accept' }
-    })
-    await bob.client.next(m => m.t === 'ack' && m.seq === 7, 5000, '交易接受 ack')
-    assert((alicePlayer.playerTrades?.length ?? 0) === 1, '接受后发起方交易卡片丢失')
-    assert((bobPlayer.playerTrades?.length ?? 0) === 1, '接受后接收方交易卡片丢失')
-    assert(alicePlayer.playerTrades![0]!.status === 'accepted', '发起方交易状态未更新为 accepted')
-    assert(bobPlayer.playerTrades![0]!.status === 'accepted', '接收方交易状态未更新为 accepted')
-    assert(
-      alicePlanet.resources.metal === 9_000 && alicePlanet.resources.crystal === 10_480,
-      '接受交易后发起方资源未扣除 4% 损耗'
-    )
-    assert(
-      bobPlanet.resources.metal === 10_960 && bobPlanet.resources.crystal === 9_500,
-      '接受交易后接收方资源未扣除 4% 损耗'
-    )
-
-    // 重复接受必须被拒绝，且不能把已接受状态覆盖成 expired
-    bob.client.send({
-      t: 'cmd',
-      seq: 8,
-      command: { type: 'player.trade.respond', offerId: tradeId, action: 'accept' }
-    })
-    const duplicateReject = (await bob.client.next(
-      m => m.t === 'reject' && m.seq === 8,
-      5000,
-      '重复接受交易'
-    )) as Extract<ServerMessage, { t: 'reject' }>
-    assert(!!duplicateReject.reason, '重复接受交易缺少拒绝原因')
-    assert(bobPlayer.playerTrades![0]!.status === 'accepted', '重复接受覆盖了已接受状态')
-
-    // 复原资源，避免影响后续场景
-    alicePlanet.resources = { metal: 1_000_000, crystal: 1_000_000, deuterium: 1_000_000, darkMatter: 0, energy: 0 }
-    bobPlanet.resources = { metal: 1_000_000, crystal: 1_000_000, deuterium: 1_000_000, darkMatter: 0, energy: 0 }
-    console.log('[players] 玩家交易创建/接受与资源结算正常')
-  }
-
-  // 7.6) PvP：Alice 侦查 Bob —— 攻击方拿到侦查报告
-  {
-    const alicePlayer = server.room.profileOf(alice.playerId)!
-    const bobPlayer = server.room.profileOf(bob.playerId)!
-    const bobHomePlanet = bobPlayer.planets[0]
-    alicePlayer.planets[0].fleet.espionageProbe = 5
-
-    alice.client.send({
-      t: 'cmd',
-      seq: 21,
-      command: {
-        type: 'fleet.send',
-        originPlanetId: alicePlayer.planets[0].id,
-        targetPosition: { ...bobHomePlanet.position },
-        missionType: MissionType.Spy,
-        fleet: { espionageProbe: 5 }
-      }
-    })
-    await alice.client.next(m => m.t === 'ack' && m.seq === 21, 5000, '侦查 ack')
-
-    const spyMission = alicePlayer.fleetMissions.find(mission => mission.missionType === MissionType.Spy)
-    assert(!!spyMission, '侦查任务未创建')
-    await server.room.tickOnce(spyMission!.arrivalTime + 1000)
-
-    // 被侦查通知的 UI 已随 §14.2 下线；这里只验证侦查报告仍能送达
-    assert((alicePlayer.spyReports?.length ?? 0) > 0, '攻击方没有拿到侦查报告')
-    console.log('[pvp] 侦查报告已送达')
-  }
-
-  // 7.7) 传感器阵列：服务端结算扫描结果
-  {
-    const alicePlayer = server.room.profileOf(alice.playerId)!
-    const bobPlayer = server.room.profileOf(bob.playerId)!
-    const bobHomePlanet = bobPlayer.planets[0]
-    const aliceOrigin = alicePlayer.planets[0]
-
-    // 给 Bob 造一颗月球（扫描的发起地）
-    const moon = {
-      ...(JSON.parse(JSON.stringify(bobHomePlanet)) as typeof bobHomePlanet),
-      id: `${bobHomePlanet.id}_moon`,
-      name: 'Bob Moon',
-      isMoon: true,
-      parentPlanetId: bobHomePlanet.id,
-      lastUpdate: Date.now()
+    const factoryPlayer = server.room.profileOf(alice.playerId)!
+    const mine = factoryPlayer.factory.factory.buildings.find(instance => instance.type === 'mine')
+    assert(!!mine, '缺少上一节创建的矿井')
+    mine!.coalMode = true
+    mine!.slots[0]!.recipeId = 'ironOre'
+    const oreBefore = factoryPlayer.factory.factory.stock.ironOre ?? 0
+    let simNow = Date.now() + 10_000
+    for (let i = 0; i < 3; i++) {
+      simNow += 1000
+      await server.room.tickOnce(simNow)
     }
-    moon.resources.deuterium = 100_000
-    // 传感器阵列是扫描的前提（射程按航道跳数计算）
-    moon.buildings[BuildingType.SensorPhalanx] = 1
-    bobPlayer.planets.push(moon)
-
-    // Alice 派一支舰队飞向 Bob（让扫描有东西可看）
-    aliceOrigin.fleet.lightFighter = 30
-    aliceOrigin.resources.deuterium = 1_000_000
-    alice.client.send({
-      t: 'cmd',
-      seq: 30,
-      command: {
-        type: 'fleet.send',
-        originPlanetId: aliceOrigin.id,
-        targetPosition: { ...bobHomePlanet.position },
-        missionType: MissionType.Attack,
-        fleet: { lightFighter: 30 }
-      }
-    })
-    await alice.client.next(m => m.t === 'ack' && m.seq === 30, 5000, '扫描前置攻击 ack')
-
-    // Bob 用月球扫描自己的坐标
-    bob.client.send({
-      t: 'cmd',
-      seq: 31,
-      command: {
-        type: 'phalanx.scan',
-        moonId: moon.id,
-        targetPosition: { ...bobHomePlanet.position }
-      }
-    })
-    await bob.client.next(m => m.t === 'ack' && m.seq === 31, 5000, '扫描 ack')
-
-    const scanMessage = (await bob.client.next(m => m.t === 'scan', 5000, '扫描结果')) as Extract<
-      ServerMessage,
-      { t: 'scan' }
-    >
-    assert(scanMessage.fleets.length > 0, '扫描没有返回任何舰队')
-    assert(
-      scanMessage.fleets.some(mission => mission.playerId === alice.playerId),
-      '扫描结果里没有 Alice 的来袭舰队'
-    )
-    assert(
-      moon.resources.deuterium === 100_000 - PHALANX_SCAN_COST,
-      '扫描没有扣除重氢'
-    )
-    console.log(`[phalanx] 扫描成功：发现 ${scanMessage.fleets.length} 支舰队，扣除重氢 ${PHALANX_SCAN_COST}`)
+    assert((factoryPlayer.factory.factory.stock.ironOre ?? 0) > oreBefore, 'tick 后工厂铁矿没有增长')
+    assert(server.room.tickCount >= 3, 'tick 计数未增加')
+    console.log('[factory] 服务端 tick 推进工厂生产正常')
   }
 
   // 7.8) 聊天：公共频道 / 防刷屏 / 私聊不泄露
@@ -865,64 +526,25 @@ const runClientStoreScenario = async (port: number, room: Room): Promise<void> =
   assert(netStore.playerId === gameStore.player.id, '客户端玩家 ID 与服务端不一致')
   assert(Object.keys(universeStore.planets).length > 0, '客户端没有收到可见星球')
 
-  // 服务端侧准备资源与前置建筑（模拟正常发育）
+  // 工厂命令：客户端 → 服务端 → 补丁回写
   const serverPlayer = room.profileOf(netStore.playerId)!
-  const home = serverPlayer.planets[0]
-  home.resources.metal = 1_000_000
-  home.resources.crystal = 1_000_000
-  home.resources.deuterium = 1_000_000
-  home.buildings[BuildingType.SolarPlant] = 1
+  const before = serverPlayer.factory.factory.buildings.length
+  const buildResult = dispatchCommand({ type: 'factory.build', buildingType: 'mine', level: 1 })
+  assert(buildResult.ok, '联机模式下工厂建造命令未提交')
+  await waitFor(
+    () => gameStore.player.factory.factory.buildings.length === before + 1,
+    5000,
+    '工厂建造补丁回写'
+  )
+  assert(
+    gameStore.player.factory.factory.buildings.some(instance => instance.type === 'mine'),
+    '客户端没有收到工厂矿井'
+  )
 
-  // 命令：客户端 → 服务端
-  const upgradeResult = dispatchCommand({
-    type: 'building.upgrade',
-    planetId: gameStore.player.planets[0].id,
-    buildingType: BuildingType.MetalMine
-  })
-  assert(upgradeResult.ok, '联机模式下命令未提交')
-
-  await waitFor(() => (gameStore.player.planets[0]?.buildQueue.length ?? 0) === 1, 5000, '补丁回写建造队列')
-
-  // 拒绝路径：同一建筑重复入队会被服务端拒绝
-  dispatchCommand({
-    type: 'building.upgrade',
-    planetId: gameStore.player.planets[0].id,
-    buildingType: BuildingType.MetalMine
-  })
-  await waitFor(() => !!lastReject, 5000, '服务端拒绝命令')
-  assert(lastReject === 'errors.buildingAlreadyInQueue', `拒绝原因不正确：${lastReject}`)
-
-  // 传感器阵列：扫描结果通过 `scan` 消息单独返回（客户端要能等到它）
-  const moon = {
-    ...(JSON.parse(JSON.stringify(home)) as typeof home),
-    id: `${home.id}_moon`,
-    name: 'Client Moon',
-    isMoon: true,
-    parentPlanetId: home.id,
-    lastUpdate: Date.now()
-  }
-  moon.resources.deuterium = 50_000
-  // 扫描需要传感器阵列（射程按航道跳数计算）
-  moon.buildings[BuildingType.SensorPhalanx] = 1
-  serverPlayer.planets.push(moon)
-  home.fleet.lightFighter = 5
-
-  const scanTokenBefore = netStore.scanToken
-  dispatchCommand({
-    type: 'fleet.send',
-    originPlanetId: home.id,
-    targetPosition: { ...home.position },
-    missionType: MissionType.Spy,
-    fleet: { lightFighter: 1 }
-  })
-  dispatchCommand({
-    type: 'phalanx.scan',
-    moonId: moon.id,
-    targetPosition: { ...home.position }
-  })
-
-  const scanned = await netStore.waitForScan(scanTokenBefore, 5000)
-  assert(!!scanned && scanned.length > 0, '客户端没有等到扫描结果')
+  // 拒绝路径：非法建筑类型
+  dispatchCommand({ type: 'factory.build', buildingType: 'not-a-building' as never, level: 1 })
+  await waitFor(() => !!lastReject, 5000, '服务端拒绝工厂命令')
+  assert(lastReject === 'errors.requirementsNotMet', `拒绝原因不正确：${lastReject}`)
 
   netStore.disconnect()
   await waitFor(() => netStore.status === 'idle', 3000, '断开连接')

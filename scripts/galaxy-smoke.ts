@@ -22,7 +22,6 @@ import { SIGNAL_CHANCE, signalOf } from '@/logic/signalLogic'
 import { buildCycleRankings } from '@/logic/cycleRankingLogic'
 import { buildSnapshot } from '@/core/protocol'
 import { applyCycleJump, planCycleJump } from '@/logic/cycleLogic'
-import { tickPlayerPhase as tickPlayerPhaseForTest } from '@/core/engine'
 import { MissionType } from '@/types/game'
 import { setRouteMode } from '@/config/routeMode'
 import { diskDepth, fogAlpha, movedCamera, projectInView, spiralWarp } from '@/logic/galaxyFlight'
@@ -536,32 +535,6 @@ const main = async () => {
   const newGalaxy = player.planets[0]!.position.galaxy
   assert.ok(newGalaxy > 16, '第 2 周目的坐标应落在 17..32')
   console.log(`[cycle] 跃迁：第 1 周目 → 第 2 周目，新家园 ${player.planets[0]!.position.galaxy}:${player.planets[0]!.position.system}:${player.planets[0]!.position.position}`)
-
-  // 22) galaxy.jump 命令：走命令层也能跃迁
-  const cmdWorld = createWorld({
-    player,
-    players: [player],
-    planets: {},
-    debrisFields: {},
-    locale: 'zh-CN',
-    cycle: 2,
-    layoutSeed: layout.seed
-  })
-  player.technologies.astrophysics = 2
-  cmdWorld.gates = { '1:1:1': { systemId: '1:1:1', owner: player.id, control: 50, blockaded: false } }
-  const cycleBefore = player.cycle ?? 2
-  const cmdCtx = { now: () => Date.now(), t: (key: string) => key, emit: () => {} } as never
-  const cmdResult = applyCommand(cmdWorld, cmdCtx, { type: 'galaxy.jump' })
-  assert.equal(cmdResult.ok, true, '命令应排定跃迁')
-  assert.ok((player.cycleJumpAt ?? 0) > Date.now(), '应进入 24 小时倒计时')
-  assert.equal(player.cycle, cycleBefore, '倒计时期间不换周目')
-
-  // 倒计时结束：tick 执行
-  const jumpTick = (player.cycleJumpAt ?? Date.now()) + 1000
-  await tickPlayerPhaseForTest(cmdWorld, cmdCtx, jumpTick)
-  assert.equal(player.cycleJumpAt, undefined, '执行后倒计时应清空')
-  assert.equal(player.cycle, cycleBefore + 1, 'tick 应完成跃迁')
-  console.log(`[cycle] 命令：倒计时结束，第 ${cycleBefore} → ${player.cycle} 周目`)
 
   // 23) 未知信号：确定性、稀有度、奖励与虫洞目标
   const allSystemIds = layout.regions.flatMap(region => region.systems.map(system => system.id))

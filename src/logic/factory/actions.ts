@@ -20,7 +20,7 @@ import {
   storageCap,
   upgradeBuilding
 } from './engine'
-import { SHIP_COSTS, INFINITE_RESEARCH, TECH_MAP, RECIPE_MAP } from '@/config/factory'
+import { BUILDINGS, SHIP_COSTS, INFINITE_RESEARCH, TECH_MAP, RECIPE_MAP } from '@/config/factory'
 import { createOutpost, MAX_OUTPOSTS } from './outposts'
 import {
   cancelAllOrders as cancelAllMarketOrders,
@@ -137,8 +137,10 @@ export const assignCargoAccount = (account: FactoryAccount, id: string, cargo: n
   return true
 }
 
-export const buildBuildingAccount = (account: FactoryAccount, type: BuildingId, level = 1) =>
-  addBuilding(account.factory, type, level)
+export const buildBuildingAccount = (account: FactoryAccount, type: BuildingId, level = 1) => {
+  if (!BUILDINGS[type]) return null
+  return addBuilding(account.factory, type, level)
+}
 
 export const upgradeBuildingAccount = (account: FactoryAccount, instanceId: string) =>
   upgradeBuilding(account.factory, instanceId)
