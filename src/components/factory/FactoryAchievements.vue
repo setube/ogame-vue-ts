@@ -1,6 +1,6 @@
 <template>
-  <Card class="mb-5">
-    <CardHeader class="pb-2">
+  <Card :class="bare ? 'border-0 bg-transparent shadow-none' : 'mb-5'">
+    <CardHeader v-if="!bare" class="pb-2">
       <div class="flex cursor-pointer items-center justify-between gap-2" @click="open = !open">
         <CardTitle class="flex flex-wrap items-center gap-2 text-sm">
           <Trophy class="h-4 w-4 text-primary" />成就
@@ -9,7 +9,8 @@
         <ChevronDown class="h-4 w-4 text-muted-foreground transition-transform" :class="open ? 'rotate-180' : ''" />
       </div>
     </CardHeader>
-    <CardContent v-if="open" class="space-y-2">
+    <CardContent v-if="open" class="space-y-2" :class="bare ? 'p-0' : ''">
+      <div v-if="bare" class="text-[11px] text-muted-foreground">已解锁 {{ store.achievements.length }} / {{ ACHIEVEMENTS.length }}</div>
       <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         <div v-for="a in ACHIEVEMENTS" :key="a.id" class="rounded-md border p-2" :class="unlocked.has(a.id) ? '' : 'opacity-60'">
           <div class="flex items-center justify-between gap-2">
@@ -37,7 +38,8 @@
   import { ACHIEVEMENTS } from '@/config/factory/achievements'
 
   const store = useFactoryStore()
-  const open = ref(false)
+  const props = withDefaults(defineProps<{ bare?: boolean }>(), { bare: false })
+  const open = ref(props.bare)
 
   const unlocked = computed(() => new Set(store.achievements))
 

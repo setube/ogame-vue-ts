@@ -1,6 +1,6 @@
 <template>
-  <Card class="mb-5">
-    <CardHeader class="pb-2">
+  <Card :class="bare ? 'border-0 bg-transparent shadow-none' : 'mb-5'">
+    <CardHeader v-if="!bare" class="pb-2">
       <div class="flex items-center justify-between gap-2">
         <CardTitle class="flex flex-wrap items-center gap-2 text-sm">
           <Flag class="h-4 w-4 text-primary" />战役任务
@@ -14,8 +14,16 @@
       </div>
     </CardHeader>
 
+    <div v-if="bare" class="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+      <span>第 {{ currentChapter }} 章 · {{ chapterName }} · {{ claimedCount }} / 130 已领取</span>
+      <Button variant="ghost" size="sm" class="h-6 gap-1 px-2 text-[11px]" @click="open = !open">
+        {{ open ? '收起全图' : '查看全图' }}
+        <ChevronDown class="h-3 w-3 transition-transform" :class="open ? 'rotate-180' : ''" />
+      </Button>
+    </div>
+
     <!-- 当前任务 -->
-    <CardContent v-if="current" class="space-y-2">
+    <CardContent v-if="current" class="space-y-2" :class="bare ? 'p-0' : ''">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <span class="text-xs font-medium text-muted-foreground">{{ current.id }}</span>
@@ -44,7 +52,7 @@
         </template>
       </div>
     </CardContent>
-    <CardContent v-else class="text-xs text-muted-foreground">
+    <CardContent v-else class="text-xs text-muted-foreground" :class="bare ? 'p-0' : ''">
       全部任务已完成
     </CardContent>
 
@@ -87,6 +95,7 @@
   import type { CampaignGoal, CampaignQuest, CampaignReward, EquipmentId, PayloadId, SuitTier } from '@/types/factory'
 
   const store = useFactoryStore()
+  withDefaults(defineProps<{ bare?: boolean }>(), { bare: false })
   const open = ref(false)
   // 产能窗口是普通对象（非响应式），用秒级 tick 驱动任务状态重算
   const refresh = ref(0)

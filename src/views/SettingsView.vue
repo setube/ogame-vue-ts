@@ -286,7 +286,6 @@
               {{ t('settings.gitee') }}
             </Button>
             <Button
-              v-if="gameStore.locale === 'zh-CN' || gameStore.locale === 'zh-TW'"
               variant="outline"
               class="w-full justify-start"
               @click="openQQGroup"

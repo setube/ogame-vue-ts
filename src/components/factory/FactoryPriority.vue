@@ -1,6 +1,6 @@
 <template>
-  <Card class="mb-5">
-    <CardHeader class="cursor-pointer pb-2" @click="open = !open">
+  <Card :class="bare ? 'border-0 bg-transparent shadow-none' : 'mb-5'">
+    <CardHeader v-if="!bare" class="cursor-pointer pb-2" @click="open = !open">
       <CardTitle class="flex items-center justify-between text-sm">
         <span class="flex items-center gap-1.5">
           <ListOrdered class="h-4 w-4 text-primary" />配给优先级
@@ -11,7 +11,7 @@
         同一种材料被多个配方争用时，按这里从上到下依次满足；越靠前越优先。
       </CardDescription>
     </CardHeader>
-    <CardContent v-if="open" class="space-y-3">
+    <CardContent v-if="open" class="space-y-3" :class="bare ? 'p-0' : ''">
       <div v-if="materials.length === 0" class="rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">
         还没有被多个配方共用的材料
       </div>
@@ -65,8 +65,8 @@
   import type { MaterialId } from '@/types/factory'
 
   const store = useFactoryStore()
-  const props = withDefaults(defineProps<{ defaultOpen?: boolean }>(), { defaultOpen: false })
-  const open = ref(props.defaultOpen)
+  const props = withDefaults(defineProps<{ defaultOpen?: boolean; bare?: boolean }>(), { defaultOpen: false, bare: false })
+  const open = ref(props.bare || props.defaultOpen)
 
   interface PriorityMaterial {
     id: MaterialId

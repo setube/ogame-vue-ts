@@ -109,7 +109,7 @@ const connectAndJoin = async (
   name: string,
   token?: string,
   protocolVersion: number = PROTOCOL_VERSION,
-  locale?: 'zh-CN' | 'en',
+  locale?: 'zh-CN',
   password?: string
 ): Promise<{ client: TestClient; playerId: string; token: string; snapshot: WorldSnapshot }> => {
   const client = new TestClient(`ws://127.0.0.1:${port}/ws`)
@@ -166,7 +166,7 @@ const main = async () => {
 
   // 3) 两个玩家登录（Bob 使用英文，顺带验证服务端按玩家语言生成名称）
   const alice = await connectAndJoin(server.port, 'Alice')
-  const bob = await connectAndJoin(server.port, 'Bob', undefined, PROTOCOL_VERSION, 'en')
+  const bob = await connectAndJoin(server.port, 'Bob', undefined, PROTOCOL_VERSION)
   assert(alice.snapshot.self.planets.length === 1, '玩家没有初始母星')
   assert(alice.snapshot.self.planets[0].ownerId === alice.playerId, '母星归属错误')
   assert(bob.snapshot.self.planets[0].position !== alice.snapshot.self.planets[0].position, '两个玩家母星坐标冲突')

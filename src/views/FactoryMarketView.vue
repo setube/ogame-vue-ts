@@ -30,7 +30,7 @@
 
     <div class="mb-4 flex flex-wrap items-center justify-end gap-2">
       <FactoryToolDialog label="派系与蓝图" title="派系" :icon="Users">
-        <FactoryFactions default-open />
+        <FactoryFactions bare />
       </FactoryToolDialog>
     </div>
 

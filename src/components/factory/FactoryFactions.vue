@@ -1,6 +1,6 @@
 <template>
-  <Card class="mb-5">
-    <CardHeader class="pb-2">
+  <Card :class="bare ? 'border-0 bg-transparent shadow-none' : 'mb-5'">
+    <CardHeader v-if="!bare" class="pb-2">
       <div class="flex cursor-pointer items-center justify-between gap-2" @click="open = !open">
         <CardTitle class="flex items-center gap-2 text-sm">
           <Handshake class="h-4 w-4 text-primary" />派系
@@ -8,7 +8,7 @@
         <ChevronDown class="h-4 w-4 text-muted-foreground transition-transform" :class="open ? 'rotate-180' : ''" />
       </div>
     </CardHeader>
-    <CardContent v-if="open" class="space-y-4">
+    <CardContent v-if="open" class="space-y-4" :class="bare ? 'p-0' : ''">
       <!-- 四条声望 -->
       <div class="grid gap-2 sm:grid-cols-2">
         <div v-for="f in factions" :key="f.id" class="rounded-md border p-2">
@@ -99,8 +99,8 @@
   import type { MaterialId, TechId } from '@/types/factory'
 
   const store = useFactoryStore()
-  const props = withDefaults(defineProps<{ defaultOpen?: boolean }>(), { defaultOpen: false })
-  const open = ref(props.defaultOpen)
+  const props = withDefaults(defineProps<{ defaultOpen?: boolean; bare?: boolean }>(), { defaultOpen: false, bare: false })
+  const open = ref(props.bare || props.defaultOpen)
   const blueprintTech = ref<TechId | ''>('')
 
   const factions: { id: FactionId; name: string; icon: unknown; effect: string }[] = [

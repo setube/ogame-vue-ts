@@ -1,6 +1,6 @@
 <template>
-  <Card class="mb-5">
-    <CardHeader class="cursor-pointer pb-2" @click="open = !open">
+  <Card :class="bare ? 'border-0 bg-transparent shadow-none' : 'mb-5'">
+    <CardHeader v-if="!bare" class="cursor-pointer pb-2" @click="open = !open">
       <CardTitle class="flex items-center justify-between text-sm">
         <span class="flex items-center gap-1.5">
           <LayoutTemplate class="h-4 w-4 text-primary" />产线模板
@@ -9,7 +9,7 @@
       </CardTitle>
       <CardDescription class="text-xs">保存当前母星全部生产槽位分配，最多 5 套；套用时按建筑类型逐实例填充。</CardDescription>
     </CardHeader>
-    <CardContent v-if="open" class="space-y-3">
+    <CardContent v-if="open" class="space-y-3" :class="bare ? 'p-0' : ''">
       <div class="flex flex-wrap items-center gap-2">
         <Input v-model="name" :maxlength="20" placeholder="模板名称（可选）" class="h-8 max-w-xs flex-1" />
         <Button size="sm" variant="outline" :disabled="templates.length >= 5" @click="save">保存当前产线</Button>
@@ -46,8 +46,8 @@
   import type { FactoryTemplate } from '@/types/factory'
 
   const store = useFactoryStore()
-  const props = withDefaults(defineProps<{ defaultOpen?: boolean }>(), { defaultOpen: false })
-  const open = ref(props.defaultOpen)
+  const props = withDefaults(defineProps<{ defaultOpen?: boolean; bare?: boolean }>(), { defaultOpen: false, bare: false })
+  const open = ref(props.bare || props.defaultOpen)
   const name = ref('')
 
   const templates = computed<FactoryTemplate[]>(() => store.factory.templates ?? [])

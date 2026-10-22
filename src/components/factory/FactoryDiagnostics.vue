@@ -1,6 +1,6 @@
 <template>
-  <Card class="mb-5">
-    <CardHeader class="pb-2">
+  <Card :class="bare ? 'border-0 bg-transparent shadow-none' : 'mb-5'">
+    <CardHeader v-if="!bare" class="pb-2">
       <div class="flex cursor-pointer items-center justify-between gap-2" @click="open = !open">
         <CardTitle class="flex flex-wrap items-center gap-2 text-sm">
           <Activity class="h-4 w-4 text-primary" />诊断面板
@@ -14,7 +14,7 @@
         </div>
       </div>
     </CardHeader>
-    <CardContent v-if="open" class="space-y-2">
+    <CardContent v-if="open" class="space-y-2" :class="bare ? 'p-0' : ''">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="grid grid-cols-[minmax(8rem,1.4fr)_4.5rem_4.5rem_3.5rem_minmax(6rem,1fr)] items-center gap-2 px-2 text-[11px] text-muted-foreground">
           <span>配方</span>
@@ -64,9 +64,9 @@
   import type { SlotStatus } from '@/types/factory'
 
   const store = useFactoryStore()
-  const props = withDefaults(defineProps<{ defaultOpen?: boolean }>(), { defaultOpen: false })
+  const props = withDefaults(defineProps<{ defaultOpen?: boolean; bare?: boolean }>(), { defaultOpen: false, bare: false })
 
-  const open = ref(props.defaultOpen)
+  const open = ref(props.bare || props.defaultOpen)
   const filter = ref<'all' | SlotStatus>('all')
 
   const STATUS_LABEL: Record<SlotStatus, string> = {

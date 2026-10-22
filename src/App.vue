@@ -122,36 +122,6 @@
       <!-- 底部设置 -->
       <SidebarFooter class="border-t">
         <SidebarMenu>
-          <!-- 语言切换 -->
-          <SidebarMenuItem>
-            <Popover>
-              <PopoverTrigger as-child>
-                <SidebarMenuButton :tooltip="localeNames[gameStore.locale]">
-                  <Languages />
-                  <span>{{ localeNames[gameStore.locale] }}</span>
-                </SidebarMenuButton>
-              </PopoverTrigger>
-              <PopoverContent
-                class="w-48 p-2"
-                :side="sidebarOpen || innerWidth < 768 ? 'top' : 'right'"
-                :align="sidebarOpen || innerWidth < 768 ? 'center' : 'end'"
-              >
-                <div class="space-y-1">
-                  <Button
-                    v-for="locale in locales"
-                    :key="locale"
-                    @click="gameStore.locale = locale"
-                    :variant="gameStore.locale === locale ? 'secondary' : 'ghost'"
-                    class="w-full justify-start"
-                    size="sm"
-                  >
-                    {{ localeNames[locale] }}
-                  </Button>
-                </div>
-              </PopoverContent>
-            </Popover>
-          </SidebarMenuItem>
-
           <!-- 夜间模式切换 -->
           <SidebarMenuItem>
             <SidebarMenuButton @click="isDark = !isDark" :tooltip="isDark ? t('sidebar.lightMode') : t('sidebar.darkMode')">
@@ -322,19 +292,19 @@
       </FloatingPanel>
 
       <FloatingPanel id="equipment" label="工程服装备" title="工程服装备" :icon="Backpack">
-        <FactoryEquipment />
+        <FactoryEquipment bare />
       </FloatingPanel>
 
       <FloatingPanel id="campaign" label="任务" title="战役任务" :icon="ScrollText">
-        <FactoryCampaign />
+        <FactoryCampaign bare />
       </FloatingPanel>
 
       <FloatingPanel id="achievements" label="成就" title="成就" :icon="Award">
-        <FactoryAchievements />
+        <FactoryAchievements bare />
       </FloatingPanel>
 
       <FloatingPanel id="leaderboard" label="排行" title="工厂排行榜" :icon="Trophy">
-        <FactoryLeaderboard />
+        <FactoryLeaderboard bare />
       </FloatingPanel>
 
       <!-- 星际通讯站（仅联机模式） -->
@@ -395,7 +365,6 @@
   import { useTheme } from '@/composables/useTheme'
   import { useI18n } from '@/composables/useI18n'
   import { useGameConfig } from '@/composables/useGameConfig'
-  import { localeNames, detectBrowserLocale, type Locale } from '@/locales'
   import { Button } from '@/components/ui/button'
   import { Badge } from '@/components/ui/badge'
   import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
@@ -449,7 +418,6 @@
     Home,
     Building2,
     Globe,
-    Languages,
     Settings,
     ChevronsLeft,
     ChevronsUpDown,
@@ -492,10 +460,7 @@
   const confirmDialogOpen = ref(false)
   const confirmDialogTitle = ref('')
   const confirmDialogMessage = ref('')
-  const innerWidth = computed(() => window.innerWidth)
   const confirmDialogAction = ref<(() => void) | null>(null)
-  // 所有可用的语言选项
-  const locales: Locale[] = ['zh-CN', 'zh-TW', 'en', 'de', 'ru', 'es-LA', 'ko', 'ja']
   // 侧边栏状态（不持久化，根据屏幕尺寸初始化）
   // PC端（≥1024px）默认打开，移动端默认关闭
   const sidebarOpen = ref(window.innerWidth >= 1024)
@@ -838,11 +803,8 @@
   // 初始化游戏
   onMounted(async () => {
     try {
-      // 如果是首次访问（没有星球数据），使用浏览器语言自动检测
-      const isFirstVisit = gameStore.player.planets.length === 0
-      if (isFirstVisit) {
-        gameStore.locale = detectBrowserLocale()
-      }
+      // 目前只维护简体中文
+      gameStore.locale = 'zh-CN'
 
       // 联机模式：由服务器下发世界状态，跳过单机初始化（避免覆盖服务器数据）
       const online = netStore.init()

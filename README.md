@@ -15,9 +15,7 @@
 [![License: CC BY-NC 4.0](https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey?style=flat-square)](https://creativecommons.org/licenses/by-nc/4.0)
 [![Docker: fnOS](https://img.shields.io/badge/Deploy-fnOS%20Docker-2496ED?style=flat-square&logo=docker&logoColor=white)](doc/DEPLOY_DOCKER.md)
 
-[简体中文](README.md) | [繁體中文](doc/README-zh-TW.md) | [English](doc/README-EN.md) | [Deutsch](doc/README-DE.md) | [Русский](doc/README-RU.md) | [Español](doc/README-ES.md) | [한국어](doc/README-KO.md) | [日本語](doc/README-JA.md)
-
-<sub>其他语言版本可能滞后于简体中文版，内容以本页为准。</sub>
+[简体中文](README.md)
 
 </div>
 
@@ -100,7 +98,7 @@
 
 ### 体验与可维护性
 
-- 8 种语言：简体中文、繁體中文、English、Deutsch、Русский、Español、한국어、日本語；
+- 简体中文界面，当前仅维护中文语言包；
 - 深色 / 浅色主题、响应式布局与 PWA；
 - 单机存档 IndexedDB 持久化；
 - 统一命令层、无头核心与可测试的游戏规则层；
@@ -310,7 +308,7 @@ docker compose up -d
 | `pnpm build` | 类型检查并构建前端到 `docs/` |
 | `pnpm preview` | 预览生产构建 |
 | `pnpm typecheck` | TypeScript 类型检查 |
-| `pnpm check:i18n` | 校验 8 个语言包的 key |
+| `pnpm check:i18n` | 校验中文语言包的 key |
 | `pnpm test` | 类型检查 + i18n + 全部无头/服务端冒烟测试 |
 | `pnpm smoke` | 无头引擎冒烟测试 |
 | `pnpm smoke:server` | 真实 WebSocket 服务端集成测试 |

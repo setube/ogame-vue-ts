@@ -1,14 +1,14 @@
 /**
  * 星系改造的 i18n 工具
  *
- *   node scripts/i18n.mjs check   # 校验 8 个语言包的 key 是否齐全（CI 用）
+ *   node scripts/i18n.mjs check   # 校验中文语言包的 key（CI 用）
  *   node scripts/i18n.mjs fill    # 把缺失的区块补进语言包（开发用，一次性）
  *
  * 语言包文件是纯对象字面量，可以用 new Function 直接求值，不必走 TS 编译。
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 
-const LOCALES = ['zh-CN', 'zh-TW', 'en', 'de', 'ru', 'ko', 'ja', 'es-LA']
+const LOCALES = ['zh-CN']
 const REFERENCE = 'zh-CN'
 
 /** 各组词的顺序必须与 key 一致 */
@@ -210,7 +210,7 @@ const check = () => {
     console.error(`\n❌ ${failures} 个语言包缺少本次新增的星系/周目文案`)
     process.exit(1)
   }
-  console.log(`\n✅ 星系 / 周目文案在 8 个语言包中齐全`)
+  console.log(`\n✅ 星系 / 周目文案在中文语言包中齐全`)
   if (legacyTotal > 0) {
     console.log(`⚠️  历史缺口共 ${legacyTotal} 条（不属于本次范围，可后续用 fill 补齐）`)
   }

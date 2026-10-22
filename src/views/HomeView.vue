@@ -112,29 +112,6 @@
 
     <!-- 底部操作按钮 -->
     <div class="mt-8 flex flex-wrap items-center justify-center gap-4">
-      <!-- 语言切换 -->
-      <Popover>
-        <PopoverTrigger as-child>
-          <Button variant="outline" size="sm">
-            <Languages class="mr-2 h-4 w-4" />
-            {{ localeNames[gameStore.locale] }}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent class="w-48 p-2" side="top">
-          <div class="space-y-1">
-            <Button
-              v-for="locale in availableLocales"
-              :key="locale"
-              @click="gameStore.locale = locale"
-              :variant="gameStore.locale === locale ? 'secondary' : 'ghost'"
-              class="w-full justify-start"
-              size="sm"
-            >
-              {{ localeNames[locale] }}
-            </Button>
-          </div>
-        </PopoverContent>
-      </Popover>
 
       <!-- 隐私协议按钮 -->
       <Button variant="ghost" size="sm" @click="showPrivacyDialog = true">
@@ -186,14 +163,12 @@
   import { useGameStore } from '@/stores/gameStore'
   import { defaultServerUrl, useNetStore } from '@/stores/netStore'
   import { useI18n } from '@/composables/useI18n'
-  import { localeNames, type Locale } from '@/locales'
   import { describeNetError, describeNetStatus } from '@/net/messages'
   import { Button } from '@/components/ui/button'
   import { Badge } from '@/components/ui/badge'
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
   import { Input } from '@/components/ui/input'
   import { Label } from '@/components/ui/label'
-  import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
   import {
     AlertDialog,
     AlertDialogAction,
@@ -205,7 +180,7 @@
     AlertDialogTitle
   } from '@/components/ui/alert-dialog'
   import { Checkbox } from '@/components/ui/checkbox'
-  import { Rocket, Globe2, Languages, Shield, Link2, Play, Power } from 'lucide-vue-next'
+  import { Rocket, Globe2, Shield, Link2, Play, Power } from 'lucide-vue-next'
   import PrivacyDialog from '@/components/dialogs/PrivacyDialog.vue'
   import pkg from '../../package.json'
 
@@ -223,8 +198,6 @@
 
   /** 用户在本页发起了联机，登录成功后自动进入游戏 */
   const pendingOnlineEntry = ref(false)
-
-  const availableLocales: Locale[] = ['zh-CN', 'zh-TW', 'en', 'de', 'ru', 'ko', 'ja']
 
   const hasLocalSave = computed(() => !netStore.enabled && gameStore.player.planets.length > 0)
   const statusText = computed(() => describeNetStatus(netStore.status, t))

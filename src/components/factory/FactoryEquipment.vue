@@ -1,6 +1,6 @@
 <template>
-  <Card class="mb-5">
-    <CardHeader class="pb-2">
+  <Card :class="bare ? 'border-0 bg-transparent shadow-none' : 'mb-5'">
+    <CardHeader v-if="!bare" class="pb-2">
       <CardTitle class="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span class="flex items-center gap-1.5">
           <Backpack class="h-4 w-4 text-primary" />工程服装备
@@ -17,7 +17,15 @@
         网格不重叠、不可旋转；供电不足时按尺寸从小到大停用耗电装备。
       </CardDescription>
     </CardHeader>
-    <CardContent class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <CardContent class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" :class="bare ? 'p-0' : ''">
+      <div v-if="bare" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground lg:col-span-2">
+        <span>{{ suitLabel }}</span>
+        <span>网格 {{ grid.width }}×{{ grid.height }}</span>
+        <span :class="effects.powerRatio < 1 ? 'text-destructive' : 'text-foreground'">
+          供电 {{ effects.supply }} / {{ effects.demand }} kW
+        </span>
+        <span v-if="effects.storage > 0">储能 {{ effects.storage }} MJ</span>
+      </div>
       <div>
         <div
           class="mx-auto grid max-w-sm gap-1 rounded-lg border bg-muted/30 p-2"
@@ -87,6 +95,7 @@
   import type { EquipmentId } from '@/types/factory'
 
   const store = useFactoryStore()
+  defineProps<{ bare?: boolean }>()
 
   const suitLabel = computed(() => {
     const suit = store.factory.suit ?? 'basic'

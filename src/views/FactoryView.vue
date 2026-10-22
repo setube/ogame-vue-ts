@@ -54,13 +54,13 @@
     <!-- 生产工具：按需打开，避免把长面板堆在建筑列表上方 -->
     <div class="mb-4 flex flex-wrap items-center gap-2">
       <FactoryToolDialog label="配给优先级" title="配给优先级" :icon="ListOrdered">
-        <FactoryPriority default-open />
+        <FactoryPriority bare />
       </FactoryToolDialog>
       <FactoryToolDialog label="产线模板" title="产线模板" :icon="LayoutTemplate">
-        <FactoryTemplates default-open />
+        <FactoryTemplates bare />
       </FactoryToolDialog>
       <FactoryToolDialog label="生产诊断" title="生产诊断" :icon="Activity">
-        <FactoryDiagnostics default-open />
+        <FactoryDiagnostics bare />
       </FactoryToolDialog>
     </div>
 
