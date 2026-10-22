@@ -41,9 +41,6 @@
                           {{ planet.name }}
                           [{{ planet.position.galaxy }}:{{ planet.position.system }}:{{ planet.position.position }}]
                         </span>
-                        <Badge v-if="planet.isMoon" variant="secondary" class="text-[10px] px-1 py-0 h-4">
-                          {{ t('planet.moon') }}
-                        </Badge>
                       </div>
                     </div>
                   </div>
@@ -80,9 +77,6 @@
                               >
                                 <Pencil class="h-2 w-2" />
                               </Button>
-                              <Badge v-if="p.isMoon" variant="outline" class="text-[10px] px-1 py-0 h-4">
-                                {{ t('planet.moon') }}
-                              </Badge>
                             </div>
                           </div>
                         </div>
@@ -93,21 +87,16 @@
               </PopoverContent>
             </Popover>
 
-            <!-- 玩家积分显示 -->
+            <!-- 工厂周目信息 -->
             <div class="bg-muted/50 rounded-lg p-2">
               <div class="flex items-center justify-between">
-                <span class="text-xs text-muted-foreground">{{ t('player.points') }}</span>
-                <span class="text-sm font-bold text-primary">{{ formatNumber(gameStore.player.points) }}</span>
+                <span class="text-xs text-muted-foreground">当前周目</span>
+                <span class="text-sm font-bold text-primary">{{ factoryStore.cycle.cycle }}</span>
               </div>
-            </div>
-            <!-- 月球切换按钮 -->
-            <div v-if="hasMoon || planet.isMoon" class="flex gap-1">
-              <Button v-if="planet.isMoon" @click="switchToParentPlanet" variant="outline" size="sm" class="w-full text-xs h-7">
-                {{ t('planet.backToPlanet') }}
-              </Button>
-              <Button v-else-if="moon" @click="switchToMoon" variant="outline" size="sm" class="w-full text-xs h-7">
-                {{ t('planet.switchToMoon') }}
-              </Button>
+              <div class="mt-1 flex items-center justify-between">
+                <span class="text-xs text-muted-foreground">工厂建筑</span>
+                <span class="text-sm font-bold">{{ factoryStore.factory.buildings.length }}</span>
+              </div>
             </div>
           </div>
         </SidebarGroup>
@@ -214,46 +203,27 @@
                 <SidebarTrigger class="lg:hidden" data-tutorial="mobile-menu" />
               </div>
 
-              <!-- 资源显示 - PC端居中，移动端可折叠 -->
+              <!-- 资源显示：工厂关键材料 + 电力满足率 -->
               <!-- 关键：min-w-0 + overflow-hidden，避免横向滚动内容溢出覆盖左侧菜单按钮 -->
               <div class="min-w-0 overflow-hidden">
                 <div
                   class="resource-bar flex items-center gap-3 sm:gap-6 justify-start sm:justify-center"
                   :class="[resourceBarExpanded ? 'hidden' : 'overflow-x-auto']"
                 >
-                  <div v-for="resourceType in resourceTypes" :key="resourceType.key" class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    <ResourceIcon :type="resourceType.key" size="md" />
+                  <div v-for="id in headerMaterials" :key="id" class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <FactoryIcon :id="id" size="md" />
                     <div class="min-w-0">
-                      <!-- 电力显示：当前储量/最大容量，净产量/小时 -->
-                      <template v-if="resourceType.key === 'energy'">
-                        <p
-                          class="text-xs sm:text-sm font-medium truncate"
-                          :class="getResourceColor(planet.resources.energy, capacity?.energy || Infinity)"
-                        >
-                          {{ formatNumber(planet.resources.energy) }} /
-                          {{ formatNumber(capacity?.energy || 0) }}
-                        </p>
-                        <p
-                          class="text-[10px] sm:text-xs truncate"
-                          :class="netEnergy >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'"
-                        >
-                          {{ netEnergy >= 0 ? '+' : '' }}{{ formatNumber(Math.round(netEnergy / 60)) }}/{{ t('resources.perMinute') }}
-                        </p>
-                      </template>
-                      <!-- 其他资源统一显示：当前值/容量 -->
-                      <template v-else>
-                        <p
-                          class="text-xs sm:text-sm font-medium truncate"
-                          :class="getResourceColor(planet.resources[resourceType.key], capacity?.[resourceType.key] || Infinity)"
-                        >
-                          {{ formatNumber(planet.resources[resourceType.key]) }} /
-                          {{ formatNumber(capacity?.[resourceType.key] || 0) }}
-                        </p>
-                        <p class="text-[10px] sm:text-xs text-muted-foreground truncate">
-                          +{{ formatNumber(Math.round((production?.[resourceType.key] || 0) / 60)) }}/{{ t('resources.perMinute') }}
-                        </p>
-                      </template>
+                      <p class="text-[10px] sm:text-xs text-muted-foreground truncate">{{ MATERIALS[id].name }}</p>
+                      <p class="text-xs sm:text-sm font-medium truncate tabular-nums">
+                        {{ formatNumber(factoryStore.factory.stock[id] ?? 0) }}
+                      </p>
                     </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <span class="text-[10px] sm:text-xs text-muted-foreground">{{ t('factoryView.power') }}</span>
+                    <Badge :variant="factoryStore.factory.powerRatio >= 1 ? 'secondary' : 'destructive'" class="tabular-nums">
+                      {{ Math.round((factoryStore.factory.powerRatio ?? 0) * 100) }}%
+                    </Badge>
                   </div>
                 </div>
               </div>
@@ -288,46 +258,21 @@
             ]"
           >
             <div class="grid grid-cols-2 gap-3">
-              <div v-for="resourceType in resourceTypes" :key="resourceType.key" class="bg-muted/50 rounded-lg p-2.5">
+              <div v-for="id in headerMaterials" :key="id" class="bg-muted/50 rounded-lg p-2.5">
                 <div class="flex items-center justify-center gap-2 mb-1.5">
-                  <ResourceIcon :type="resourceType.key" size="md" />
-                  <span class="text-xs font-medium text-muted-foreground">{{ t(`resources.${resourceType.key}`) }}</span>
+                  <FactoryIcon :id="id" size="md" />
+                  <span class="text-xs font-medium text-muted-foreground">{{ MATERIALS[id].name }}</span>
                 </div>
                 <div class="space-y-0.5 text-center">
-                  <!-- 电力显示：当前储量，容量，净产量/分钟 -->
-                  <template v-if="resourceType.key === 'energy'">
-                    <p class="text-sm font-semibold" :class="getResourceColor(planet.resources.energy, capacity?.energy || Infinity)">
-                      {{ formatNumber(planet.resources.energy) }}
-                    </p>
-                    <p class="text-[10px] text-muted-foreground">
-                      {{ t('resources.capacity') }}: {{ formatNumber(capacity?.energy || 0) }}
-                    </p>
-                    <p
-                      class="text-[10px]"
-                      :class="netEnergy >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'"
-                    >
-                      {{ t('resources.production') }}: {{ netEnergy >= 0 ? '+' : '' }}{{ formatNumber(Math.round(netEnergy / 60)) }}/{{
-                        t('resources.perMinute')
-                      }}
-                    </p>
-                  </template>
-                  <!-- 其他资源统一显示：当前值/容量 -->
-                  <template v-else>
-                    <p
-                      class="text-sm font-semibold"
-                      :class="getResourceColor(planet.resources[resourceType.key], capacity?.[resourceType.key] || Infinity)"
-                    >
-                      {{ formatNumber(planet.resources[resourceType.key]) }}
-                    </p>
-                    <p class="text-[10px] text-muted-foreground">
-                      {{ t('resources.capacity') }}: {{ formatNumber(capacity?.[resourceType.key] || 0) }}
-                    </p>
-                    <p class="text-[10px] text-muted-foreground">
-                      {{ t('resources.production') }}: +{{ formatNumber(Math.round((production?.[resourceType.key] || 0) / 60)) }}/{{
-                        t('resources.perMinute')
-                      }}
-                    </p>
-                  </template>
+                  <p class="text-sm font-semibold tabular-nums">{{ formatNumber(factoryStore.factory.stock[id] ?? 0) }}</p>
+                </div>
+              </div>
+              <div class="bg-muted/50 rounded-lg p-2.5">
+                <div class="flex items-center justify-center gap-2 mb-1.5">
+                  <span class="text-xs font-medium text-muted-foreground">{{ t('factoryView.power') }}</span>
+                </div>
+                <div class="space-y-0.5 text-center">
+                  <p class="text-sm font-semibold tabular-nums">{{ Math.round((factoryStore.factory.powerRatio ?? 0) * 100) }}%</p>
                 </div>
               </div>
             </div>
@@ -336,9 +281,6 @@
 
         <!-- 低电量警告 -->
         <LowEnergyWarning />
-
-        <!-- 矿脉储量警告 -->
-        <OreDepositWarning />
 
         <!-- 内容区域 -->
         <main class="flex-1">
@@ -446,7 +388,6 @@
   import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
   import { Input } from '@/components/ui/input'
   import LowEnergyWarning from '@/components/notifications/LowEnergyWarning.vue'
-  import OreDepositWarning from '@/components/notifications/OreDepositWarning.vue'
   import QueueNotifications from '@/components/notifications/QueueNotifications.vue'
   import {
     Sidebar,
@@ -462,7 +403,9 @@
     SidebarProvider,
     SidebarTrigger
   } from '@/components/ui/sidebar'
-  import ResourceIcon from '@/components/common/ResourceIcon.vue'
+  import FactoryIcon from '@/components/factory/FactoryIcon.vue'
+  import { MATERIALS } from '@/config/factory/materials'
+  import type { MaterialId } from '@/types/factory'
   import {
     AlertDialog,
     AlertDialogAction,
@@ -479,10 +422,9 @@
   import BackToTop from '@/components/common/BackToTop.vue'
   import ChatPanel from '@/components/chat/ChatPanel.vue'
   import Sonner from '@/components/ui/sonner/Sonner.vue'
-  import { BuildingType, TechnologyType, ShipType, DefenseType } from '@/types/game'
+  import { BuildingType, TechnologyType } from '@/types/game'
   import type { VersionInfo } from '@/utils/versionCheck'
-  import { formatNumber, getResourceColor } from '@/utils/format'
-  import { scaleNumber, scaleResources } from '@/utils/speed'
+  import { formatNumber } from '@/utils/format'
   import {
     Moon,
     Sun,
@@ -501,10 +443,7 @@
   } from 'lucide-vue-next'
   import * as gameLogic from '@/logic/gameLogic'
   import * as planetLogic from '@/logic/planetLogic'
-  import * as officerLogic from '@/logic/officerLogic'
-  import * as resourceLogic from '@/logic/resourceLogic'
   import * as publicLogic from '@/logic/publicLogic'
-  import * as oreDepositLogic from '@/logic/oreDepositLogic'
   // 无头核心：游戏推进逻辑（可同时在浏览器与 Node 服务端运行）
   import { createWorld as createGameWorld } from '@/core/world'
   import { tick } from '@/core/engine'
@@ -570,14 +509,8 @@
   // 定义 planet computed（需要在 watch 之前定义）
   const planet = computed(() => gameStore.currentPlanet)
 
-  // 资源类型配置
-  const resourceTypes = [
-    { key: 'metal' as const },
-    { key: 'crystal' as const },
-    { key: 'deuterium' as const },
-    { key: 'energy' as const },
-    { key: 'darkMatter' as const }
-  ]
+  // 顶栏关键工厂材料
+  const headerMaterials: MaterialId[] = ['ironPlate', 'copperPlate', 'steel', 'circuit']
 
   const navItems = computed(() => [
     { name: computed(() => t('nav.overview')), path: '/overview', icon: Home },
@@ -589,38 +522,6 @@
     ...(gameStore.player.isGMEnabled ? [{ name: computed(() => t('nav.gm')), path: '/gm', icon: Wrench }] : [])
   ])
 
-  // 使用直接计算，不再缓存
-  const production = computed(() => {
-    if (!planet.value) return null
-    const now = Date.now()
-    const bonuses = officerLogic.calculateActiveBonuses(gameStore.player.officers, now)
-    const base = resourceLogic.calculateResourceProduction(planet.value, {
-      resourceProductionBonus: bonuses.resourceProductionBonus,
-      darkMatterProductionBonus: bonuses.darkMatterProductionBonus,
-      energyProductionBonus: bonuses.energyProductionBonus
-    })
-    return scaleResources(base, gameStore.gameSpeed)
-  })
-
-  const capacity = computed(() => {
-    if (!planet.value) return null
-    const now = Date.now()
-    const bonuses = officerLogic.calculateActiveBonuses(gameStore.player.officers, now)
-    return resourceLogic.calculateResourceCapacity(planet.value, bonuses.storageCapacityBonus)
-  })
-
-  // 电力消耗
-  const energyConsumption = computed(() => {
-    if (!planet.value) return 0
-    return scaleNumber(resourceLogic.calculateEnergyConsumption(planet.value), gameStore.gameSpeed)
-  })
-
-  // 净电力（产量 - 消耗）
-  const netEnergy = computed(() => {
-    if (!planet.value || !production.value) return 0
-    return production.value.energy - energyConsumption.value
-  })
-
   // 未读消息数量
   const unreadMessagesCount = computed(() => {
     const unreadBattles = gameStore.player.battleReports.filter(r => !r.read).length
@@ -628,14 +529,6 @@
     const unreadMissions = gameStore.player.missionReports?.filter(r => !r.read).length || 0
     return unreadBattles + unreadSpies + unreadMissions
   })
-
-  // 月球相关
-  const moon = computed(() => {
-    if (!planet.value || planet.value.isMoon) return null
-    return gameStore.getMoonForPlanet(planet.value.id)
-  })
-
-  const hasMoon = computed(() => !!moon.value)
 
   const handleNotification = (type: string, itemType: string, level?: number) => {
     const settings = gameStore.notificationSettings
@@ -722,79 +615,8 @@
     if (netStore.enabled) return
     const shouldInit = gameLogic.shouldInitializeGame(gameStore.player.planets)
     if (!shouldInit) {
-      const now = Date.now()
-      // 迁移矿脉储量数据（为没有矿脉数据的星球初始化）
-      gameStore.player.planets.forEach(planet => {
-        oreDepositLogic.migrateOreDeposits(planet)
-      })
-      // 迁移宇宙地图中的星球矿脉数据（旧存档兼容）
-      Object.values(universeStore.planets).forEach(planet => {
-        oreDepositLogic.migrateOreDeposits(planet)
-      })
-
-      // NPC 已下线：移除旧存档中的 NPC 星球，避免留下无法交互的幽灵星球
-      for (const key of Object.keys(universeStore.planets)) {
-        const planet = universeStore.planets[key]
-        if (planet?.ownerId?.startsWith('npc_')) {
-          delete universeStore.planets[key]
-        }
-      }
-
-      // 清理旧存档里只属于 NPC 系统的通知数组，避免它们继续参与补丁体积
-      const legacyNpcFields = [
-        'npcActivityNotifications',
-        'giftNotifications',
-        'giftRejectedNotifications',
-        'tradeOffers',
-        'intelReports',
-        'jointAttackInvites',
-        'aidNotifications',
-        'allyDefenseNotifications',
-        'attitudeChangeNotifications',
-        'diplomaticReports'
-      ] as const
-      for (const field of legacyNpcFields) {
-        delete (gameStore.player as unknown as Record<string, unknown>)[field]
-      }
-
-      // 计算离线收益（直接同步计算，应用游戏速度）
-      const bonuses = officerLogic.calculateActiveBonuses(gameStore.player.officers, now)
-      const miningTechLevel = gameStore.player.technologies[TechnologyType.MiningTechnology] || 0
-      const techBonuses = {
-        mineralResearchLevel: gameStore.player.technologies[TechnologyType.MineralResearch] || 0,
-        crystalResearchLevel: gameStore.player.technologies[TechnologyType.CrystalResearch] || 0,
-        fuelResearchLevel: gameStore.player.technologies[TechnologyType.FuelResearch] || 0
-      }
-      gameStore.player.planets.forEach(planet => {
-        resourceLogic.updatePlanetResources(planet, now, bonuses, gameStore.gameSpeed, miningTechLevel, techBonuses)
-      })
-
-          // 数据迁移：为没有 bonusPoints 的玩家计算奖励积分
-      if (gameStore.player.bonusPoints === undefined) {
-        // 计算基础积分（建筑、科技、舰船、防御）
-        let totalCost = 0
-        gameStore.player.planets.forEach(planet => {
-          Object.entries(planet.buildings).forEach(([buildingType, level]) => {
-            totalCost += publicLogic.calculateBuildingTotalCost(buildingType as BuildingType, level)
-          })
-          Object.entries(planet.fleet).forEach(([shipType, count]) => {
-            totalCost += publicLogic.calculateShipUnitCost(shipType as ShipType) * count
-          })
-          Object.entries(planet.defense).forEach(([defenseType, count]) => {
-            totalCost += publicLogic.calculateDefenseUnitCost(defenseType as DefenseType) * count
-          })
-        })
-        Object.entries(gameStore.player.technologies).forEach(([techType, level]) => {
-          totalCost += publicLogic.calculateTechnologyTotalCost(techType as TechnologyType, level)
-        })
-        const basePoints = Math.floor(totalCost / 1000)
-        // bonusPoints = 当前积分 - 基础积分
-        gameStore.player.bonusPoints = Math.max(0, gameStore.player.points - basePoints)
-      }
-
-      // 初始化或更新玩家积分
-      gameStore.player.points = publicLogic.calculatePlayerPoints(gameStore.player)
-
+      // 全量新存档：已有存档只做工厂状态规范化，不再迁移旧资源/建筑/战役
+      normalizeFactoryAccount(gameStore.player.factory)
       return
     }
     gameStore.player = gameLogic.initializePlayer(gameStore.player.id, t('common.playerName'))
@@ -1008,22 +830,6 @@
     renameDialogOpen.value = false
     renamingPlanetId.value = null
     newPlanetName.value = ''
-  }
-
-  // 切换到月球
-  const switchToMoon = () => {
-    if (moon.value) {
-      gameStore.currentPlanetId = moon.value.id
-      router.push('/overview')
-    }
-  }
-
-  // 切换回母星
-  const switchToParentPlanet = () => {
-    if (planet.value?.parentPlanetId) {
-      gameStore.currentPlanetId = planet.value.parentPlanetId
-      router.push('/overview')
-    }
   }
 
   // 切换到指定星球
