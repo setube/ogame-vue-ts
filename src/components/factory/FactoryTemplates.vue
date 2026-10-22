@@ -46,7 +46,8 @@
   import type { FactoryTemplate } from '@/types/factory'
 
   const store = useFactoryStore()
-  const open = ref(false)
+  const props = withDefaults(defineProps<{ defaultOpen?: boolean }>(), { defaultOpen: false })
+  const open = ref(props.defaultOpen)
   const name = ref('')
 
   const templates = computed<FactoryTemplate[]>(() => store.factory.templates ?? [])

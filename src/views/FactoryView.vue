@@ -51,32 +51,37 @@
       </Card>
     </div>
 
-    <!-- 战役任务 -->
-    <FactoryCampaign />
+    <!-- 生产工具：按需打开，避免把长面板堆在建筑列表上方 -->
+    <div class="mb-4 flex flex-wrap items-center gap-2">
+      <FactoryToolDialog label="配给优先级" title="配给优先级" :icon="ListOrdered">
+        <FactoryPriority default-open />
+      </FactoryToolDialog>
+      <FactoryToolDialog label="产线模板" title="产线模板" :icon="LayoutTemplate">
+        <FactoryTemplates default-open />
+      </FactoryToolDialog>
+      <FactoryToolDialog label="生产诊断" title="生产诊断" :icon="Activity">
+        <FactoryDiagnostics default-open />
+      </FactoryToolDialog>
+      <span class="text-[11px] text-muted-foreground">配给 / 模板 / 诊断集中在这里，不再占用建筑列表空间</span>
+    </div>
 
-    <!-- 诊断面板 -->
-    <FactoryDiagnostics />
-
-    <!-- 成就 -->
-    <FactoryAchievements />
-
-    <!-- 工厂排行榜 -->
-    <FactoryLeaderboard />
-
-    <!-- 派系 -->
-    <FactoryFactions />
-
-    <!-- 配给优先级 -->
-    <FactoryPriority />
-
-    <!-- 工程服装备 -->
-    <FactoryEquipment />
-
-    <!-- 产线模板 -->
-    <FactoryTemplates />
+    <!-- 建筑分组筛选 -->
+    <div class="mb-3 flex flex-wrap items-center gap-1">
+      <Button
+        v-for="name in groupTabs"
+        :key="name"
+        size="sm"
+        :variant="activeGroup === name ? 'default' : 'outline'"
+        class="h-7 px-2.5 text-xs"
+        @click="activeGroup = name"
+      >
+        {{ name }}
+        <span v-if="name !== '全部'" class="ml-1 text-[10px] opacity-70">{{ groupCount(name) }}</span>
+      </Button>
+    </div>
 
     <!-- 建筑分组 -->
-    <div v-for="group in groups" :key="group.name" class="mb-5">
+    <div v-for="group in visibleGroups" :key="group.name" class="mb-5">
       <div class="mb-2 flex items-center gap-2">
         <h3 class="text-sm font-medium">{{ group.name }}</h3>
         <span class="text-xs text-muted-foreground">{{ group.items.length }} 种</span>
@@ -129,7 +134,7 @@
 
 <script setup lang="ts">
   import { computed, onMounted, onUnmounted, ref } from 'vue'
-  import { Factory, FlaskConical, Lock, Plus, Warehouse, Zap } from 'lucide-vue-next'
+  import { Activity, Factory, FlaskConical, LayoutTemplate, ListOrdered, Lock, Plus, Warehouse, Zap } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -138,13 +143,9 @@
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
   import InstancePanel from '@/components/factory/InstancePanel.vue'
   import FactoryDiagnostics from '@/components/factory/FactoryDiagnostics.vue'
-  import FactoryCampaign from '@/components/factory/FactoryCampaign.vue'
-  import FactoryAchievements from '@/components/factory/FactoryAchievements.vue'
-  import FactoryLeaderboard from '@/components/factory/FactoryLeaderboard.vue'
-  import FactoryFactions from '@/components/factory/FactoryFactions.vue'
   import FactoryPriority from '@/components/factory/FactoryPriority.vue'
-  import FactoryEquipment from '@/components/factory/FactoryEquipment.vue'
   import FactoryTemplates from '@/components/factory/FactoryTemplates.vue'
+  import FactoryToolDialog from '@/components/factory/FactoryToolDialog.vue'
   import OfflineReportDialog from '@/components/factory/OfflineReportDialog.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { BUILDINGS, BUILDING_GROUP } from '@/config/factory/buildings'
@@ -158,6 +159,7 @@
 
   const panelOpen = ref(false)
   const activeId = ref<string | null>(null)
+  const activeGroup = ref('全部')
 
   const ratio = computed(() => store.factory.powerRatio ?? 1)
   const storage = computed(() => storageCap(store.factory))
@@ -173,6 +175,15 @@
     }
     return order.filter(name => map.has(name)).map(name => ({ name, items: map.get(name)! }))
   })
+
+  const groupTabs = computed(() => ['全部', ...groups.value.map(group => group.name)])
+  const visibleGroups = computed(() =>
+    activeGroup.value === '全部' ? groups.value : groups.value.filter(group => group.name === activeGroup.value)
+  )
+
+  function groupCount(name: string): number {
+    return groups.value.find(group => group.name === name)?.items.length ?? 0
+  }
 
   function locked(id: BuildingId): boolean {
     const def = BUILDINGS[id]

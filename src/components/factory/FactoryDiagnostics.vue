@@ -64,8 +64,9 @@
   import type { SlotStatus } from '@/types/factory'
 
   const store = useFactoryStore()
+  const props = withDefaults(defineProps<{ defaultOpen?: boolean }>(), { defaultOpen: false })
 
-  const open = ref(false)
+  const open = ref(props.defaultOpen)
   const filter = ref<'all' | SlotStatus>('all')
 
   const STATUS_LABEL: Record<SlotStatus, string> = {

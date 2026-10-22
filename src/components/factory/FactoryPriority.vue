@@ -65,7 +65,8 @@
   import type { MaterialId } from '@/types/factory'
 
   const store = useFactoryStore()
-  const open = ref(false)
+  const props = withDefaults(defineProps<{ defaultOpen?: boolean }>(), { defaultOpen: false })
+  const open = ref(props.defaultOpen)
 
   interface PriorityMaterial {
     id: MaterialId

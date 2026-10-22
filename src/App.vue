@@ -315,6 +315,11 @@
       <!-- 返回顶部 -->
       <BackToTop />
 
+      <!-- 工程服装备：全页可用的悬浮入口 -->
+      <FactoryToolDialog icon-only label="工程服装备" title="工程服装备" :icon="Backpack">
+        <FactoryEquipment />
+      </FactoryToolDialog>
+
       <!-- 星际通讯站（仅联机模式） -->
       <ChatPanel v-if="netStore.enabled" />
     </div>
@@ -410,12 +415,15 @@
   } from '@/components/ui/alert-dialog'
   import HintToast from '@/components/notifications/HintToast.vue'
   import BackToTop from '@/components/common/BackToTop.vue'
+  import FactoryToolDialog from '@/components/factory/FactoryToolDialog.vue'
+  import FactoryEquipment from '@/components/factory/FactoryEquipment.vue'
   import ChatPanel from '@/components/chat/ChatPanel.vue'
   import Sonner from '@/components/ui/sonner/Sonner.vue'
   import { BuildingType, TechnologyType } from '@/types/game'
   import type { VersionInfo } from '@/utils/versionCheck'
   import { formatNumber } from '@/utils/format'
   import {
+    Backpack,
     Moon,
     Sun,
     Home,

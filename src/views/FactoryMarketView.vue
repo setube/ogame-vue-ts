@@ -28,6 +28,12 @@
       </Card>
     </div>
 
+    <div class="mb-4 flex flex-wrap items-center justify-end gap-2">
+      <FactoryToolDialog label="派系与蓝图" title="派系" :icon="Users">
+        <FactoryFactions default-open />
+      </FactoryToolDialog>
+    </div>
+
     <div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
       <span>每 60 秒撮合一次</span>
       <span>公会收购价 = 基础价 × 0.95</span>
@@ -129,12 +135,14 @@
 <script setup lang="ts">
   import { computed, ref } from 'vue'
   import { toast } from 'vue-sonner'
-  import { Coins, Handshake, Percent } from 'lucide-vue-next'
+  import { Coins, Handshake, Percent, Users } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Card, CardContent } from '@/components/ui/card'
   import { Input } from '@/components/ui/input'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
+import FactoryFactions from '@/components/factory/FactoryFactions.vue'
+import FactoryToolDialog from '@/components/factory/FactoryToolDialog.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { MATERIALS } from '@/config/factory/materials'
   import { basePrice, factionBuyPrice, factionSellPrice, tradableMaterials } from '@/config/factory/market'

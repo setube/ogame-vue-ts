@@ -99,7 +99,8 @@
   import type { MaterialId, TechId } from '@/types/factory'
 
   const store = useFactoryStore()
-  const open = ref(false)
+  const props = withDefaults(defineProps<{ defaultOpen?: boolean }>(), { defaultOpen: false })
+  const open = ref(props.defaultOpen)
   const blueprintTech = ref<TechId | ''>('')
 
   const factions: { id: FactionId; name: string; icon: unknown; effect: string }[] = [
