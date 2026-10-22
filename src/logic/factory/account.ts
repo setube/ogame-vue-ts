@@ -208,7 +208,7 @@ export const tickFactoryAccount = (account: FactoryAccount, seconds: number): vo
       }
     }
 
-    if (account.lastTickAt >= account.market.nextMatchAt) {
+    if (!account.market.global && account.lastTickAt >= account.market.nextMatchAt) {
       expireOrders(account.market, account.factory, account.lastTickAt)
       matchMarket(account.market, account.factory, account.lastTickAt)
       account.market.nextMatchAt = account.lastTickAt + MARKET_MATCH_INTERVAL

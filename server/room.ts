@@ -28,6 +28,7 @@ import * as gameLogic from '@/logic/gameLogic'
 import * as planetLogic from '@/logic/planetLogic'
 import { generatePlanetName } from '@/logic/nameGenerator'
 import { createToken, hashPassword, verifyPassword } from './auth'
+import { createGlobalMarketState, syncGlobalMarketMirror, tickGlobalMarket } from '@/logic/factory/globalMarket'
 import type { Account, ServerState } from './state'
 
 /** 与具体 WebSocket 实现解耦的连接抽象 */
@@ -138,6 +139,12 @@ export class Room {
       gameSpeed: state.gameSpeed,
       battleToFinish: state.battleToFinish
     })
+    // 联机市场为全局共享订单簿；单机仍使用账户本地市场
+    this.world.globalMarket = state.globalMarket ?? createGlobalMarketState(Math.floor(Date.now() / 1000))
+    for (const player of players) {
+      player.factory.market.global = true
+    }
+    syncGlobalMarketMirror(this.world)
   }
 
   /* ------------------------------- 基础信息 ------------------------------- */
@@ -585,7 +592,11 @@ export class Room {
           await tickPlayerPhase(this.world, this.ctxFor(player, this.localeOf(player.id)), now, delta)
         }
 
-        // 阶段 2：星门等世界级状态（NPC 已按工厂版 §14.2 下线）
+        // 阶段 2：全局异步市场撮合（60 秒一次）
+        tickGlobalMarket(this.world, Math.floor(now / 1000))
+        this.state.globalMarket = this.world.globalMarket
+
+        // 阶段 3：星门等世界级状态（NPC 已按工厂版 §14.2 下线）
         if (!this.world.gates && this.state.gates) this.world.gates = this.state.gates
         const captures = tickGatePhase(this.world, delta)
         if (this.world.gates) this.state.gates = this.world.gates

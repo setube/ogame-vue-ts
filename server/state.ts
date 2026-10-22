@@ -4,6 +4,7 @@
 import type { DebrisField, Planet, Player } from '@/types/game'
 import type { Locale } from '@/locales'
 import { createFactoryAccount, normalizeFactoryAccount } from '@/logic/factory/account'
+import type { GlobalMarketState } from '@/logic/factory/globalMarket'
 
 /** 存档格式版本 */
 export const STATE_VERSION = 1
@@ -37,6 +38,8 @@ export interface ServerState {
   achievementAccum: Record<string, number>
   /** 星门状态（玩家占领结果需要落盘） */
   gates?: Record<string, import('@/logic/gateCaptureLogic').GateState>
+  /** 全局异步市场订单簿 */
+  globalMarket?: GlobalMarketState
 }
 
 export interface CreateStateOptions {

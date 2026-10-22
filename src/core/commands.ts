@@ -24,6 +24,7 @@ import type { BuildingId, EquipmentId, InfiniteResearchId, LaunchSelection, Mate
 import type { OrderSide } from '@/logic/factory/market'
 import type { FreeFleetEventType } from '@/logic/factory/factions'
 import * as factoryActions from '@/logic/factory/actions'
+import * as globalMarket from '@/logic/factory/globalMarket'
 
 /** 星图扫描：同一恒星系的冷却时间 */
 export const GALAXY_SCAN_COOLDOWN_MS = 10 * 60 * 1000
@@ -467,6 +468,18 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
         : fail('errors.requirementsNotMet')
     }
     case 'factory.market.place': {
+      if (world.globalMarket) {
+        const result = globalMarket.placeGlobalOrder(
+          world,
+          player,
+          command.side,
+          command.material,
+          command.price,
+          command.amount,
+          Math.floor(now / 1000)
+        )
+        return result.ok ? succeed() : fail(result.reason)
+      }
       const order = factoryActions.placeMarketOrderAccount(
         player.factory,
         command.side,
@@ -477,12 +490,21 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
       return order ? succeed() : fail('errors.requirementsNotMet')
     }
     case 'factory.market.cancel': {
+      if (world.globalMarket) {
+        return globalMarket.cancelGlobalOrder(world, player, command.orderId)
+          ? succeed()
+          : fail('errors.requirementsNotMet')
+      }
       return factoryActions.cancelMarketOrderAccount(player.factory, command.orderId)
         ? succeed()
         : fail('errors.requirementsNotMet')
     }
     case 'factory.market.cancelAll': {
-      factoryActions.cancelAllMarketOrdersAccount(player.factory)
+      if (world.globalMarket) {
+        globalMarket.cancelAllGlobalOrders(world, player)
+      } else {
+        factoryActions.cancelAllMarketOrdersAccount(player.factory)
+      }
       return succeed()
     }
     case 'factory.campaign.claim': {

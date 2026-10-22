@@ -65,6 +65,8 @@ export interface MarketState {
   nextMatchAt: number
   /** 最近成交记录 */
   log: MarketLogEntry[]
+  /** 服务端全局市场：订单簿由全局撮合器维护 */
+  global?: boolean
 }
 
 const ORDER_TTL_SECONDS = MARKET_ORDER_TTL_DAYS * 86400

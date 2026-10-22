@@ -20,6 +20,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import type { ClientMessage, ServerMessage, WorldSnapshot } from '@/core/protocol'
 import { PROTOCOL_VERSION } from '@/core/protocol'
 import { dispatchCommand } from '@/core/runtime'
+import { basePrice } from '@/config/factory/market'
 import { useGameStore } from '@/stores/gameStore'
 import { useUniverseStore } from '@/stores/universeStore'
 import { useNetStore } from '@/stores/netStore'
@@ -286,6 +287,38 @@ const main = async () => {
     assert((factoryPlayer.factory.factory.stock.ironOre ?? 0) > oreBefore, 'tick 后工厂铁矿没有增长')
     assert(server.room.tickCount >= 3, 'tick 计数未增加')
     console.log('[factory] 服务端 tick 推进工厂生产正常')
+  }
+
+  // 6.1) 全局异步市场：Alice 卖、Bob 买，服务端撮合并双向结算
+  {
+    const alicePlayer = server.room.profileOf(alice.playerId)!
+    const bobPlayer = server.room.profileOf(bob.playerId)!
+    const price = Math.round(basePrice('ironPlate'))
+    alicePlayer.factory.factory.stock.ironPlate = 100
+    bobPlayer.factory.market.credit = 10_000
+
+    alice.client.send({
+      t: 'cmd',
+      seq: 91,
+      command: { type: 'factory.market.place', side: 'sell', material: 'ironPlate', price, amount: 10 }
+    })
+    await alice.client.next(m => m.t === 'ack' && m.seq === 91, 5000, '全局市场卖单 ack')
+    bob.client.send({
+      t: 'cmd',
+      seq: 92,
+      command: { type: 'factory.market.place', side: 'buy', material: 'ironPlate', price, amount: 10 }
+    })
+    await bob.client.next(m => m.t === 'ack' && m.seq === 92, 5000, '全局市场买单 ack')
+
+    assert(alicePlayer.factory.market.orders.length === 1, '卖单没有进入全局订单簿')
+    assert(bobPlayer.factory.market.orders.length === 1, '买单没有进入全局订单簿')
+
+    await server.room.tickOnce(Date.now() + 61_000)
+    assert(alicePlayer.factory.market.orders.length === 0, '卖单未成交')
+    assert(bobPlayer.factory.market.orders.length === 0, '买单未成交')
+    assert((bobPlayer.factory.factory.stock.ironPlate ?? 0) >= 10, '买家没有收到材料')
+    assert(alicePlayer.factory.market.credit > 0, '卖家没有收到星币')
+    console.log('[market] 全局异步市场撮合与双向结算正常')
   }
 
   // 7.8) 聊天：公共频道 / 防刷屏 / 私聊不泄露
