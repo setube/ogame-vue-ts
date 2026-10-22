@@ -621,11 +621,6 @@ export interface Player {
   waitingResearchQueue: WaitingQueueItem[] // 研究等待队列
   fleetMissions: FleetMission[]
   missileAttacks: MissileAttack[] // 导弹攻击任务
-  battleReports: BattleResult[]
-  spyReports: SpyReport[]
-  missionReports: MissionReport[] // 任务报告（运输、殖民、回收等）
-  incomingFleetAlerts: IncomingFleetAlert[] // 即将到来的敌对舰队警告
-  playerTrades?: PlayerTradeOffer[] // 玩家间交易提议（收发双向同步）
   points: number // 总积分（每1000资源=1分）
   bonusPoints?: number // 奖励积分（战役、成就等奖励的积分，不会被重新计算覆盖）
   isGMEnabled?: boolean // GM模式开关（默认false，通过秘籍激活）

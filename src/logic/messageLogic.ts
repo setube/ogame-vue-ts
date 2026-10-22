@@ -9,13 +9,7 @@
 import type { Player } from '@/types/game'
 
 /** 允许通过命令清理/删除/标记已读的通知集合 */
-export const MESSAGE_COLLECTIONS = [
-  'battleReports',
-  'spyReports',
-  'missionReports',
-  'incomingFleetAlerts',
-  'chatMessages'
-] as const
+export const MESSAGE_COLLECTIONS = ['chatMessages'] as const
 
 export type MessageCollection = (typeof MESSAGE_COLLECTIONS)[number]
 

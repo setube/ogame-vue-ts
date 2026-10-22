@@ -431,7 +431,6 @@
     Globe,
     Languages,
     Settings,
-    Wrench,
     ChevronsLeft,
     ChevronsUpDown,
     ChevronDown,
@@ -512,18 +511,13 @@
     { name: computed(() => t('nav.base')), path: '/base', icon: Building2 },
     { name: computed(() => t('nav.galaxy')), path: '/galaxy', icon: Globe },
     { name: computed(() => t('nav.messages')), path: '/messages', icon: Mail },
-    { name: computed(() => t('nav.settings')), path: '/settings', icon: Settings },
-    // GM菜单在启用GM模式时显示
-    ...(gameStore.player.isGMEnabled ? [{ name: computed(() => t('nav.gm')), path: '/gm', icon: Wrench }] : [])
+    { name: computed(() => t('nav.settings')), path: '/settings', icon: Settings }
   ])
 
   // 未读消息数量
-  const unreadMessagesCount = computed(() => {
-    const unreadBattles = gameStore.player.battleReports.filter(r => !r.read).length
-    const unreadSpies = gameStore.player.spyReports.filter(r => !r.read).length
-    const unreadMissions = gameStore.player.missionReports?.filter(r => !r.read).length || 0
-    return unreadBattles + unreadSpies + unreadMissions
-  })
+  const unreadMessagesCount = computed(
+    () => (gameStore.player.chatMessages ?? []).filter(message => !message.read).length
+  )
 
   const handleNotification = (type: string, itemType: string, level?: number) => {
     const settings = gameStore.notificationSettings

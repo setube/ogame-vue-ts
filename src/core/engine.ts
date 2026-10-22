@@ -23,18 +23,12 @@ export const tickPlayerPhase = async (
 }
 
 /**
- * 报告类数组上限（§14.4）：只保留最近 N 条，避免存档无界增长。
+ * 报告类数组上限（§14.4）：目前只剩聊天记录，保留最近 100 条。
  */
 export const trimReportArrays = (player: World['player']): void => {
-  const trim = <T>(list: T[] | undefined, max: number): void => {
-    if (!list || list.length <= max) return
-    list.splice(0, list.length - max)
-  }
-  trim(player.battleReports, 30)
-  trim(player.spyReports, 30)
-  trim(player.missionReports, 50)
-  trim(player.incomingFleetAlerts, 20)
-  trim(player.chatMessages, 100)
+  const list = player.chatMessages
+  if (!list || list.length <= 100) return
+  list.splice(0, list.length - 100)
 }
 
 /**

@@ -136,15 +136,6 @@ export const collectAllPlanets = (world: World): Planet[] => {
   return planets
 }
 
-/** 移除即将到来的舰队警报 */
-export const removeIncomingFleetAlert = (world: World, missionId: string, owner: Player = world.player): void => {
-  if (!owner.incomingFleetAlerts) return
-  const index = owner.incomingFleetAlerts.findIndex(alert => alert.id === missionId)
-  if (index > -1) {
-    owner.incomingFleetAlerts.splice(index, 1)
-  }
-}
-
 /**
  * 就地替换数组内容
  * 关键：不能直接给 World 字段重新赋值，否则会切断与 Pinia state 的引用

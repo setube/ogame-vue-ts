@@ -11,7 +11,6 @@ import { applyCommand } from '@/core/commands'
 import { buildSnapshot } from '@/core/protocol'
 import * as gameLogic from '@/logic/gameLogic'
 import * as planetLogic from '@/logic/planetLogic'
-import type { MissionReport } from '@/types/game'
 
 const t = (key: string) => key
 const ctx = createEngineContext({ t, emit: () => undefined })
@@ -67,25 +66,19 @@ const run = async () => {
   if (invalid.ok) fail('非法工厂建筑命令未被拒绝')
   console.log('非法命令拒绝正常')
 
-  // 报告数组上限（§14.4）
-  for (let i = 0; i < 60; i++) {
-    player.missionReports.push({
-      id: `cap-${i}`,
-      timestamp: i,
-      missionType: 'transport' as never,
-      originPlanetId: home.id,
-      originPlanetName: home.name,
-      targetPosition: { ...home.position },
-      targetPlanetName: home.name,
-      success: true,
-      message: 'ok',
-      read: false
-    } as MissionReport)
-  }
+  // 聊天记录上限（§14.4）
+  player.chatMessages = Array.from({ length: 120 }, (_, i) => ({
+    id: `cap-${i}`,
+    timestamp: i,
+    fromId: 'system',
+    fromName: 'system',
+    text: 'ok',
+    read: true
+  }))
   trimReportArrays(player)
-  if (player.missionReports.length !== 50) fail(`任务报告未裁剪到 50 条（${player.missionReports.length}）`)
-  if (player.missionReports[player.missionReports.length - 1]!.id !== 'cap-59') fail('报告裁剪没有保留最新记录')
-  console.log('报告数组上限正常：任务报告保留最近 50 条')
+  if ((player.chatMessages?.length ?? 0) !== 100) fail(`聊天记录未裁剪到 100 条（${player.chatMessages?.length}）`)
+  if (player.chatMessages?.[99]?.id !== 'cap-119') fail('聊天记录裁剪没有保留最新记录')
+  console.log('聊天记录上限正常：保留最近 100 条')
 
   // 快照包含工厂状态
   const snapshot = buildSnapshot(world, player)

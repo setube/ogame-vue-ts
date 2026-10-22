@@ -1,16 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { useGameStore } from '@/stores/gameStore'
-import pkg from '../../package.json'
-
-/** 是否处于联机模式（读取独立的联机配置键，避免依赖 store 初始化顺序） */
-const isOnlineMode = (): boolean => {
-  try {
-    const raw = localStorage.getItem(`${pkg.name}-online`)
-    return raw ? JSON.parse(raw).enabled === true : false
-  } catch {
-    return false
-  }
-}
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -40,19 +29,13 @@ const router = createRouter({
     { path: '/achievements', redirect: '/overview' },
     { path: '/ranking', redirect: '/overview' },
     { path: '/settings', name: 'settings', component: () => import('@/views/SettingsView.vue') },
-    { path: '/gm', name: 'gm', component: () => import('@/views/GMView.vue') },
+    { path: '/gm', redirect: '/overview' },
     { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue') }
   ]
 })
 
 // 路由守卫：首页是「模式选择」页，始终可访问；其它页面需要先同意隐私协议
 router.beforeEach((to, _from, next) => {
-  // 联机模式下禁用 GM 面板（调试后门不能出现在线上环境）
-  if (to.path === '/gm' && isOnlineMode()) {
-    next('/overview')
-    return
-  }
-
   // 首页：单机 / 联机入口，永远放行
   if (to.path === '/') {
     next()

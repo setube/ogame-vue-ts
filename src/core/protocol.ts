@@ -25,7 +25,6 @@ import type { GameCommand } from './commands'
 import { allPlayers, inCurrentCycle, positionKey } from './world'
 import { calculatePlayerScores } from '@/logic/rankingLogic'
 import { factoryScoreOf, type FactoryScore } from '@/logic/factory/leaderboard'
-import { getPlayerTradeStatus } from '@/logic/playerTradeLogic'
 
 /** 协议版本：客户端与服务端不一致时拒绝连接 */
 export const PROTOCOL_VERSION = 3
@@ -49,10 +48,6 @@ export interface PlayerPublicProfile {
   online: boolean
   /** 最近一次离线/上线时间 */
   lastSeenAt?: number
-  /** 是否已解锁玩家交易（星球航空港 + 超时空转移技术） */
-  tradeUnlocked: boolean
-  /** 当前交易损耗百分比（双方取较高值后生效） */
-  tradeLossPercent: number
   /** 工厂排行榜指标 */
   factory?: FactoryScore
 }
@@ -248,7 +243,6 @@ export const collectVisiblePlanets = (world: World, viewer: Player): Record<stri
 export const collectPlayerProfiles = (world: World, onlineIds?: readonly string[]): PlayerPublicProfile[] => {
   const onlineSet = new Set(onlineIds ?? [])
   return allPlayers(world).map(player => {
-    const trade = getPlayerTradeStatus(player)
     return {
       id: player.id,
       name: player.name,
@@ -257,8 +251,6 @@ export const collectPlayerProfiles = (world: World, onlineIds?: readonly string[
       scores: calculatePlayerScores(player),
       online: onlineSet.has(player.id),
       lastSeenAt: player.lastSeenAt,
-      tradeUnlocked: trade.unlocked,
-      tradeLossPercent: trade.lossPercent,
       factory: player.factory ? factoryScoreOf(player.factory) : undefined
     }
   })
@@ -268,13 +260,7 @@ export const collectPlayerProfiles = (world: World, onlineIds?: readonly string[
 /*                              快照 / 补丁构建                                */
 /* -------------------------------------------------------------------------- */
 
-const REPORT_KEYS = [
-  'battleReports',
-  'spyReports',
-  'missionReports',
-  'playerTrades',
-  'chatMessages'
-] as const
+const REPORT_KEYS = ['chatMessages'] as const
 
 /** 把玩家数据拆成「常变字段」与「报告类字段（体积大、低频变化）」 */
 const splitPlayer = (player: Player): { core: Record<string, unknown>; reports: Record<string, unknown> } => {

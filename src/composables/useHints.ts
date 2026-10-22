@@ -57,14 +57,6 @@ const hints: Hint[] = [
     messageKey: 'hints.settings.message',
     icon: 'settings',
     delay: 500
-  },
-  {
-    id: 'gm_intro',
-    route: '/gm',
-    titleKey: 'hints.gm.title',
-    messageKey: 'hints.gm.message',
-    icon: 'wand',
-    delay: 500
   }
 ]
 
