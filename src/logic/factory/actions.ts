@@ -44,7 +44,7 @@ import {
   type FreeFleetEventType
 } from './factions'
 import { addFactionRepAccount, repOfAccount, settleWaveAccount } from './account'
-import { productionWindow } from './diagnostics'
+import { productionWindowOf } from './diagnostics'
 
 /**
  * 工厂账户的可变更操作。
@@ -216,7 +216,8 @@ export const campaignContextOf = (account: FactoryAccount): CampaignContext => (
   routeCapacity: account.outposts.reduce((a, o) => a + o.cargo, 0),
   ships: account.ships,
   cycle: account.cycle.cycle,
-  launchCount: account.cycle.launchCount
+  launchCount: account.cycle.launchCount,
+  productionWindow: productionWindowOf(account)
 })
 
 export const claimQuestRewardAccount = (account: FactoryAccount, questId: string): boolean => {
@@ -318,7 +319,7 @@ export const launchRocketAccount = (
   for (const id of FACTION_OTHERS) account.factionRep[id] = halfRep(account.factionRep[id] ?? 0)
   account.cycle.cycle = next
   account.cycle.launchCount += 1
-  productionWindow.reset()
+  productionWindowOf(account).reset()
   return { ok: true }
 }
 

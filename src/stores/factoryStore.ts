@@ -6,7 +6,7 @@ import { ORE_PRESETS } from '@/config/factory/balance'
 import type { OrePreset } from '@/config/factory/balance'
 import { marketFeeRate } from '@/config/factory/market'
 import { marketPrice } from '@/logic/factory/market'
-import { productionWindow } from '@/logic/factory/diagnostics'
+import { productionWindowOf } from '@/logic/factory/diagnostics'
 import type { OrderSide } from '@/logic/factory/market'
 import type { FactionId, FreeFleetEventType } from '@/logic/factory/factions'
 import { OFFLINE_EXTEND_DARK_MATTER } from '@/config/factory/balance'
@@ -114,7 +114,8 @@ export const useFactoryStore = defineStore('factory', {
         routeCapacity: account.outposts.reduce((a, o) => a + o.cargo, 0),
         ships: account.ships,
         cycle: account.cycle.cycle,
-        launchCount: account.cycle.launchCount
+        launchCount: account.cycle.launchCount,
+        productionWindow: productionWindowOf(account)
       }
     }
   },
@@ -123,7 +124,7 @@ export const useFactoryStore = defineStore('factory', {
     reset(preset: OrePreset = 'standard') {
       useGameStore().player.factory = createFactoryAccount(preset)
       this.offlineSeconds = null
-      productionWindow.reset()
+      productionWindowOf(useGameStore().player.factory).reset()
     },
 
     /** 星图 POI 奖励由命令层直接写入 Player.factory，这里不再重复处理 */

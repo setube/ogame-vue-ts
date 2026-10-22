@@ -281,69 +281,6 @@ export interface ExpeditionZoneConfig {
   }
 }
 
-// 外交关系状态
-export const RelationStatus = {
-  Hostile: 'hostile', // 敌对
-  Neutral: 'neutral', // 中立
-  Friendly: 'friendly' // 友好
-} as const
-
-export type RelationStatus = (typeof RelationStatus)[keyof typeof RelationStatus]
-
-// 外交事件类型
-export const DiplomaticEventType = {
-  GiftResources: 'giftResources', // 赠送资源
-  Attack: 'attack', // 攻击
-  Spy: 'spy', // 侦查
-  StealDebris: 'stealDebris', // 抢夺残骸
-  AllyAttacked: 'allyAttacked', // 盟友被攻击
-  DestroyPlanet: 'destroyPlanet', // 摧毁星球
-  CampaignChoice: 'campaignChoice' // 战役对话选择
-} as const
-
-export type DiplomaticEventType = (typeof DiplomaticEventType)[keyof typeof DiplomaticEventType]
-
-// 外交关系
-export interface DiplomaticRelation {
-  fromId: string // 关系发起方（玩家或NPC ID）
-  toId: string // 关系接收方（玩家或NPC ID）
-  reputation: number // 好感度值 (-100 到 +100)
-  status: RelationStatus // 关系状态
-  lastUpdated: number // 最后更新时间戳
-  history?: Array<{
-    // 关系变化历史
-    timestamp: number
-    change: number
-    reason: DiplomaticEventType
-    details?: string
-  }>
-}
-
-// 外交报告（显示好感度变化通知）
-export interface DiplomaticReport {
-  id: string
-  timestamp: number
-  npcId: string // NPC ID
-  npcName: string // NPC名称
-  eventType: DiplomaticEventType // 事件类型
-  reputationChange?: number // 好感度变化值（可选，ally_defend 事件没有）
-  newReputation?: number // 新的好感度值（可选）
-  oldStatus?: RelationStatus // 旧的关系状态（可选）
-  newStatus?: RelationStatus // 新的关系状态（可选）
-  message?: string // 消息内容（已弃用，保留用于兼容性）
-  messageKey?: string // 翻译键（如 'diplomacy.reports.youDestroyedNpcPlanet'）
-  messageParams?: Record<string, string | number> // 翻译参数（如 { npcName: 'NPC-1', planetName: '星球 1:1:8', reputation: -80 }）
-  read?: boolean // 已读状态
-  details?: {
-    // 协防任务详情
-    targetPlanetName?: string
-    targetPosition?: Position
-    fleetSize?: number
-    arrivalTime?: number
-    stationDuration?: number
-  }
-}
-
 // 舰队预设
 export interface FleetPreset {
   id: string
@@ -450,32 +387,6 @@ export interface SpyReport {
   read?: boolean // 已读状态
 }
 
-// 被侦查通知（联机 PvP 被其他玩家侦查时收到）
-export interface SpiedNotification {
-  id: string
-  timestamp: number
-  attackerId: string // 侦查者玩家 ID
-  attackerName: string // 侦查者名称
-  targetPlanetId: string // 被侦查的星球ID
-  targetPlanetName: string // 被侦查的星球名称
-  detectionSuccess: boolean // 是否被发现
-  read?: boolean
-}
-
-// NPC活动通知（回收残骸等）
-export interface NPCActivityNotification {
-  id: string
-  timestamp: number
-  npcId: string // NPC ID
-  npcName: string // NPC名称
-  activityType: 'recycle' // 活动类型
-  targetPosition: Position // 目标位置
-  targetPlanetId?: string // 目标星球ID（如果在玩家星球位置）
-  targetPlanetName?: string // 目标星球名称
-  arrivalTime: number // 到达时间
-  read?: boolean
-}
-
 // 即将到来的敌对舰队警告
 export interface IncomingFleetAlert {
   id: string // 对应的FleetMission ID
@@ -541,50 +452,6 @@ export interface MissionReport {
   read?: boolean
 }
 
-// 礼物通知（NPC赠送礼物，等待玩家接受或拒绝）
-export interface GiftNotification {
-  id: string
-  timestamp: number
-  fromNpcId: string // 赠送方NPC ID
-  fromNpcName: string // 赠送方NPC名称
-  resources: Resources // 赠送的资源
-  currentReputation: number // 当前好感度
-  expectedReputationGain: number // 预期好感度增加
-  expiresAt: number // 过期时间（7天后自动拒绝）
-  read?: boolean
-}
-
-// 礼物被拒绝通知（玩家赠送礼物被NPC拒绝）
-export interface GiftRejectedNotification {
-  id: string
-  timestamp: number
-  npcId: string // NPC ID
-  npcName: string // NPC名称
-  rejectedResources: Resources // 被拒绝的资源
-  currentReputation: number // 当前好感度
-  reason: string // 拒绝原因
-  read?: boolean
-}
-
-// NPC贸易提议
-export interface TradeOffer {
-  id: string
-  npcId: string
-  npcName: string
-  timestamp: number
-  offeredResources: {
-    type: 'metal' | 'crystal' | 'deuterium'
-    amount: number
-  }
-  requestedResources: {
-    type: 'metal' | 'crystal' | 'deuterium'
-    amount: number
-  }
-  expiresAt: number
-  status: 'pending' | 'accepted' | 'declined' | 'expired'
-  read?: boolean
-}
-
 // 聊天消息（联机模式）
 export interface ChatMessage {
   id: string
@@ -594,89 +461,6 @@ export interface ChatMessage {
   /** 私聊目标（为空表示银河公共频道） */
   toId?: string
   text: string
-  read?: boolean
-}
-
-// NPC情报类型
-export type IntelType = 'enemyFleet' | 'enemyResources' | 'enemyMovement'
-
-// NPC情报报告
-export interface IntelReport {
-  id: string
-  fromNpcId: string
-  fromNpcName: string
-  timestamp: number
-  targetNpcId: string
-  targetNpcName: string
-  intelType: IntelType
-  data: {
-    fleet?: Partial<Fleet>
-    resources?: Partial<Resources>
-    movement?: {
-      targetPosition: { galaxy: number; system: number; position: number }
-      arrivalTime: number
-      missionType: string
-    }
-  }
-  read: boolean
-}
-
-// NPC联合攻击邀请
-export interface JointAttackInvite {
-  id: string
-  fromNpcId: string
-  fromNpcName: string
-  timestamp: number
-  targetNpcId: string
-  targetNpcName: string
-  targetPlanetId: string
-  targetPosition: { galaxy: number; system: number; position: number }
-  npcFleetCommitment: Partial<Fleet>
-  expectedLootRatio: number // 玩家预期分成比例 (0-1)
-  expiresAt: number
-  status: 'pending' | 'accepted' | 'declined' | 'expired'
-  read?: boolean
-}
-
-// NPC资源援助通知
-export interface AidNotification {
-  id: string
-  timestamp: number
-  npcId: string
-  npcName: string
-  aidResources: Resources
-  read?: boolean
-}
-
-// NPC报复等级
-export interface RevengeLevel {
-  attackCount: number
-  fleetMultiplier: number
-  attackInterval: number
-  name: string
-}
-
-// NPC协防通知
-export interface AllyDefenseNotification {
-  id: string
-  timestamp: number
-  npcId: string
-  npcName: string
-  targetPlanetId: string
-  targetPlanetName: string
-  fleetSent: Partial<Fleet>
-  read?: boolean
-}
-
-// NPC态度变化通知
-export interface AttitudeChangeNotification {
-  id: string
-  timestamp: number
-  npcId: string
-  npcName: string
-  previousStatus: 'hostile' | 'neutral' | 'friendly'
-  newStatus: 'hostile' | 'neutral' | 'friendly'
-  reason: string // 变化原因
   read?: boolean
 }
 
@@ -839,23 +623,8 @@ export interface Player {
   missileAttacks: MissileAttack[] // 导弹攻击任务
   battleReports: BattleResult[]
   spyReports: SpyReport[]
-  spiedNotifications: SpiedNotification[] // 被侦查通知（联机 PvP）
   missionReports: MissionReport[] // 任务报告（运输、殖民、回收等）
   incomingFleetAlerts: IncomingFleetAlert[] // 即将到来的敌对舰队警告
-  /**
-   * @deprecated 旧 NPC 存档字段，仅用于读取旧存档迁移；
-   * NPC 系统已按 §14.2 下线，新存档不再写入这些字段。
-   */
-  npcActivityNotifications?: NPCActivityNotification[]
-  giftNotifications?: GiftNotification[]
-  giftRejectedNotifications?: GiftRejectedNotification[]
-  tradeOffers?: TradeOffer[]
-  intelReports?: IntelReport[]
-  jointAttackInvites?: JointAttackInvite[]
-  aidNotifications?: AidNotification[]
-  allyDefenseNotifications?: AllyDefenseNotification[]
-  attitudeChangeNotifications?: AttitudeChangeNotification[]
-  diplomaticReports?: DiplomaticReport[]
   playerTrades?: PlayerTradeOffer[] // 玩家间交易提议（收发双向同步）
   points: number // 总积分（每1000资源=1分）
   bonusPoints?: number // 奖励积分（战役、成就等奖励的积分，不会被重新计算覆盖）
@@ -923,53 +692,6 @@ export interface NotificationSettings {
     research: boolean
     [key: string]: boolean
   }
-}
-
-// NPC AI 类型（旧存档兼容类型，保留供迁移读取）
-export const NPCAIType = {
-  Aggressive: 'aggressive', // 侵略型 - 积极侦查和攻击玩家
-  Defensive: 'defensive', // 防守型 - 只在被攻击时反击，优先发展防御
-  Trader: 'trader', // 商人型 - 主动交易，几乎不攻击，高好感度时赠送资源
-  Expansionist: 'expansionist', // 扩张型 - 优先发展和殖民，较少攻击
-  Balanced: 'balanced' // 平衡型 - 根据情况动态调整策略
-} as const
-
-export type NPCAIType = (typeof NPCAIType)[keyof typeof NPCAIType]
-
-// NPC玩家
-export interface NPC {
-  id: string
-  name: string
-  /** 排行榜积分（公开视图下由服务端算好下发） */
-  scores?: { total: number; building: number; research: number; fleet: number; defense: number }
-  note?: string // 玩家添加的备注
-  planets: Planet[]
-  technologies: Record<TechnologyType, number>
-  difficulty: 'easy' | 'medium' | 'hard' // 保留兼容，不再使用
-  aiType?: NPCAIType // AI 行为类型
-  // 距离难度系统
-  difficultyLevel?: number // 基于距离的难度等级（1-无限）
-  distanceToHomeworld?: number // 到玩家母星的距离
-  // 行为跟踪字段
-  lastSpyTime?: number // 上次侦查玩家的时间
-  lastAttackTime?: number // 上次攻击玩家的时间
-  playerSpyReports?: Record<string, SpyReport> // 对玩家星球的侦查报告（key: planetId）
-  fleetMissions?: FleetMission[] // NPC的舰队任务
-  // 被攻击追踪
-  attackedBy?: Record<
-    string,
-    {
-      count: number // 被攻击次数
-      lastAttackTime: number // 最后被攻击时间
-      planetId?: string // 攻击者星球ID
-    }
-  >
-  alertUntil?: number // 警戒状态持续到的时间戳
-  revengeTarget?: string // 复仇目标玩家ID
-  // 外交系统字段
-  relations?: Record<string, DiplomaticRelation> // NPC对其他实体的关系（key: targetId）
-  allies?: string[] // 盟友列表（NPC ID）
-  enemies?: string[] // 敌人列表（NPC ID）
 }
 
 // 新手引导系统

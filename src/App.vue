@@ -534,16 +534,12 @@
   import { saveStorage } from '@/services/saveStorage'
   import pkg from '../package.json'
   import { toast } from 'vue-sonner'
-  import { migrateGameData } from '@/utils/migration'
   import { checkLatestVersion } from '@/utils/versionCheck'
   import { useAppUpdate } from '@/composables/useAppUpdate'
   import { StarsBackground } from '@/components/ui/bg-stars'
   import { ParticlesBg } from '@/components/ui/particles-bg'
 
-  // 执行数据迁移（在 store 初始化之前）
-  migrateGameData()
-
-  // NPC 系统已按 §14.2 下线：清掉旧存档里的 NPC 注册表与独立工厂存档
+  // 全量新存档：不再执行旧档迁移；启动时只清理已废弃的独立存储键
   saveStorage.removeItem(`${pkg.name}-npcs`)
   saveStorage.removeItem(`${pkg.name}-factory`)
 
@@ -790,8 +786,7 @@
         'aidNotifications',
         'allyDefenseNotifications',
         'attitudeChangeNotifications',
-        'diplomaticReports',
-        'spiedNotifications'
+        'diplomaticReports'
       ] as const
       for (const field of legacyNpcFields) {
         delete (gameStore.player as unknown as Record<string, unknown>)[field]

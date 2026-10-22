@@ -140,7 +140,8 @@ console.log('工厂引擎冒烟通过：自举链路、电力满足率、研究�
 
 // ---------- 6. 诊断面板：产能窗口、状态聚合与缺失项 ----------
 {
-  const { productionWindow, recipeDiagnostics, recipeMissing, recipeStatus } = await import('@/logic/factory/diagnostics')
+  const { ProductionWindow, recipeDiagnostics, recipeMissing, recipeStatus } = await import('@/logic/factory/diagnostics')
+  const productionWindow = new ProductionWindow()
   // 状态聚合
   assert.equal(recipeStatus([]), 'idle', '无槽位 = 无槽位')
   assert.equal(recipeStatus(['running', 'running']), 'running', '全部运行 = 正常')
@@ -162,7 +163,7 @@ console.log('工厂引擎冒烟通过：自举链路、电力满足率、研究�
   assert.ok(ironRate > 0.2, `60 秒后铁板实际产能应大于 0.2/s，实际 ${ironRate}`)
 
   // 诊断行
-  const rows = recipeDiagnostics(state)
+  const rows = recipeDiagnostics(state, productionWindow)
   const ironRow = rows.find(r => r.recipeId === 'ironPlate')!
   assert.ok(ironRow, '铁板应有诊断行')
   assert.equal(ironRow.slots, 2, '铁板占 2 槽')

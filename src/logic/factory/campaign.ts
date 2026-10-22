@@ -1,6 +1,6 @@
 import type { BuildingId, CampaignGoal, CampaignQuest, CampaignReward, EquipmentId, MaterialId, PayloadId, PlanetFactory, SuitTier, TechId } from '@/types/factory'
 import { instanceCount, totalLevel, grantBuilding, upgradeBuildingFree } from './engine'
-import { productionWindow } from './diagnostics'
+import type { ProductionWindow } from './diagnostics'
 import { CAMPAIGN_QUESTS } from '@/config/factory/campaign'
 
 /** 工程服等级序 */
@@ -26,6 +26,8 @@ export interface CampaignContext {
   cycle: number
   /** 累计发射次数 */
   launchCount: number
+  /** 最近 60 秒生产窗口（产能目标用） */
+  productionWindow?: ProductionWindow
 }
 
 /** 任务奖励发放目标（跨工厂状态的部分） */
@@ -41,7 +43,7 @@ export function isGoalMet(goal: CampaignGoal, ctx: CampaignContext): boolean {
   const target = String(goal.target)
   switch (goal.type) {
     case 'produce':
-      return productionWindow.materialRate(target as MaterialId) >= goal.amount
+      return (ctx.productionWindow?.materialRate(target as MaterialId) ?? 0) >= goal.amount
     case 'building':
       return instanceCount(ctx.factory, target as BuildingId) >= goal.amount
     case 'buildingLevel':
@@ -82,7 +84,7 @@ export function goalProgress(goal: CampaignGoal, ctx: CampaignContext): { curren
   let current = 0
   switch (goal.type) {
     case 'produce':
-      current = productionWindow.materialRate(target as MaterialId)
+      current = ctx.productionWindow?.materialRate(target as MaterialId) ?? 0
       break
     case 'building':
       current = instanceCount(ctx.factory, target as BuildingId)

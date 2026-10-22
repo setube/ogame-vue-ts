@@ -1,6 +1,6 @@
 import type { FactoryAccount, PlanetFactory } from '@/types/factory'
 import { createFactoryState, normalizeFactoryState, tickFactory, type TickReport } from './engine'
-import { productionWindow } from './diagnostics'
+import { productionWindowOf } from './diagnostics'
 import { applyDrops, baseDrops, isElite, rewardFactor, stepBattle } from './waves'
 import { tickOutpostCapped } from './outposts'
 import { createMarketState, expireOrders, matchMarket, type MarketState } from './market'
@@ -128,7 +128,8 @@ const checkAchievementsAccount = (account: FactoryAccount): void => {
       outposts: account.outposts,
       cycle: account.cycle.cycle,
       launchCount: account.cycle.launchCount,
-      now: account.lastTickAt
+      now: account.lastTickAt,
+      productionWindow: productionWindowOf(account)
     },
     account.achStats
   )
@@ -183,7 +184,7 @@ export const tickFactoryAccount = (account: FactoryAccount, seconds: number): vo
   while (left > 0) {
     const step = Math.min(60, left)
     const report = tickFactory(account.factory, contextOf(account), step)
-    productionWindow.add(account.factory, report, step)
+    productionWindowOf(account).add(account.factory, report, step)
     account.lastTickAt += step
     trackAchievementsAccount(account, report, step)
 
@@ -219,7 +220,7 @@ export const tickFactoryAccount = (account: FactoryAccount, seconds: number): vo
 }
 
 /** 便于测试/工具：清空生产诊断窗口 */
-export const resetFactoryWindow = (): void => productionWindow.reset()
+export const resetFactoryWindow = (account: FactoryAccount): void => productionWindowOf(account).reset()
 
 /** 提供给 UI 的类型便捷别名 */
 export type { PlanetFactory, MarketState, AchievementStats, FreeFleetEvent, MaterialId }

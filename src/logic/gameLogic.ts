@@ -31,7 +31,6 @@ export const initializePlayer = (playerId: string, playerName: string = 'Command
     missileAttacks: [],
     battleReports: [],
     spyReports: [],
-    spiedNotifications: [],
     missionReports: [],
     incomingFleetAlerts: [],
     playerTrades: [],

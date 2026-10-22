@@ -1,4 +1,4 @@
-import type { MaterialId, PlanetFactory, SlotStatus } from '@/types/factory'
+import type { FactoryAccount, MaterialId, PlanetFactory, SlotStatus } from '@/types/factory'
 import { MATERIALS } from '@/config/factory/materials'
 import { RECIPES, RECIPE_MAP } from '@/config/factory/recipes'
 import { fluidCap, storageCap, type TickReport } from './engine'
@@ -82,8 +82,18 @@ export class ProductionWindow {
   }
 }
 
-/** 全局生产窗口，随引擎结算持续累积 */
-export const productionWindow = new ProductionWindow()
+/** 每个工厂账户独立的生产窗口（不落盘，重载后从空开始） */
+const accountWindows = new WeakMap<FactoryAccount, ProductionWindow>()
+
+/** 取得/创建账户对应的生产窗口 */
+export function productionWindowOf(account: FactoryAccount): ProductionWindow {
+  let window = accountWindows.get(account)
+  if (!window) {
+    window = new ProductionWindow()
+    accountWindows.set(account, window)
+  }
+  return window
+}
 
 /** 配方状态 = 其槽位的最差状态 */
 export function recipeStatus(statuses: SlotStatus[]): SlotStatus {
@@ -138,7 +148,7 @@ export interface RecipeDiagRow {
 }
 
 /** 全部配方诊断行 */
-export function recipeDiagnostics(state: PlanetFactory): RecipeDiagRow[] {
+export function recipeDiagnostics(state: PlanetFactory, window: ProductionWindow = new ProductionWindow()): RecipeDiagRow[] {
   const rows: RecipeDiagRow[] = []
   for (const r of RECIPES) {
     if (r.randomOutput) continue
@@ -156,7 +166,7 @@ export function recipeDiagnostics(state: PlanetFactory): RecipeDiagRow[] {
       icon: main,
       slots: statuses.length,
       theoretical: (statuses.length / r.time) * mainQty,
-      actual: productionWindow.rateOf(r.id),
+      actual: window.rateOf(r.id),
       status,
       missing: recipeMissing(state, r.id, status)
     })

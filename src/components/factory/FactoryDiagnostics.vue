@@ -60,7 +60,7 @@
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
-  import { recipeDiagnostics } from '@/logic/factory/diagnostics'
+  import { recipeDiagnostics, productionWindowOf } from '@/logic/factory/diagnostics'
   import type { SlotStatus } from '@/types/factory'
 
   const store = useFactoryStore()
@@ -77,7 +77,7 @@
     idle: '无槽位'
   }
 
-  const rows = computed(() => recipeDiagnostics(store.factory))
+  const rows = computed(() => recipeDiagnostics(store.factory, productionWindowOf(store.account)))
   const visible = computed(() => rows.value.filter(r => filter.value === 'all' || r.status === filter.value))
 
   const counts = computed(() => {

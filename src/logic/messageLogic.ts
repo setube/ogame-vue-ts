@@ -13,7 +13,6 @@ export const MESSAGE_COLLECTIONS = [
   'battleReports',
   'spyReports',
   'missionReports',
-  'spiedNotifications',
   'questNotifications',
   'incomingFleetAlerts',
   'chatMessages'

@@ -1,6 +1,6 @@
 import type { PlanetFactory } from '@/types/factory'
 import { MATERIALS, MATERIAL_IDS } from '@/config/factory/materials'
-import { recipeDiagnostics } from './diagnostics'
+import { recipeDiagnostics, type ProductionWindow } from './diagnostics'
 import type { Outpost } from './outposts'
 
 /**
@@ -52,6 +52,8 @@ export interface AchievementContext {
   launchCount: number
   /** 世界时间（秒） */
   now: number
+  /** 最近 60 秒生产窗口（精算师用） */
+  productionWindow?: ProductionWindow
 }
 
 /** 固体材料与流体总量（单位） */
@@ -85,13 +87,13 @@ export function evaluateAchievements(ctx: AchievementContext, stats: Achievement
   if (ctx.outposts.length >= 5 && ctx.outposts.every(o => o.mineSlots > 0)) result.add('miner')
   if (ctx.launchCount >= 12) result.add('cycler')
   if (stats.rustHpKilled >= 1_000_000) result.add('rustSlayer')
-  if (calculator(ctx.factory)) result.add('calculator')
+  if (calculator(ctx.factory, ctx.productionWindow)) result.add('calculator')
   if (stats.bankruptAt > 0 && ctx.now - stats.bankruptAt <= 3600 && totalMaterials(ctx.factory) >= 100_000) result.add('bankrupt')
   return result
 }
 
 /** 精算师：任一配方实际产能达到理论值 99% 以上 */
-function calculator(factory: PlanetFactory): boolean {
-  const rows = recipeDiagnostics(factory)
+function calculator(factory: PlanetFactory, window?: ProductionWindow): boolean {
+  const rows = recipeDiagnostics(factory, window)
   return rows.some(r => r.slots > 0 && r.theoretical > 0 && r.actual >= r.theoretical * 0.99)
 }
