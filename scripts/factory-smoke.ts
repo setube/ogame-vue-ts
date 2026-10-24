@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { MATERIALS, MATERIAL_IDS, FLUIDS } from '@/config/factory/materials'
+import { ICON_EXTENSIONS } from '@/config/factory/icons'
 import { RECIPES, DEFAULT_RECIPES } from '@/config/factory/recipes'
 import { BUILDINGS, BUILDING_IDS, DEFAULT_BUILDINGS } from '@/config/factory/buildings'
 import { TECHS, TECH_MAP, LAYER_PACKS } from '@/config/factory/techs'
@@ -17,15 +18,18 @@ const check = (cond: boolean, msg: string) => {
 
 // ---------- 材料 ----------
 const checkIcons = process.env.CHECK_ICON_FILES === '1'
+const hasIcon = (id: string): boolean =>
+  ICON_EXTENSIONS.some(ext => existsSync(join('public/icons/factory', `${id}.${ext}`)))
 check(MATERIAL_IDS.length === 62, `材料应为 62 种，实际 ${MATERIAL_IDS.length}`)
 for (const id of MATERIAL_IDS) {
   const def = MATERIALS[id]
   check(Boolean(def), `材料 ${id} 缺少定义`)
-  if (checkIcons) check(existsSync(join('public/icons/factory', `${id}.png`)), `材料 ${def.name} 缺少图标文件 ${id}.png`)
+  if (checkIcons) check(hasIcon(id), `材料 ${def.name} 缺少图标文件 ${id}.png/svg/webp/...`)
 }
 for (const id of BUILDING_IDS) {
-  if (checkIcons) check(existsSync(join('public/icons/factory', `${id}.png`)), `建筑 ${BUILDINGS[id].name} 缺少图标文件 ${id}.png`)
+  if (checkIcons) check(hasIcon(id), `建筑 ${BUILDINGS[id].name} 缺少图标文件 ${id}.png/svg/webp/...`)
 }
+if (checkIcons) check(hasIcon('placeholder'), '缺少 placeholder.png/svg/webp/...')
 const fluidCount = FLUIDS.length
 check(fluidCount === 7, `流体应为 7 种，实际 ${fluidCount}`)
 

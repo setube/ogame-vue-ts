@@ -19,26 +19,27 @@
 
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue'
-  import { factoryIcon, PLACEHOLDER_ICON } from '@/config/factory/icons'
+  import { iconCandidates } from '@/config/factory/icons'
 
   const props = withDefaults(defineProps<{ id: string; size?: 'xs' | 'sm' | 'md' | 'lg' }>(), { size: 'sm' })
 
-  const usePlaceholder = ref(false)
+  const index = ref(0)
   const failed = ref(false)
 
   watch(
     () => props.id,
     () => {
-      usePlaceholder.value = false
+      index.value = 0
       failed.value = false
     }
   )
 
-  const src = computed(() => (usePlaceholder.value ? PLACEHOLDER_ICON : factoryIcon(props.id)))
+  const candidates = computed(() => iconCandidates(props.id))
+  const src = computed(() => candidates.value[index.value] ?? '')
   const initial = computed(() => props.id.slice(0, 1).toUpperCase())
 
   function onError() {
-    if (!usePlaceholder.value) usePlaceholder.value = true
+    if (index.value < candidates.value.length - 1) index.value += 1
     else failed.value = true
   }
 

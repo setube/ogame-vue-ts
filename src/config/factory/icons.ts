@@ -1,10 +1,10 @@
 /**
- * 工厂图标：PNG 位于 public/icons/factory/。
+ * 工厂图标：图片位于 public/icons/factory/。
  *
- * 约定：
- * - 文件名必须与材料 / 建筑 id 完全一致，例如 ironPlate.png、electricFurnace.png
- * - 512×512 RGBA PNG，透明背景，图形居中，不要带文字
- * - 缺失时回退到 placeholder.png
+ * 支持混合格式：png / svg / webp / jpg / jpeg / avif / gif。
+ * 文件名必须与材料 / 建筑 id 完全一致，例如 ironPlate.png、electricFurnace.svg。
+ * 同一 id 有多个格式时按 ICON_EXTENSIONS 的顺序取第一个。
+ * 缺失时回退到 placeholder.png。
  */
 const ICON_IDS = new Set([
   'ironOre', 'copperOre', 'coal', 'stone', 'crudeOil', 'water',
@@ -29,12 +29,16 @@ const ICON_IDS = new Set([
   'rocketSilo', 'ventValve'
 ])
 
+/** 混合图片格式的尝试顺序；同一 id 有多个格式时排在前面的优先 */
+export const ICON_EXTENSIONS = ['png', 'svg', 'webp', 'jpg', 'jpeg', 'avif', 'gif'] as const
+
 const BASE = import.meta.env.BASE_URL
 const ICON_DIR = `${BASE}icons/factory/`
 
-/** 取得 PNG 图标地址；没有对应图标时返回占位图 */
-export function factoryIcon(id: string): string {
-  return ICON_IDS.has(id) ? `${ICON_DIR}${id}.png` : `${ICON_DIR}placeholder.png`
+/** 取得一组候选地址：先找该 id 的各个格式，最后回退到 placeholder.png */
+export function iconCandidates(id: string): string[] {
+  const base = ICON_IDS.has(id) ? id : 'placeholder'
+  const urls = ICON_EXTENSIONS.map(ext => `${ICON_DIR}${base}.${ext}`)
+  if (base !== 'placeholder') urls.push(`${ICON_DIR}placeholder.png`)
+  return urls
 }
-
-export const PLACEHOLDER_ICON = `${ICON_DIR}placeholder.png`
