@@ -129,6 +129,7 @@ export const useFactoryStore = defineStore('factory', {
         launchCount: account.cycle.launchCount,
         productionWindow: productionWindowOf(account),
         productionRates: account.productionRates,
+        productionMaterialRates: account.productionMaterialRates,
         readyQuests: new Set(account.campaignReady ?? [])
       }
     }

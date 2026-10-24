@@ -34,6 +34,8 @@ export interface CampaignContext {
   productionWindow?: ProductionWindow
   /** 服务端同步的配方/材料实际产能快照 */
   productionRates?: Record<string, number>
+  /** 服务端同步的材料实际产能快照 */
+  productionMaterialRates?: Record<string, number>
   /** 已锁存为完成、尚未领取的任务 id */
   readyQuests?: Set<string>
 }
@@ -55,7 +57,12 @@ export function isGoalMet(goal: CampaignGoal, ctx: CampaignContext): boolean {
   const target = String(goal.target)
   switch (goal.type) {
     case 'produce':
-      return (ctx.productionRates?.[target] ?? ctx.productionWindow?.materialRate(target as MaterialId) ?? 0) >= goal.amount
+      return (
+        ctx.productionMaterialRates?.[target] ??
+        ctx.productionWindow?.materialRate(target as MaterialId) ??
+        ctx.productionRates?.[target] ??
+        0
+      ) >= goal.amount
     case 'building':
       return instanceCount(ctx.factory, target as BuildingId) >= goal.amount
     case 'buildingLevel':
@@ -121,7 +128,11 @@ export function goalProgress(goal: CampaignGoal, ctx: CampaignContext): { curren
   let current = 0
   switch (goal.type) {
     case 'produce':
-      current = ctx.productionRates?.[target] ?? ctx.productionWindow?.materialRate(target as MaterialId) ?? 0
+      current =
+        ctx.productionMaterialRates?.[target] ??
+        ctx.productionWindow?.materialRate(target as MaterialId) ??
+        ctx.productionRates?.[target] ??
+        0
       break
     case 'building':
       current = instanceCount(ctx.factory, target as BuildingId)

@@ -153,6 +153,7 @@ function ctx(now = 0): FactoryContext {
   account.factory = state
   tickFactoryAccount(account, 60)
   assert.ok((account.productionRates?.ironPlate ?? 0) > 0, '账户应记录实际铁板产能')
+  assert.ok((account.productionMaterialRates?.ironPlate ?? 0) > 0, '账户应记录材料级实际产能')
 }
 
 // ---------- 2. 电力：火电供能，矿井电驱更快 ----------

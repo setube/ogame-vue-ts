@@ -61,6 +61,14 @@ assert.equal(ids.size, 130, '任务 id 应唯一')
   assert.equal(goalProgress({ type: 'material', target: 'heavyOil', amount: 2000 }, ctx).current, 2000, '重油任务进度应为 2000')
 }
 
+// ---------- 流体产能目标读取材料产能而不是配方 id ----------
+{
+  const factory = createFactoryState('standard')
+  const ctx = { ...emptyCtx(factory), productionMaterialRates: { petroleumGas: 12 } }
+  assert.ok(isGoalMet({ type: 'produce', target: 'petroleumGas', amount: 10 }, ctx), '石油气产能目标应读取材料产能')
+  assert.equal(goalProgress({ type: 'produce', target: 'petroleumGas', amount: 10 }, ctx).current, 12, '石油气任务进度应为 12/s')
+}
+
 // ---------- 引导：1-4 通电前应先研究电力 ----------
 {
   const ctx = emptyCtx()

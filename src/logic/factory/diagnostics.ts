@@ -82,6 +82,15 @@ export class ProductionWindow {
     return out
   }
 
+  /** 当前全部材料的实际产能快照，供任务系统按材料判断流体产能 */
+  snapshotMaterialRates(): Record<string, number> {
+    const out: Record<string, number> = {}
+    for (const id of Object.keys(MATERIALS) as MaterialId[]) {
+      out[id] = Math.round(this.materialRate(id) * 1000) / 1000
+    }
+    return out
+  }
+
   /** 清空窗口（重置存档时调用） */
   reset() {
     this.entries = []

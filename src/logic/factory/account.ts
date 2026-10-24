@@ -34,6 +34,7 @@ export const createFactoryAccount = (preset: FactoryAccount['preset'] = 'standar
   campaignClaimed: [],
   campaignReady: [],
   productionRates: {},
+  productionMaterialRates: {},
   darkMatter: 0,
   achievements: [],
   achStats: createAchievementStats(),
@@ -67,6 +68,7 @@ export const normalizeFactoryAccount = (account: FactoryAccount): FactoryAccount
   if (!Array.isArray(account.campaignClaimed)) account.campaignClaimed = []
   if (!Array.isArray(account.campaignReady)) account.campaignReady = []
   if (!account.productionRates || typeof account.productionRates !== 'object') account.productionRates = {}
+  if (!account.productionMaterialRates || typeof account.productionMaterialRates !== 'object') account.productionMaterialRates = {}
   if (typeof account.darkMatter !== 'number') account.darkMatter = 0
   if (!Array.isArray(account.achievements)) account.achievements = []
   if (!account.achStats || typeof account.achStats.salvagedWreck !== 'number') account.achStats = createAchievementStats()
@@ -207,6 +209,7 @@ export const syncCampaignReadyAccount = (account: FactoryAccount): void => {
     launchCount: account.cycle.launchCount,
     productionWindow: productionWindowOf(account),
     productionRates: account.productionRates,
+    productionMaterialRates: account.productionMaterialRates,
     readyQuests: new Set(account.campaignReady)
   }
   for (const quest of CAMPAIGN_QUESTS) {
@@ -226,6 +229,7 @@ export const tickFactoryAccount = (account: FactoryAccount, seconds: number): vo
     const window = productionWindowOf(account)
     window.add(account.factory, report, step)
     account.productionRates = window.snapshotRates()
+    account.productionMaterialRates = window.snapshotMaterialRates()
     account.lastTickAt += step
     trackAchievementsAccount(account, report, step)
 
@@ -265,6 +269,7 @@ export const tickFactoryAccount = (account: FactoryAccount, seconds: number): vo
 export const resetFactoryWindow = (account: FactoryAccount): void => {
   productionWindowOf(account).reset()
   account.productionRates = {}
+  account.productionMaterialRates = {}
 }
 
 /** 提供给 UI 的类型便捷别名 */

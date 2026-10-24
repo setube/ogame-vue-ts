@@ -395,6 +395,8 @@ export interface FactoryAccount {
   campaignReady: string[]
   /** 最近一次 tick 的配方实际产能（服务端同步给 UI 用于诊断） */
   productionRates?: Record<string, number>
+  /** 最近一次 tick 的材料实际产能（流体任务按材料判断产能） */
+  productionMaterialRates?: Record<string, number>
   /** 暗物质（账户字段，跨周目保留） */
   darkMatter: number
   /** 已解锁成就 id */

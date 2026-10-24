@@ -299,6 +299,7 @@ export const campaignContextOf = (account: FactoryAccount): CampaignContext => (
   launchCount: account.cycle.launchCount,
   productionWindow: productionWindowOf(account),
   productionRates: account.productionRates,
+  productionMaterialRates: account.productionMaterialRates,
   readyQuests: new Set(account.campaignReady)
 })
 
