@@ -7,29 +7,54 @@
             <FactoryIcon :id="instance.type" size="md" class="text-foreground" />
             {{ def.name }}
             <Badge variant="secondary">Lv {{ instance.level }}</Badge>
-            <Badge v-if="def.canElectrify" variant="outline">{{ instance.coalMode ? '燃煤' : '电驱' }}</Badge>
-            <Badge v-else-if="def.coalPerSlot" variant="outline" class="gap-1 opacity-60"><Lock class="h-3 w-3" />仅燃煤</Badge>
           </DialogTitle>
           <DialogDescription>{{ def.description }}</DialogDescription>
         </DialogHeader>
       </template>
 
-      <!-- 状态与操作 -->
-      <div class="mb-4 flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="sm" @click="store.toggleBuilding(instance.id)">
-          {{ instance.enabled ? '停用' : '启用' }}
+      <!-- 状态与操作：全部只使用图标 -->
+      <div class="mb-4 flex flex-wrap items-center gap-1.5">
+        <Button
+          v-if="def.canElectrify"
+          variant="outline"
+          size="icon"
+          :title="instance.coalMode ? '当前燃煤，点击切换为电驱' : '当前电驱，点击切换为燃煤'"
+          @click="store.toggleCoalMode(instance.id)"
+        >
+          <FactoryIcon v-if="instance.coalMode" id="coal" size="md" />
+          <Zap v-else class="h-4 w-4 text-sky-500" />
         </Button>
-        <Button v-if="def.canElectrify" variant="outline" size="sm" @click="store.toggleCoalMode(instance.id)">
-          切换为{{ instance.coalMode ? '电驱' : '燃煤' }}
+        <Button
+          v-else-if="def.coalPerSlot"
+          variant="outline"
+          size="icon"
+          disabled
+          title="仅燃煤，不可切换"
+          class="opacity-45"
+        >
+          <FactoryIcon id="coal" size="md" />
         </Button>
-        <Button v-else-if="def.coalPerSlot" variant="outline" size="sm" disabled class="gap-1 opacity-50">
-          <Lock class="h-3.5 w-3.5" />仅燃煤
+        <Button
+          size="icon"
+          :class="instance.enabled ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-blue-600 text-white hover:bg-blue-700'"
+          :title="instance.enabled ? '停用建筑' : '启用建筑'"
+          @click="store.toggleBuilding(instance.id)"
+        >
+          <PowerOff v-if="instance.enabled" class="h-4 w-4" />
+          <Power v-else class="h-4 w-4" />
         </Button>
-        <Button variant="outline" size="sm" :disabled="instance.level >= MAX_LEVEL" @click="onUpgrade">
-          升级至 Lv{{ Math.min(instance.level + 1, MAX_LEVEL) }}
-          <span class="ml-1 text-xs text-muted-foreground">{{ costText(upgradeCost(def.id, instance.level + 1)) }}</span>
+        <Button
+          variant="outline"
+          size="icon"
+          :disabled="instance.level >= MAX_LEVEL"
+          title="升级建筑"
+          @click="upgradeOpen = true"
+        >
+          <ArrowUpCircle class="h-4 w-4" />
         </Button>
-        <Button variant="ghost" size="sm" class="text-destructive hover:text-destructive" @click="onDemolish">拆除</Button>
+        <Button variant="outline" size="icon" class="text-destructive hover:text-destructive" title="拆除建筑" @click="demolishOpen = true">
+          <Trash2 class="h-4 w-4" />
+        </Button>
       </div>
 
       <!-- 采掘建筑：图标选择产出 -->
@@ -164,31 +189,71 @@
           </div>
         </div>
       </div>
+
+      <!-- 升级确认 -->
+      <Dialog v-model:open="upgradeOpen">
+        <DialogContent class="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle class="flex items-center gap-2"><ArrowUpCircle class="h-5 w-5 text-primary" />升级 {{ def.name }}</DialogTitle>
+            <DialogDescription>Lv {{ instance.level }} → Lv {{ Math.min(instance.level + 1, MAX_LEVEL) }}</DialogDescription>
+          </DialogHeader>
+          <div class="flex flex-wrap items-center gap-2 rounded-md border p-3">
+            <span class="text-xs text-muted-foreground">升级消耗</span>
+            <MaterialToken v-for="(n, id) in upgradeCost(def.id, instance.level + 1)" :key="id" :id="id as MaterialId" :amount="n" size="sm" />
+          </div>
+          <DialogFooter class="flex justify-end gap-2">
+            <Button variant="outline" size="icon" title="取消" @click="upgradeOpen = false"><X class="h-4 w-4" /></Button>
+            <Button size="icon" title="确认升级" :disabled="instance.level >= MAX_LEVEL" @click="confirmUpgrade"><Check class="h-4 w-4" /></Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <!-- 拆除确认 -->
+      <Dialog v-model:open="demolishOpen">
+        <DialogContent class="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle class="flex items-center gap-2 text-destructive"><AlertTriangle class="h-5 w-5" />拆除 {{ def.name }}</DialogTitle>
+            <DialogDescription>拆除后返还一半基础材料，已配置的配方与模块会一并移除。</DialogDescription>
+          </DialogHeader>
+          <div class="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive">
+            <AlertTriangle class="h-4 w-4 shrink-0" />
+            确定要拆除 Lv{{ instance.level }} 的{{ def.name }}吗？
+          </div>
+          <DialogFooter class="flex justify-end gap-2">
+            <Button variant="outline" size="icon" title="取消" @click="demolishOpen = false"><X class="h-4 w-4" /></Button>
+            <Button size="icon" class="bg-destructive text-white hover:bg-destructive/90" title="确认拆除" @click="confirmDemolish"><Trash2 class="h-4 w-4" /></Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </ScrollableDialogContent>
   </Dialog>
 </template>
 
 <script setup lang="ts">
-  import { computed } from 'vue'
-  import { Lock, Minus, Plus } from 'lucide-vue-next'
+  import { computed, ref } from 'vue'
+  import { AlertTriangle, ArrowUpCircle, Check, Lock, Minus, Plus, Power, PowerOff, Trash2, X, Zap } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
-  import { Dialog, DialogDescription, DialogHeader, DialogTitle, ScrollableDialogContent } from '@/components/ui/dialog'
+  import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, ScrollableDialogContent } from '@/components/ui/dialog'
   import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
   import { Progress } from '@/components/ui/progress'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
+  import MaterialToken from '@/components/factory/MaterialToken.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { BUILDINGS } from '@/config/factory/buildings'
   import { MATERIALS, MINEABLE } from '@/config/factory/materials'
   import { RECIPES, RECIPE_MAP } from '@/config/factory/recipes'
   import { MAX_LEVEL } from '@/config/factory/balance'
   import { isRecipeUnlocked, upgradeCost } from '@/logic/factory/engine'
+  import { toast } from 'vue-sonner'
   import type { BuildingId, MaterialId, ModuleType, RecipeCategory, Slot, SlotStatus } from '@/types/factory'
 
   const props = defineProps<{ open: boolean; instanceId: string | null }>()
   const emit = defineEmits<{ 'update:open': [boolean] }>()
 
   const store = useFactoryStore()
+  const upgradeOpen = ref(false)
+  const demolishOpen = ref(false)
 
   const instance = computed(() => store.factory.buildings.find(b => b.id === props.instanceId) ?? null)
   const def = computed(() => BUILDINGS[(instance.value?.type ?? 'mine') as BuildingId])
@@ -263,14 +328,25 @@
     store.setSlot(instance.value.id, index, recipeId)
   }
 
-  function onUpgrade() {
-    if (instance.value) store.upgrade(instance.value.id)
+  function confirmUpgrade() {
+    if (!instance.value) return
+    if (store.upgrade(instance.value.id)) {
+      toast.success(`已升级：${def.value.name} Lv${Math.min(instance.value.level, MAX_LEVEL)}`)
+      upgradeOpen.value = false
+    } else {
+      toast.error('升级失败：材料不足或已达最高等级')
+    }
   }
 
-  function onDemolish() {
+  function confirmDemolish() {
     if (!instance.value) return
-    store.demolish(instance.value.id)
-    emit('update:open', false)
+    if (store.demolish(instance.value.id)) {
+      toast.success(`已拆除：${def.value.name}`)
+      demolishOpen.value = false
+      emit('update:open', false)
+    } else {
+      toast.error('拆除失败')
+    }
   }
 
   function countOf(type: ModuleType) {
@@ -279,11 +355,5 @@
 
   function onModule(type: ModuleType, count: number) {
     if (instance.value) store.setModule(instance.value.id, type, count)
-  }
-
-  function costText(cost: Partial<Record<MaterialId, number>>): string {
-    return Object.entries(cost)
-      .map(([id, n]) => `${MATERIALS[id as MaterialId].name}${n}`)
-      .join(' ')
   }
 </script>
