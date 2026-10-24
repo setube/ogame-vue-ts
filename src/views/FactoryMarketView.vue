@@ -1,163 +1,294 @@
 <template>
   <div :class="props.embedded ? '' : 'container mx-auto p-4 sm:p-6'">
-    <!-- 概览 -->
-    <div class="mb-4 grid gap-3 sm:mb-6 sm:grid-cols-3">
-      <Card>
-        <CardContent class="flex items-center justify-between p-3 sm:p-4">
-          <div class="flex items-center gap-2 text-sm font-medium">
-            <Coins class="h-4 w-4 text-primary" />星币
+    <!-- 顶部资产概览 -->
+    <div class="mb-4 overflow-hidden rounded-xl border bg-gradient-to-br from-primary/10 via-card to-card">
+      <div class="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
+        <div class="flex items-center gap-3">
+          <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <Coins class="h-5 w-5" />
           </div>
-          <div class="text-sm font-medium tabular-nums">{{ formatNumber(store.market.credit) }}</div>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardContent class="flex items-center justify-between p-3 sm:p-4">
-          <div class="flex items-center gap-2 text-sm font-medium">
-            <Percent class="h-4 w-4 text-primary" />手续费率
-          </div>
-          <div class="text-sm font-medium tabular-nums">{{ (store.feeRate * 100).toFixed(1) }}%</div>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardContent class="flex items-center justify-between p-3 sm:p-4">
-          <div class="flex items-center gap-2 text-sm font-medium">
-            <Handshake class="h-4 w-4 text-primary" />矿业公会声望
-          </div>
-          <div class="text-sm font-medium tabular-nums">{{ Math.floor(store.market.minersGuildRep) }} / 1000</div>
-        </CardContent>
-      </Card>
-    </div>
-
-    <div class="mb-4 flex flex-wrap items-center justify-end gap-2">
-      <FactoryToolDialog label="派系与蓝图" title="派系" :icon="Users">
-        <FactoryFactions bare />
-      </FactoryToolDialog>
-    </div>
-
-    <div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-      <span>每 60 秒撮合一次</span>
-      <span>下次撮合：<span class="text-foreground tabular-nums">{{ store.nextMatchIn }} 秒</span></span>
-      <span>公会收购价 = 基础价 × 0.95</span>
-      <span>公会出售价 = 基础价 × 1.05</span>
-      <span>挂单价限基础价 ±50%，7 天未成交自动撤回</span>
-      <span>游戏暂停时市场不会撮合</span>
-    </div>
-
-    <!-- 材料行情 -->
-    <div class="mb-2 text-sm font-medium">材料行情</div>
-    <div class="mb-6 overflow-hidden rounded-lg border">
-      <div v-for="row in rows" :key="row.id">
-        <div
-          class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm hover:bg-muted/50"
-          :class="editorOpen === row.id ? 'bg-muted/40' : ''"
-        >
-          <div class="flex min-w-[8rem] items-center gap-1.5 font-medium">
-            <FactoryIcon :id="row.id" size="md" class="text-foreground" />{{ row.name }}
-          </div>
-          <span class="text-xs text-muted-foreground">
-            持有 <span class="text-foreground tabular-nums">{{ formatNumber(store.factory.stock[row.id] ?? 0) }}</span>
-          </span>
-          <span class="text-xs text-muted-foreground">
-            基础价 <span class="text-foreground tabular-nums">{{ baseOf(row.id) }}</span>
-          </span>
-          <span class="text-xs text-muted-foreground">
-            市场价 <span class="text-foreground tabular-nums">{{ store.priceOf(row.id).toFixed(2) }}</span>
-          </span>
-          <span class="text-xs text-muted-foreground">
-            公会收 <span class="text-foreground tabular-nums">{{ factionBuyPrice(row.id).toFixed(2) }}</span>
-            / 售 <span class="text-foreground tabular-nums">{{ factionSellPrice(row.id).toFixed(2) }}</span>
-          </span>
-          <div class="ml-auto flex gap-1.5">
-            <Button size="sm" variant="outline" @click="openEditor(row.id, 'buy')">买入</Button>
-            <Button size="sm" variant="outline" @click="openEditor(row.id, 'sell')">卖出</Button>
+          <div>
+            <div class="text-xs text-muted-foreground">星币余额</div>
+            <div class="text-2xl font-semibold tabular-nums sm:text-3xl">{{ formatNumber(store.market.credit) }}</div>
           </div>
         </div>
-
-        <!-- 挂单编辑行 -->
-        <div v-if="editorOpen === row.id" class="flex flex-wrap items-center gap-2 border-t bg-muted/30 px-3 py-2">
-          <Badge variant="outline" class="text-[10px]">{{ side === 'buy' ? '买入' : '卖出' }}</Badge>
-          <div class="flex items-center gap-1.5 text-xs">
-            <span class="text-muted-foreground">单价</span>
-            <Input v-model="priceStr" class="h-8 w-24" type="number" min="0" step="0.01" />
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div class="rounded-lg border bg-background/70 px-3 py-2">
+            <div class="flex items-center gap-1 text-[10px] text-muted-foreground"><Percent class="h-3 w-3" />手续费</div>
+            <div class="mt-0.5 text-sm font-medium tabular-nums">{{ (store.feeRate * 100).toFixed(1) }}%</div>
           </div>
-          <div class="flex items-center gap-1.5 text-xs">
-            <span class="text-muted-foreground">数量</span>
-            <Input v-model="amountStr" class="h-8 w-24" type="number" min="1" step="1" />
+          <div class="rounded-lg border bg-background/70 px-3 py-2">
+            <div class="flex items-center gap-1 text-[10px] text-muted-foreground"><Handshake class="h-3 w-3" />公会声望</div>
+            <div class="mt-0.5 text-sm font-medium tabular-nums">{{ Math.floor(store.market.minersGuildRep) }} / 1000</div>
           </div>
-          <div class="text-xs text-muted-foreground">
-            合计 <span class="text-foreground tabular-nums">{{ totalPreview }}</span>
-            <span v-if="side === 'sell'" class="text-foreground tabular-nums">· 手续费 {{ feePreview }}</span>
+          <div class="rounded-lg border bg-background/70 px-3 py-2">
+            <div class="flex items-center gap-1 text-[10px] text-muted-foreground"><Timer class="h-3 w-3" />下次撮合</div>
+            <div class="mt-0.5 text-sm font-medium tabular-nums">{{ store.nextMatchIn }} 秒</div>
           </div>
-          <div class="ml-auto flex gap-1.5">
-            <Button size="sm" @click="submit">挂单</Button>
-            <Button size="sm" variant="ghost" @click="closeEditor">取消</Button>
-          </div>
-          <div v-if="priceWarning" class="w-full rounded-md border border-amber-500/30 bg-amber-500/5 px-2 py-1 text-[11px] text-amber-700 dark:text-amber-300">
-            {{ priceWarning }}
+          <div class="rounded-lg border bg-background/70 px-3 py-2">
+            <div class="flex items-center gap-1 text-[10px] text-muted-foreground"><Activity class="h-3 w-3" />公开挂单</div>
+            <div class="mt-0.5 text-sm font-medium tabular-nums">{{ store.marketBook.length }} 笔</div>
           </div>
         </div>
+        <FactoryToolDialog label="派系与蓝图" title="派系" :icon="Users">
+          <FactoryFactions bare />
+        </FactoryToolDialog>
+      </div>
+      <div class="border-t bg-background/40 px-4 py-2 text-[11px] text-muted-foreground">
+        每 60 秒撮合一次 · 公会收购价 = 基础价 ×0.95 · 公会出售价 = 基础价 ×1.05 · 挂单价限基础价 ±50% · 游戏暂停时不撮合
       </div>
     </div>
 
-    <!-- 市场公开挂单 -->
-    <div class="mb-2 flex items-center gap-2">
-      <span class="text-sm font-medium">市场挂单</span>
-      <span class="text-xs text-muted-foreground">{{ store.marketBook.length }} 笔 · 其他玩家也能看到</span>
-    </div>
-    <div v-if="!store.marketBook.length" class="mb-6 rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">
-      暂无公开挂单
-    </div>
-    <div v-else class="mb-6 grid gap-2 md:grid-cols-2">
-      <Card v-for="o in store.marketBook" :key="`${o.mine ? 'mine' : 'public'}-${o.id}`">
-        <CardContent class="flex flex-wrap items-center gap-2 p-3">
-          <FactoryIcon :id="o.material" size="sm" class="text-foreground" />
-          <span class="text-sm font-medium">{{ MATERIALS[o.material].name }}</span>
-          <Badge variant="outline" class="text-[10px]">{{ o.side === 'buy' ? '买入' : '卖出' }}</Badge>
-          <Badge v-if="o.mine" variant="secondary" class="text-[9px]">我的</Badge>
-          <span class="text-xs text-muted-foreground tabular-nums">×{{ formatNumber(o.amount) }} @ {{ o.price }}</span>
-          <span class="ml-auto text-[11px] text-muted-foreground">{{ o.ownerName }}</span>
-        </CardContent>
-      </Card>
-    </div>
+    <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
+      <div class="min-w-0 space-y-4">
+        <!-- 材料行情 -->
+        <Card>
+          <CardHeader class="gap-3 pb-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle class="flex items-center gap-2 text-base">
+                <FactoryIcon id="ironPlate" size="md" class="text-primary" />
+                材料行情
+                <Badge variant="secondary" class="text-[10px]">{{ filteredRows.length }} 种</Badge>
+              </CardTitle>
+              <div class="relative w-full sm:w-64">
+                <Search class="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input v-model="search" placeholder="搜索材料…" class="h-8 pl-8 text-xs" />
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              <Button
+                v-for="filter in marketFilters"
+                :key="filter.value"
+                size="sm"
+                :variant="marketFilter === filter.value ? 'secondary' : 'ghost'"
+                class="h-7 text-[11px]"
+                @click="marketFilter = filter.value"
+              >
+                {{ filter.label }}
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent class="p-0">
+            <div class="hidden grid-cols-[minmax(0,1.5fr)_80px_90px_120px_90px] items-center gap-2 border-y bg-muted/30 px-3 py-1.5 text-[10px] text-muted-foreground sm:grid">
+              <span>材料</span>
+              <span class="text-right">基础价</span>
+              <span class="text-right">市场价</span>
+              <span class="text-right">公会收购 / 出售</span>
+              <span class="text-right">操作</span>
+            </div>
+            <div class="max-h-[520px] overflow-y-auto">
+              <div
+                v-for="row in filteredRows"
+                :key="row.id"
+                class="cursor-pointer border-b px-3 py-2 transition-colors last:border-b-0 hover:bg-muted/40"
+                :class="selected === row.id ? 'bg-primary/5' : ''"
+                @click="selectMaterial(row.id)"
+              >
+                <div class="flex flex-wrap items-center gap-2 sm:grid sm:grid-cols-[minmax(0,1.5fr)_80px_90px_120px_90px]">
+                  <div class="flex min-w-0 items-center gap-2">
+                    <FactoryIcon :id="row.id" size="lg" />
+                    <div class="min-w-0">
+                      <div class="truncate text-sm font-medium">{{ row.name }}</div>
+                      <div class="text-[10px] text-muted-foreground">{{ MATERIALS[row.id].tier }}</div>
+                    </div>
+                  </div>
+                  <span class="text-[11px] tabular-nums text-muted-foreground sm:text-right">{{ baseOf(row.id) }}</span>
+                  <span class="flex items-center gap-1 text-[11px] tabular-nums sm:justify-end">
+                    {{ store.priceOf(row.id).toFixed(2) }}
+                    <span :class="deltaOf(row.id) >= 0 ? 'text-emerald-500' : 'text-destructive'">
+                      {{ deltaOf(row.id) >= 0 ? '+' : '' }}{{ deltaOf(row.id).toFixed(0) }}%
+                    </span>
+                  </span>
+                  <span class="text-[11px] tabular-nums text-muted-foreground sm:text-right">
+                    {{ factionBuyPrice(row.id).toFixed(2) }} / {{ factionSellPrice(row.id).toFixed(2) }}
+                  </span>
+                  <div class="ml-auto flex gap-1 sm:ml-0 sm:justify-end">
+                    <Button size="sm" variant="outline" class="h-7 px-2 text-[11px]" @click.stop="openTrade(row.id, 'buy')">
+                      <ArrowDown class="mr-0.5 h-3 w-3" />买
+                    </Button>
+                    <Button size="sm" variant="outline" class="h-7 px-2 text-[11px]" @click.stop="openTrade(row.id, 'sell')">
+                      <ArrowUp class="mr-0.5 h-3 w-3" />卖
+                    </Button>
+                  </div>
+                </div>
+              </div>
+              <div v-if="!filteredRows.length" class="p-8 text-center text-xs text-muted-foreground">没有匹配的材料</div>
+            </div>
+          </CardContent>
+        </Card>
 
-    <!-- 我的挂单 -->
-    <div class="mb-2 flex items-center gap-2">
-      <span class="text-sm font-medium">我的挂单</span>
-      <span class="text-xs text-muted-foreground">{{ store.market.orders.length }} 笔 · 占用仓库或冻结星币，撤回返还</span>
-    </div>
-    <div v-if="!store.market.orders.length" class="mb-6 rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">
-      暂无挂单
-    </div>
-    <div v-else class="mb-6 grid gap-2 md:grid-cols-2">
-      <Card v-for="o in store.market.orders" :key="o.id">
-        <CardContent class="flex flex-wrap items-center gap-2 p-3">
-          <FactoryIcon :id="o.material" size="sm" class="text-foreground" />
-          <span class="text-sm font-medium">{{ MATERIALS[o.material].name }}</span>
-          <Badge variant="outline" class="text-[10px]">{{ o.side === 'buy' ? '买入' : '卖出' }}</Badge>
-          <span class="text-xs text-muted-foreground tabular-nums">×{{ formatNumber(o.amount) }} @ {{ o.price }}</span>
-          <span class="text-xs text-muted-foreground">{{ leftText(o) }}</span>
-          <Button size="sm" variant="ghost" class="ml-auto text-destructive hover:text-destructive" @click="cancel(o.id)">撤回</Button>
-        </CardContent>
-      </Card>
-    </div>
+        <!-- 订单与记录 -->
+        <Card>
+          <CardHeader class="gap-2 pb-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle class="text-base">订单中心</CardTitle>
+              <div class="flex flex-wrap gap-1">
+                <Button
+                  v-for="tab in listTabs"
+                  :key="tab.id"
+                  size="sm"
+                  :variant="activeList === tab.id ? 'secondary' : 'ghost'"
+                  class="h-7 text-[11px]"
+                  @click="activeList = tab.id"
+                >
+                  {{ tab.label }}
+                  <Badge variant="outline" class="ml-1 text-[9px]">{{ tab.count }}</Badge>
+                </Button>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent class="space-y-2">
+            <!-- 公开挂单 -->
+            <template v-if="activeList === 'public'">
+              <div v-if="!store.marketBook.length" class="rounded-md border border-dashed p-6 text-center text-xs text-muted-foreground">
+                暂无公开挂单
+              </div>
+              <div v-else class="grid gap-2 md:grid-cols-2">
+                <div v-for="o in store.marketBook" :key="`public-${o.id}`" class="flex items-center gap-2 rounded-lg border p-2">
+                  <FactoryIcon :id="o.material" size="md" />
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 text-xs">
+                      <span class="truncate font-medium">{{ MATERIALS[o.material].name }}</span>
+                      <Badge :variant="o.side === 'buy' ? 'secondary' : 'outline'" class="text-[9px]">{{ o.side === 'buy' ? '买' : '卖' }}</Badge>
+                      <Badge v-if="o.mine" variant="outline" class="text-[9px]">我的</Badge>
+                    </div>
+                    <div class="text-[10px] tabular-nums text-muted-foreground">{{ o.price }} 星币 × {{ formatNumber(o.amount) }} · {{ o.ownerName }}</div>
+                  </div>
+                </div>
+              </div>
+            </template>
 
-    <!-- 成交记录 -->
-    <div class="mb-2 text-sm font-medium">成交记录</div>
-    <div v-if="!store.market.log.length" class="rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">
-      暂无成交
-    </div>
-    <div v-else class="overflow-hidden rounded-lg border">
-      <div
-        v-for="(e, i) in reversedLog"
-        :key="i"
-        class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-3 py-1.5 text-xs last:border-b-0"
-      >
-        <FactoryIcon :id="e.material" size="sm" class="text-foreground" />
-        <span>{{ e.side === 'buy' ? '买入' : '卖出' }} {{ MATERIALS[e.material].name }} ×{{ formatNumber(e.units) }}</span>
-        <span class="tabular-nums text-muted-foreground">@ {{ e.price }}</span>
-        <span class="text-muted-foreground">{{ e.counterparty === 'faction' ? '矿业公会' : '玩家挂单' }}</span>
-        <span v-if="e.fee > 0" class="ml-auto text-muted-foreground tabular-nums">手续费 {{ e.fee.toFixed(2) }}</span>
+            <!-- 我的挂单 -->
+            <template v-else-if="activeList === 'mine'">
+              <div v-if="!store.market.orders.length" class="rounded-md border border-dashed p-6 text-center text-xs text-muted-foreground">
+                暂无我的挂单
+              </div>
+              <div v-else class="grid gap-2 md:grid-cols-2">
+                <div v-for="o in store.market.orders" :key="o.id" class="flex items-center gap-2 rounded-lg border p-2">
+                  <FactoryIcon :id="o.material" size="md" />
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 text-xs">
+                      <span class="truncate font-medium">{{ MATERIALS[o.material].name }}</span>
+                      <Badge :variant="o.side === 'buy' ? 'secondary' : 'outline'" class="text-[9px]">{{ o.side === 'buy' ? '买' : '卖' }}</Badge>
+                    </div>
+                    <div class="text-[10px] tabular-nums text-muted-foreground">{{ o.price }} 星币 × {{ formatNumber(o.amount) }} · {{ leftText(o) }}</div>
+                  </div>
+                  <Button size="sm" variant="ghost" class="h-7 px-2 text-[10px] text-destructive hover:text-destructive" @click="cancel(o.id)">
+                    撤回
+                  </Button>
+                </div>
+              </div>
+            </template>
+
+            <!-- 成交记录 -->
+            <template v-else>
+              <div v-if="!reversedLog.length" class="rounded-md border border-dashed p-6 text-center text-xs text-muted-foreground">
+                暂无成交记录
+              </div>
+              <div v-else class="overflow-hidden rounded-lg border">
+                <div
+                  v-for="(e, i) in reversedLog"
+                  :key="i"
+                  class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-3 py-2 text-xs last:border-b-0"
+                >
+                  <FactoryIcon :id="e.material" size="sm" />
+                  <span>{{ e.side === 'buy' ? '买入' : '卖出' }} {{ MATERIALS[e.material].name }} ×{{ formatNumber(e.units) }}</span>
+                  <span class="tabular-nums text-muted-foreground">@ {{ e.price }}</span>
+                  <span class="text-muted-foreground">{{ e.counterparty === 'faction' ? '矿业公会' : '玩家挂单' }}</span>
+                  <span v-if="e.fee > 0" class="ml-auto tabular-nums text-muted-foreground">手续费 {{ e.fee.toFixed(2) }}</span>
+                </div>
+              </div>
+            </template>
+          </CardContent>
+        </Card>
       </div>
+
+      <!-- 快速交易 -->
+      <aside class="xl:sticky xl:top-4">
+        <Card class="border-primary/20 shadow-lg">
+          <CardHeader class="pb-3">
+            <CardTitle class="flex items-center gap-2 text-base"><Zap class="h-4 w-4 text-primary" />快速交易</CardTitle>
+            <CardDescription v-if="selected" class="flex items-center gap-1.5 text-xs">
+              <FactoryIcon :id="selected" size="sm" />
+              {{ MATERIALS[selected].name }}
+              <span class="text-muted-foreground">· 基础价 {{ baseOf(selected) }}</span>
+            </CardDescription>
+          </CardHeader>
+          <CardContent v-if="selected" class="space-y-3">
+            <div class="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+              <button
+                type="button"
+                class="rounded-md py-1.5 text-xs font-medium transition-colors"
+                :class="side === 'buy' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'"
+                @click="setSide('buy')"
+              >
+                <ArrowDown class="mr-1 inline h-3.5 w-3.5" />买入
+              </button>
+              <button
+                type="button"
+                class="rounded-md py-1.5 text-xs font-medium transition-colors"
+                :class="side === 'sell' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'"
+                @click="setSide('sell')"
+              >
+                <ArrowUp class="mr-1 inline h-3.5 w-3.5" />卖出
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div class="rounded-md border p-2">
+                <div class="text-[10px] text-muted-foreground">公会收购</div>
+                <div class="text-xs font-medium tabular-nums">{{ factionBuyPrice(selected).toFixed(2) }}</div>
+              </div>
+              <div class="rounded-md border p-2">
+                <div class="text-[10px] text-muted-foreground">公会出售</div>
+                <div class="text-xs font-medium tabular-nums">{{ factionSellPrice(selected).toFixed(2) }}</div>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-muted-foreground">价格</span>
+                <button type="button" class="text-[10px] text-primary hover:underline" @click="useGuildPrice">
+                  使用公会价
+                </button>
+              </div>
+              <Input v-model="priceStr" type="number" min="0" step="0.01" class="h-8 text-xs" />
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-muted-foreground">数量</span>
+                <span class="text-[10px] text-muted-foreground">{{ side === 'sell' ? `库存 ${formatNumber(stockOf(selected))}` : `可买 ${formatNumber(maxBuy())}` }}</span>
+              </div>
+              <Input v-model="amountStr" type="number" min="1" step="1" class="h-8 text-xs" />
+              <div class="flex gap-1">
+                <Button v-for="n in [10, 100]" :key="n" size="sm" variant="outline" class="h-6 flex-1 text-[10px]" @click="setAmount(n)">{{ n }}</Button>
+                <Button size="sm" variant="outline" class="h-6 flex-1 text-[10px]" @click="setMax">最大</Button>
+              </div>
+            </div>
+
+            <div class="space-y-1 rounded-md bg-muted/50 p-2 text-[11px]">
+              <div class="flex justify-between"><span class="text-muted-foreground">{{ side === 'buy' ? '预计支出' : '预计收入' }}</span><span class="font-medium tabular-nums">{{ totalPreview }}</span></div>
+              <div v-if="side === 'sell'" class="flex justify-between"><span class="text-muted-foreground">手续费</span><span class="font-medium tabular-nums">{{ feePreview }}</span></div>
+              <div class="flex justify-between"><span class="text-muted-foreground">挂单占用</span><span class="font-medium">{{ side === 'buy' ? '冻结星币' : '占用库存' }}</span></div>
+            </div>
+
+            <div v-if="priceWarning" class="rounded-md border border-amber-500/30 bg-amber-500/5 px-2 py-1.5 text-[10px] text-amber-700 dark:text-amber-300">
+              {{ priceWarning }}
+            </div>
+
+            <Button class="w-full" :disabled="!canSubmit" @click="submit">
+              <ArrowDown v-if="side === 'buy'" class="mr-1 h-4 w-4" />
+              <ArrowUp v-else class="mr-1 h-4 w-4" />
+              {{ side === 'buy' ? '提交买单' : '提交卖单' }}
+            </Button>
+            <p class="text-center text-[10px] text-muted-foreground">挂单 7 天未成交会自动撤回</p>
+          </CardContent>
+          <CardContent v-else class="py-10 text-center text-xs text-muted-foreground">
+            从左侧行情选择一种材料开始交易
+          </CardContent>
+        </Card>
+      </aside>
     </div>
   </div>
 </template>
@@ -165,14 +296,14 @@
 <script setup lang="ts">
   import { computed, ref } from 'vue'
   import { toast } from 'vue-sonner'
-  import { Coins, Handshake, Percent, Users } from 'lucide-vue-next'
+  import { Activity, ArrowDown, ArrowUp, Coins, Handshake, Percent, Search, Timer, Users, Zap } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
-  import { Card, CardContent } from '@/components/ui/card'
+  import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
   import { Input } from '@/components/ui/input'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
-import FactoryFactions from '@/components/factory/FactoryFactions.vue'
-import FactoryToolDialog from '@/components/factory/FactoryToolDialog.vue'
+  import FactoryFactions from '@/components/factory/FactoryFactions.vue'
+  import FactoryToolDialog from '@/components/factory/FactoryToolDialog.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { MATERIALS } from '@/config/factory/materials'
   import { basePrice, factionBuyPrice, factionSellPrice, tradableMaterials } from '@/config/factory/market'
@@ -183,31 +314,47 @@ import FactoryToolDialog from '@/components/factory/FactoryToolDialog.vue'
   const store = useFactoryStore()
 
   const rows = tradableMaterials().map(id => ({ id, name: MATERIALS[id].name }))
-
-  const editorOpen = ref<MaterialId | null>(null)
+  const selected = ref<MaterialId>(rows[0]?.id ?? 'ironPlate')
   const side = ref<OrderSide>('buy')
-  const priceStr = ref('')
+  const priceStr = ref(rows[0] ? factionSellPrice(rows[0].id).toFixed(2) : '')
   const amountStr = ref('1')
+  const search = ref('')
+  const marketFilter = ref<'all' | 'raw' | 'intermediate' | 'advanced'>('all')
+  const activeList = ref<'public' | 'mine' | 'log'>('public')
 
-  const reversedLog = computed(() => [...store.market.log].reverse().slice(0, 12))
+  const marketFilters = [
+    { value: 'all', label: '全部' },
+    { value: 'raw', label: '原料' },
+    { value: 'intermediate', label: '中间品' },
+    { value: 'advanced', label: '高级品' }
+  ] as const
+  const listTabs = computed(() => [
+    { id: 'public' as const, label: '市场挂单', count: store.marketBook.length },
+    { id: 'mine' as const, label: '我的挂单', count: store.market.orders.length },
+    { id: 'log' as const, label: '成交记录', count: store.market.log.length }
+  ])
 
-  function baseOf(id: MaterialId): string {
-    return basePrice(id).toFixed(2)
+  const filteredRows = computed(() => {
+    const query = search.value.trim().toLowerCase()
+    return rows.filter(row => {
+      if (marketFilter.value !== 'all') {
+        const tier = Number(MATERIALS[row.id].tier.slice(1))
+        if (marketFilter.value === 'raw' && tier !== 0 && tier !== 10) return false
+        if (marketFilter.value === 'intermediate' && (tier < 1 || tier > 4)) return false
+        if (marketFilter.value === 'advanced' && (tier < 5 || tier > 9)) return false
+      }
+      return !query || row.name.toLowerCase().includes(query) || row.id.toLowerCase().includes(query)
+    })
+  })
+
+  const stockOf = (id: MaterialId) => store.factory.stock[id] ?? 0
+  const maxBuy = () => {
+    const price = Number(priceStr.value)
+    return price > 0 ? Math.floor(store.market.credit / price) : 0
   }
-
-  function openEditor(id: MaterialId, s: OrderSide) {
-    editorOpen.value = id
-    side.value = s
-    priceStr.value = (s === 'buy' ? factionSellPrice(id) : factionBuyPrice(id)).toFixed(2)
-    amountStr.value = '1'
-  }
-
-  function closeEditor() {
-    editorOpen.value = null
-  }
-
   const priceNum = computed(() => Number(priceStr.value))
   const amountNum = computed(() => Math.floor(Number(amountStr.value)))
+  const canSubmit = computed(() => Boolean(selected.value) && Number.isFinite(priceNum.value) && priceNum.value > 0 && amountNum.value > 0)
   const totalPreview = computed(() =>
     Number.isFinite(priceNum.value) && Number.isFinite(amountNum.value) ? (priceNum.value * amountNum.value).toFixed(2) : '0.00'
   )
@@ -216,33 +363,70 @@ import FactoryToolDialog from '@/components/factory/FactoryToolDialog.vue'
       ? (priceNum.value * amountNum.value * store.feeRate).toFixed(2)
       : '0.00'
   )
-
   const priceWarning = computed(() => {
-    const id = editorOpen.value
-    if (!id || !Number.isFinite(priceNum.value) || priceNum.value <= 0) return ''
+    if (!selected.value || !Number.isFinite(priceNum.value) || priceNum.value <= 0) return ''
     if (side.value === 'sell') {
-      const guild = factionBuyPrice(id)
-      if (priceNum.value > guild + 0.001) return `你的卖价 ${priceNum.value.toFixed(2)} 高于公会收购价 ${guild.toFixed(2)}，公会不会买入，只能等其他玩家接单。`
+      const guild = factionBuyPrice(selected.value)
+      if (priceNum.value > guild + 0.001) return `卖价 ${priceNum.value.toFixed(2)} 高于公会收购价 ${guild.toFixed(2)}，公会不会接单，只能等其他玩家。`
     } else {
-      const guild = factionSellPrice(id)
-      if (priceNum.value < guild - 0.001) return `你的买价 ${priceNum.value.toFixed(2)} 低于公会出售价 ${guild.toFixed(2)}，公会不会卖给你，只能等其他玩家卖出。`
+      const guild = factionSellPrice(selected.value)
+      if (priceNum.value < guild - 0.001) return `买价 ${priceNum.value.toFixed(2)} 低于公会出售价 ${guild.toFixed(2)}，公会不会卖给你，只能等其他玩家。`
     }
     return ''
   })
 
-  function submit() {
-    if (!editorOpen.value) return
-    const material = editorOpen.value
-    const result = store.placeOrder(side.value, material, priceNum.value, amountNum.value)
+  const reversedLog = computed(() => [...store.market.log].reverse().slice(0, 20))
+
+  function baseOf(id: MaterialId): string {
+    return basePrice(id).toFixed(2)
+  }
+
+  function deltaOf(id: MaterialId): number {
+    return ((store.priceOf(id) - basePrice(id)) / basePrice(id)) * 100
+  }
+
+  function openTrade(id: MaterialId, nextSide: OrderSide): void {
+    selected.value = id
+    side.value = nextSide
+    priceStr.value = (nextSide === 'buy' ? factionSellPrice(id) : factionBuyPrice(id)).toFixed(2)
+    amountStr.value = '1'
+  }
+
+  function selectMaterial(id: MaterialId): void {
+    selected.value = id
+    useGuildPrice()
+  }
+
+  function setSide(nextSide: OrderSide): void {
+    side.value = nextSide
+    useGuildPrice()
+  }
+
+  function useGuildPrice(): void {
+    if (!selected.value) return
+    priceStr.value = (side.value === 'buy' ? factionSellPrice(selected.value) : factionBuyPrice(selected.value)).toFixed(2)
+  }
+
+  function setAmount(n: number): void {
+    amountStr.value = String(n)
+  }
+
+  function setMax(): void {
+    amountStr.value = String(Math.max(1, side.value === 'sell' ? stockOf(selected.value) : maxBuy()))
+  }
+
+  function submit(): void {
+    if (!selected.value) return
+    const result = store.placeOrder(side.value, selected.value, priceNum.value, amountNum.value)
     if (result.ok) {
-      toast.success(`挂单已提交：${side.value === 'buy' ? '买入' : '卖出'} ${MATERIALS[material].name} ×${amountNum.value}`)
-      closeEditor()
+      toast.success(`挂单已提交：${side.value === 'buy' ? '买入' : '卖出'} ${MATERIALS[selected.value].name} ×${amountNum.value}`)
+      amountStr.value = '1'
     } else {
       toast.error(result.reason ?? '挂单失败')
     }
   }
 
-  function cancel(id: string) {
+  function cancel(id: string): void {
     if (store.cancelOrder(id)) toast.success('挂单已撤回')
   }
 
