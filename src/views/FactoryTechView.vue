@@ -1,76 +1,102 @@
 <template>
   <div :class="props.embedded ? '' : 'container mx-auto p-4 sm:p-6'">
-    <!-- 概览 -->
-    <div class="mb-4 flex flex-wrap items-center gap-3 sm:mb-6">
-      <Card class="flex-1 min-w-[14rem]">
-        <CardContent class="flex items-center justify-between p-3 sm:p-4">
-          <div class="flex items-center gap-2 text-sm font-medium">
-            <FlaskConical class="h-4 w-4 text-primary" />实验室槽位
-          </div>
-          <div class="text-sm tabular-nums">
-            <span class="font-medium">{{ boundSlots }}</span>
-            <span class="text-muted-foreground"> / {{ totalLabSlots }}</span>
-          </div>
-        </CardContent>
-      </Card>
-      <Card class="flex-1 min-w-[14rem]">
-        <CardContent class="flex items-center justify-between p-3 sm:p-4">
-          <div class="flex items-center gap-2 text-sm font-medium">
-            <CheckCircle2 class="h-4 w-4 text-primary" />已完成科技
-          </div>
-          <div class="text-sm tabular-nums">
-            <span class="font-medium">{{ doneCount }}</span>
-            <span class="text-muted-foreground"> / 42</span>
-          </div>
-        </CardContent>
-      </Card>
+    <!-- 科研概览 -->
+    <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h2 class="flex items-center gap-2 text-lg font-semibold">
+          <FlaskConical class="h-5 w-5 text-primary" />科技研发
+        </h2>
+        <p class="mt-0.5 text-xs text-muted-foreground">实验室槽位绑定科技，消耗对应科技包推进研究。</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <Badge variant="outline" class="gap-1"><FlaskConical class="h-3.5 w-3.5" />实验室 {{ boundSlots }} / {{ totalLabSlots }}</Badge>
+        <Badge variant="secondary" class="gap-1"><CheckCircle2 class="h-3.5 w-3.5" />完成 {{ doneCount }} / 42</Badge>
+      </div>
     </div>
 
+    <Card v-if="totalLabSlots === 0" class="mb-4 border-dashed">
+      <CardContent class="flex flex-wrap items-center justify-between gap-3 p-4">
+        <div class="flex items-center gap-3">
+          <FlaskConical class="h-6 w-6 text-primary" />
+          <div>
+            <div class="text-sm font-medium">还没有可用的实验室</div>
+            <div class="text-xs text-muted-foreground">先在生产页建造实验室，研究才能开始。</div>
+          </div>
+        </div>
+        <Button size="sm" @click="goFactory">去建造实验室</Button>
+      </CardContent>
+    </Card>
+
     <!-- 进行中的研究 -->
-    <div v-if="activeResearch.length" class="mb-4 grid gap-3 sm:mb-6 md:grid-cols-2 xl:grid-cols-3">
-      <Card v-for="row in activeResearch" :key="row.techId">
+    <div v-if="activeResearch.length" class="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <Card v-for="row in activeResearch" :key="row.techId" class="border-primary/30">
         <CardHeader class="pb-2">
           <CardTitle class="flex items-center justify-between text-sm">
-            <span>{{ row.name }}</span>
+            <span class="flex items-center gap-2"><span class="h-2 w-2 animate-pulse rounded-full bg-primary" />{{ row.name }}</span>
             <Badge variant="outline" class="text-[10px]">{{ row.slots }} 槽</Badge>
           </CardTitle>
         </CardHeader>
         <CardContent class="space-y-2">
           <Progress :model-value="row.percent" class="h-2" />
           <div class="flex items-center justify-between text-xs text-muted-foreground">
-            <span>{{ row.progress }} / {{ row.cost }}</span>
+            <span>{{ Math.floor(row.progress) }} / {{ row.cost }}</span>
             <Button variant="ghost" size="sm" class="h-6 px-2 text-xs" @click="cancel(row.techId)">取消</Button>
           </div>
         </CardContent>
       </Card>
     </div>
 
-    <!-- 六层科技 -->
-    <div v-for="layer in [1, 2, 3, 4, 5, 6]" :key="layer" class="mb-5">
-      <div class="mb-2 flex flex-wrap items-center gap-2">
-        <h3 class="text-sm font-medium">第 {{ layer }} 层</h3>
-        <div class="flex items-center gap-1.5">
-          <MaterialToken v-for="p in layerPacks(layer)" :key="p" :id="p" size="xs" hide-name />
-        </div>
-        <span class="text-xs text-muted-foreground">{{ TECHS.filter(t => t.layer === layer).length }} 项</span>
+    <!-- 筛选与搜索 -->
+    <div class="mb-4 flex flex-wrap items-center gap-2">
+      <div class="relative w-full sm:w-64">
+        <Search class="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+        <Input v-model="search" placeholder="搜索科技或解锁内容…" class="h-8 pl-8 text-xs" />
       </div>
-      <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-        <Card v-for="tech in TECHS.filter(t => t.layer === layer)" :key="tech.id" :class="statusOf(tech).done ? '' : 'opacity-90'">
+      <Button
+        v-for="filter in statusFilters"
+        :key="filter.value"
+        size="sm"
+        :variant="statusFilter === filter.value ? 'secondary' : 'ghost'"
+        class="h-8 text-xs"
+        @click="statusFilter = filter.value"
+      >
+        {{ filter.label }}
+      </Button>
+      <span class="text-[11px] text-muted-foreground">{{ filteredCount }} 项</span>
+    </div>
+
+    <!-- 六层科技 -->
+    <div v-for="group in visibleLayers" :key="group.layer" class="mb-5">
+      <div class="mb-2 flex flex-wrap items-center gap-2">
+        <h3 class="text-sm font-medium">第 {{ group.layer }} 层</h3>
+        <div class="flex items-center gap-1.5">
+          <MaterialToken v-for="p in layerPacks(group.layer)" :key="p" :id="p" size="xs" hide-name />
+        </div>
+        <span class="text-xs text-muted-foreground">{{ group.items.length }} 项</span>
+      </div>
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <Card
+          v-for="tech in group.items"
+          :key="tech.id"
+          class="flex flex-col"
+          :class="statusOf(tech).done ? 'opacity-80' : statusOf(tech).researching ? 'border-primary/40' : ''"
+        >
           <CardHeader class="pb-2">
             <div class="flex items-start justify-between gap-2">
-              <CardTitle class="flex items-center gap-1.5 text-sm sm:text-base">
+              <CardTitle class="flex items-center gap-1.5 text-sm">
                 <span class="text-xs tabular-nums text-muted-foreground">#{{ tech.index }}</span>
                 {{ tech.name }}
               </CardTitle>
-              <Badge v-if="statusOf(tech).done" variant="secondary" class="text-[10px]">已完成</Badge>
-              <Badge v-else-if="statusOf(tech).researching" variant="outline" class="text-[10px] text-primary">研究中</Badge>
-              <Badge v-else-if="statusOf(tech).available" variant="outline" class="text-[10px]">可研究</Badge>
-              <Badge v-else variant="outline" class="text-[10px] text-muted-foreground">前置不足</Badge>
+              <Badge v-if="statusOf(tech).done" variant="secondary" class="shrink-0 text-[10px]">已完成</Badge>
+              <Badge v-else-if="statusOf(tech).researching" variant="outline" class="shrink-0 text-[10px] text-primary">研究中</Badge>
+              <Badge v-else-if="statusOf(tech).available" variant="outline" class="shrink-0 text-[10px]">可研究</Badge>
+              <Badge v-else variant="outline" class="shrink-0 text-[10px] text-muted-foreground">未解锁</Badge>
             </div>
           </CardHeader>
-          <CardContent class="space-y-2">
-            <div class="text-xs text-muted-foreground">
-              研究单位 <span class="font-medium text-foreground tabular-nums">{{ tech.cost }}</span>
+          <CardContent class="flex flex-1 flex-col gap-2">
+            <div class="flex items-center justify-between text-xs text-muted-foreground">
+              <span>研究需求 <span class="font-medium text-foreground tabular-nums">{{ tech.cost }}</span></span>
+              <span class="text-[10px]">{{ tech.layer }} 层</span>
             </div>
             <div v-if="tech.requires.length" class="flex flex-wrap items-center gap-1.5 text-xs">
               <span class="text-muted-foreground">前置</span>
@@ -81,25 +107,23 @@
             <div class="text-xs leading-relaxed text-muted-foreground">
               解锁：<span class="text-foreground">{{ tech.unlocks.join('、') }}</span>
             </div>
-
             <Progress v-if="statusOf(tech).researching" :model-value="statusOf(tech).percent" class="h-1.5" />
-
-            <div class="pt-1">
-              <Button
-                v-if="statusOf(tech).available"
-                size="sm"
-                :disabled="boundSlots >= totalLabSlots || totalLabSlots === 0"
-                @click="start(tech.id)"
-              >
-                开始研究
-              </Button>
-              <span v-else-if="!statusOf(tech).done && !statusOf(tech).researching" class="text-xs text-muted-foreground">
-                {{ totalLabSlots === 0 ? '需要先建造实验室' : '完成前置后解锁' }}
-              </span>
+            <div class="mt-auto pt-1">
+              <template v-if="statusOf(tech).available">
+                <Button size="sm" class="w-full" @click="start(tech.id)">开始研究</Button>
+                <p v-if="totalLabSlots === 0" class="mt-1 text-[10px] text-muted-foreground">需要先建造实验室</p>
+                <p v-else-if="boundSlots >= totalLabSlots" class="mt-1 text-[10px] text-muted-foreground">实验室槽位已满</p>
+              </template>
+              <Button v-else-if="statusOf(tech).researching" size="sm" variant="outline" class="w-full" @click="cancel(tech.id)">取消研究</Button>
+              <span v-else-if="!statusOf(tech).done" class="text-xs text-muted-foreground">完成前置科技后解锁</span>
             </div>
           </CardContent>
         </Card>
       </div>
+    </div>
+
+    <div v-if="visibleLayers.length === 0" class="rounded-lg border border-dashed p-8 text-center text-xs text-muted-foreground">
+      没有匹配的科技
     </div>
 
     <!-- 无限研究 -->
@@ -130,12 +154,14 @@
 </template>
 
 <script setup lang="ts">
-  import { computed } from 'vue'
-  import { CheckCircle2, FlaskConical, Lock } from 'lucide-vue-next'
+  import { computed, ref } from 'vue'
+  import { useRouter } from 'vue-router'
   import { toast } from 'vue-sonner'
+  import { CheckCircle2, FlaskConical, Lock, Search } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+  import { Input } from '@/components/ui/input'
   import { Progress } from '@/components/ui/progress'
   import MaterialToken from '@/components/factory/MaterialToken.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
@@ -144,10 +170,10 @@
 
   const props = defineProps<{ embedded?: boolean }>()
   const store = useFactoryStore()
+  const router = useRouter()
 
   const doneSet = computed(() => new Set(store.factory.techs))
   const doneCount = computed(() => store.factory.techs.length)
-
   const totalLabSlots = computed(() =>
     store.factory.buildings.filter(b => b.type === 'lab' && b.enabled).reduce((a, b) => a + b.slots.length, 0)
   )
@@ -156,17 +182,30 @@
   )
 
   const infiniteUnlocked = computed(() => store.factory.techs.includes('infiniteResearch'))
-
-  function layerPacks(layer: number): MaterialId[] {
-    return (LAYER_PACKS[layer] as MaterialId[]) ?? []
-  }
+  const search = ref('')
+  const statusFilters = [
+    { value: 'all', label: '全部' },
+    { value: 'available', label: '可研究' },
+    { value: 'researching', label: '研究中' },
+    { value: 'done', label: '已完成' },
+    { value: 'locked', label: '未解锁' }
+  ] as const
+  const statusFilter = ref<(typeof statusFilters)[number]['value']>('all')
 
   function statusOf(tech: (typeof TECHS)[number]) {
     const done = store.factory.techs.includes(tech.id)
     const progress = store.factory.researchProgress[tech.id] ?? 0
     const researching = !done && progress > 0
     const available = !done && !researching && tech.requires.every(r => store.factory.techs.includes(r))
-    return { done, researching, available, progress, percent: Math.min(100, (progress / tech.cost) * 100), cost: tech.cost }
+    return {
+      done,
+      researching,
+      available,
+      locked: !done && !researching && !available,
+      progress,
+      percent: Math.min(100, (progress / tech.cost) * 100),
+      cost: tech.cost
+    }
   }
 
   const activeResearch = computed(() =>
@@ -175,13 +214,48 @@
       .map(t => ({ techId: t.id, name: t.name, cost: t.cost, progress: Math.floor(t.progress), percent: t.percent, slots: slotCountOf(t.id) }))
   )
 
+  const visibleLayers = computed(() => {
+    const query = search.value.trim().toLowerCase()
+    return [1, 2, 3, 4, 5, 6]
+      .map(layer => ({
+        layer,
+        items: TECHS.filter(tech => {
+          if (tech.layer !== layer) return false
+          const status = statusOf(tech)
+          if (statusFilter.value !== 'all' && !status[statusFilter.value]) return false
+          if (!query) return true
+          return tech.name.toLowerCase().includes(query) || tech.unlocks.join(' ').toLowerCase().includes(query)
+        })
+      }))
+      .filter(group => group.items.length > 0)
+  })
+  const filteredCount = computed(() => visibleLayers.value.reduce((sum, group) => sum + group.items.length, 0))
+
+  function layerPacks(layer: number): MaterialId[] {
+    return (LAYER_PACKS[layer] as MaterialId[]) ?? []
+  }
+
   function slotCountOf(techId: TechId): number {
     return store.factory.buildings.filter(b => b.type === 'lab').reduce((a, b) => a + b.slots.filter(s => s.techId === techId).length, 0)
   }
 
   function start(techId: TechId) {
+    if (totalLabSlots.value === 0) {
+      toast.error('需要先建造实验室', { description: '去生产页建造实验室后再开始研究。' })
+      return
+    }
+    if (boundSlots.value >= totalLabSlots.value) {
+      toast.error('实验室槽位已满', { description: '取消一项研究或升级实验室后再试。' })
+      return
+    }
     if (!store.startResearch(techId)) {
-      toast.error('没有空闲的实验室槽位')
+      toast.error('无法开始研究', { description: '前置科技未完成，或实验室当前不可用。' })
+      return
+    }
+    toast.success(`已开始研究：${TECH_MAP[techId].name}`)
+    const layer = TECH_MAP[techId].layer
+    if (layerPacks(layer).some(pack => (store.factory.stock[pack] ?? 0) < 1)) {
+      toast.info('研究已开始，但科技包不足', { description: `请先生产 ${layerPacks(layer).map(id => id).join(' / ')}。` })
     }
   }
 
@@ -194,6 +268,10 @@
     }
   }
 
+  function goFactory() {
+    void router.push({ path: '/base', query: { tab: 'factory' } })
+  }
+
   function levelOf(id: InfiniteResearchId): number {
     return store.factory.infiniteResearch[id]
   }
@@ -203,7 +281,6 @@
   }
 
   const ALL_PACKS: MaterialId[] = ['automationPack', 'logisticPack', 'chemicalPack', 'militaryPack', 'productionPack', 'utilityPack']
-
   function affordInfinite(meta: (typeof INFINITE_RESEARCH)[number]): boolean {
     const cost = costOf(meta)
     return ALL_PACKS.every(p => (store.factory.stock[p] ?? 0) >= cost)
@@ -211,5 +288,6 @@
 
   function buy(id: InfiniteResearchId) {
     if (!store.buyInfinite(id)) toast.error('科技包不足')
+    else toast.success(`无限研究已升级：${INFINITE_RESEARCH.find(meta => meta.id === id)?.name ?? id}`)
   }
 </script>

@@ -7,9 +7,8 @@
             <FactoryIcon :id="instance.type" size="md" class="text-foreground" />
             {{ def.name }}
             <Badge variant="secondary">Lv {{ instance.level }}</Badge>
-            <Badge v-if="isMiner" variant="outline">{{ instance.coalMode ? '燃煤' : '电驱' }}</Badge>
-            <Badge v-else-if="def.coalPerSlot" variant="outline">燃煤</Badge>
-            <Badge v-else-if="instance.coalMode" variant="outline">燃煤</Badge>
+            <Badge v-if="def.canElectrify" variant="outline">{{ instance.coalMode ? '燃煤' : '电驱' }}</Badge>
+            <Badge v-else-if="def.coalPerSlot" variant="outline" class="gap-1 opacity-60"><Lock class="h-3 w-3" />仅燃煤</Badge>
           </DialogTitle>
           <DialogDescription>{{ def.description }}</DialogDescription>
         </DialogHeader>
@@ -20,8 +19,11 @@
         <Button variant="outline" size="sm" @click="store.toggleBuilding(instance.id)">
           {{ instance.enabled ? '停用' : '启用' }}
         </Button>
-        <Button v-if="canToggleCoal" variant="outline" size="sm" @click="store.toggleCoalMode(instance.id)">
+        <Button v-if="def.canElectrify" variant="outline" size="sm" @click="store.toggleCoalMode(instance.id)">
           切换为{{ instance.coalMode ? '电驱' : '燃煤' }}
+        </Button>
+        <Button v-else-if="def.coalPerSlot" variant="outline" size="sm" disabled class="gap-1 opacity-50">
+          <Lock class="h-3.5 w-3.5" />仅燃煤
         </Button>
         <Button variant="outline" size="sm" :disabled="instance.level >= MAX_LEVEL" @click="onUpgrade">
           升级至 Lv{{ Math.min(instance.level + 1, MAX_LEVEL) }}
@@ -191,7 +193,6 @@
   const instance = computed(() => store.factory.buildings.find(b => b.id === props.instanceId) ?? null)
   const def = computed(() => BUILDINGS[(instance.value?.type ?? 'mine') as BuildingId])
   const isMiner = computed(() => Boolean(def.value.yieldPerSlot))
-  const canToggleCoal = computed(() => def.value.canElectrify || def.value.coalPerSlot)
   const hasNuclear = computed(() => store.factory.techs.includes('nuclear'))
   const oreOptions = computed<MaterialId[]>(() => {
     if (def.value.id === 'waterPump') return ['water']

@@ -37,7 +37,7 @@ const QUESTS: CampaignQuest[] = [
   q('1-1', 1, '荒原第一步', building('mine'), [material('ironOre', 50)], build({ stoneFurnace: 1 })),
   q('1-2', 1, '第一炉铁', produce('ironPlate', 0.3), [buildingLevel('stoneFurnace', 2)], mats({ ironPlate: 100 })),
   q('1-3', 1, '煤炭自足', material('coal', 300), [buildingLevel('mine', 2)], level({ mine: 1 })),
-  q('1-4', 1, '通电', building('boiler'), [material('coal', 200)], build({ electricFurnace: 1 })),
+  q('1-4', 1, '通电', building('boiler'), [material('coal', 200), building('lab'), research('power')], build({ electricFurnace: 1 })),
   q('1-5', 1, '电驱矿井', buildingLevel('mine', 3), [buildingLevel('electricFurnace', 1)], mats({ ironPlate: 200 })),
   q('1-6', 1, '铜的第一次', produce('copperPlate', 0.3), [material('copperOre', 200)], mats({ copperPlate: 500 })),
   q('1-7', 1, '齿轮组', produce('ironGear', 0.5), [building('assembler')], mats({ ironPlate: 300 })),

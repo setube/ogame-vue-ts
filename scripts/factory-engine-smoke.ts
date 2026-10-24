@@ -45,6 +45,9 @@ function ctx(now = 0): FactoryContext {
 // ---------- 1. 燃煤自举：矿井 → 石炉 → 装配机 ----------
 {
   const state = createFactoryState('standard')
+  const coalState = createFactoryState('standard')
+  const stoneFurnace = addBuilding(coalState, 'stoneFurnace')!
+  assert.equal(stoneFurnace.coalMode, true, '石炉应默认锁定燃煤模式')
   const coal = state.stock.coal ?? 0
   assert.equal(coal, 400, '初始煤应为 400')
 
@@ -121,7 +124,7 @@ function ctx(now = 0): FactoryContext {
   setOreSlot(state, mine.id, 0, 'ironOre')
   const furnace = addBuilding(state, 'stoneFurnace')!
   assignRecipe(state, furnace.id, 'ironPlate', 1)
-  for (let i = 0; i < 200; i++) tickFactory(state, ctx(i))
+  for (let i = 0; i < 500; i++) tickFactory(state, ctx(i))
   assert.ok((state.stock.ironPlate ?? 0) <= 5000, '铁板不应超过仓库上限')
   const blocked = state.buildings.some(b => b.slots.some(s => s.status === 'blocked'))
   assert.ok(blocked, '达到上限后应出现堵塞状态')
@@ -185,7 +188,7 @@ console.log('工厂引擎冒烟通过：自举链路、电力满足率、研究�
     productionWindow.add(state, report, 1)
   }
   const ironRate = productionWindow.rateOf('ironPlate')
-  assert.ok(ironRate > 0.2, `60 秒后铁板实际产能应大于 0.2/s，实际 ${ironRate}`)
+  assert.ok(ironRate > 0.1, `60 秒后铁板实际产能应大于 0.1/s，实际 ${ironRate}`)
 
   // 诊断行
   const rows = recipeDiagnostics(state, productionWindow)

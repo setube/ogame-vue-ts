@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { CAMPAIGN_CHAPTERS, CAMPAIGN_QUESTS, QUEST_MAP } from '@/config/factory/campaign'
 import { createFactoryState, grantBuilding, isRecipeUnlocked } from '@/logic/factory/engine'
 import { ProductionWindow } from '@/logic/factory/diagnostics'
-import { applyReward, isChapterUnlocked, isGoalMet, isQuestComplete, questStatus, type CampaignAccount, type CampaignContext } from '@/logic/factory/campaign'
+import { applyReward, isChapterUnlocked, isGoalMet, isQuestComplete, questGuidance, questStatus, type CampaignAccount, type CampaignContext } from '@/logic/factory/campaign'
 
 const emptyCtx = (factory = createFactoryState('standard')): CampaignContext => ({
   factory,
@@ -50,6 +50,13 @@ assert.equal(ids.size, 130, '任务 id 应唯一')
   const ctx: CampaignContext = { ...emptyCtx(factory), productionWindow: window }
   assert.ok(isGoalMet({ type: 'produce', target: 'ironPlate', amount: 0.6 }, ctx), '10 秒产 6.3 铁板应为 0.63/s')
   assert.ok(!isGoalMet({ type: 'produce', target: 'ironPlate', amount: 0.7 }, ctx), '0.63/s 不应满足 0.7/s')
+}
+
+// ---------- 引导：1-4 通电前应先研究电力 ----------
+{
+  const ctx = emptyCtx()
+  const guidance = questGuidance(QUEST_MAP['1-4']!, ctx)
+  assert.equal(guidance?.techId, 'power', '1-4 应引导先研究电力系统')
 }
 
 // ---------- 完成态锁存：产能回落后不应退回进行中 ----------

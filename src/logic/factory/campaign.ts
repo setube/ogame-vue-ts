@@ -2,6 +2,9 @@ import type { BuildingId, CampaignGoal, CampaignQuest, CampaignReward, Equipment
 import { instanceCount, totalLevel, grantBuilding, upgradeBuildingFree } from './engine'
 import type { ProductionWindow } from './diagnostics'
 import { CAMPAIGN_QUESTS } from '@/config/factory/campaign'
+import { BUILDINGS } from '@/config/factory/buildings'
+import { RECIPES } from '@/config/factory/recipes'
+import { TECH_MAP } from '@/config/factory/techs'
 
 /** 工程服等级序 */
 const SUIT_ORDER: SuitTier[] = ['basic', 'reinforced', 'modular']
@@ -75,9 +78,34 @@ export function isGoalMet(goal: CampaignGoal, ctx: CampaignContext): boolean {
   }
 }
 
-/** 任务是否完成（主目标 + 全部子目标） */
+/** 目标是否达成 */
 export function isQuestComplete(quest: CampaignQuest, ctx: CampaignContext): boolean {
   return isGoalMet(quest.main, ctx) && quest.sub.every(g => isGoalMet(g, ctx))
+}
+
+/** 当前任务缺少的科技前置，用于任务面板引导玩家先去研究 */
+export function questGuidance(quest: CampaignQuest, ctx: CampaignContext): { techId: TechId; text: string } | null {
+  const goals = [quest.main, ...quest.sub]
+  for (const goal of goals) {
+    const target = String(goal.target ?? '')
+    let techId: TechId | undefined
+
+    if (goal.type === 'building' || goal.type === 'buildingLevel') {
+      techId = BUILDINGS[target as BuildingId]?.unlockedBy as TechId | undefined
+    } else if (goal.type === 'research') {
+      techId = TECH_MAP[target as TechId]?.requires.find(required => !ctx.factory.techs.includes(required))
+    } else if (goal.type === 'produce') {
+      const recipe = RECIPES.find(entry => Object.keys(entry.outputs).includes(target) && entry.unlockedBy)
+      techId = recipe?.unlockedBy as TechId | undefined
+    }
+
+    if (!techId || ctx.factory.techs.includes(techId)) continue
+    if (goal.type === 'research') {
+      return { techId, text: `需要先完成「${TECH_MAP[techId]?.name ?? techId}」研究` }
+    }
+    return { techId, text: `需要先研究「${TECH_MAP[techId]?.name ?? techId}」` }
+  }
+  return null
 }
 
 /** 目标当前进度与阈值，供进度条显示 */
@@ -129,16 +157,16 @@ export function goalProgress(goal: CampaignGoal, ctx: CampaignContext): { curren
 }
 
 /** 章节是否解锁：前一章任务已完成（含已锁存的完成态） */
-export function isChapterUnlocked(chapter: number, ctx: CampaignContext): boolean {
+export function isChapterUnlocked(chapter: number, ctx: CampaignContext, claimed: Set<string> = new Set()): boolean {
   if (chapter <= 1) return true
   const prev = CAMPAIGN_QUESTS.filter(q => q.chapter === chapter - 1)
-  return prev.length > 0 && prev.every(q => ctx.readyQuests?.has(q.id) || isQuestComplete(q, ctx))
+  return prev.length > 0 && prev.every(q => claimed.has(q.id) || ctx.readyQuests?.has(q.id) || isQuestComplete(q, ctx))
 }
 
 /** 任务状态 */
 export function questStatus(quest: CampaignQuest, ctx: CampaignContext, claimed: Set<string>): QuestStatus {
   if (claimed.has(quest.id)) return 'claimed'
-  if (!isChapterUnlocked(quest.chapter, ctx)) return 'locked'
+  if (!isChapterUnlocked(quest.chapter, ctx, claimed)) return 'locked'
   const chapterQuests = CAMPAIGN_QUESTS.filter(q => q.chapter === quest.chapter)
   const idx = chapterQuests.findIndex(q => q.id === quest.id)
   const previous = idx > 0 ? chapterQuests[idx - 1]! : null

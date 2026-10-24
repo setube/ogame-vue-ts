@@ -115,7 +115,14 @@ export function normalizeFactoryState(state: PlanetFactory): PlanetFactory {
     rockets: state.rockets ?? 0,
     unlockedRecipes: state.unlockedRecipes ?? [],
     recipeBonus: state.recipeBonus ?? {},
-    moduleSlotBonus: state.moduleSlotBonus ?? 0
+    moduleSlotBonus: state.moduleSlotBonus ?? 0,
+    buildings: (state.buildings ?? []).map(instance => {
+      const def = BUILDINGS[instance.type]
+      if (!def) return instance
+      if (!def.canElectrify && def.coalPerSlot) return { ...instance, coalMode: true }
+      if (!def.canElectrify) return { ...instance, coalMode: undefined }
+      return instance
+    })
   }
 }
 
@@ -189,7 +196,15 @@ export function addBuilding(state: PlanetFactory, type: BuildingId, level = 1): 
   if (!canAfford(state, cost)) return null
   pay(state, cost)
   const slots = Array.from({ length: slotsOf(level) }, emptySlot)
-  const instance: BuildingInstance = { id: nextId(), type, level, enabled: true, slots, modules: [] }
+  const instance: BuildingInstance = {
+    id: nextId(),
+    type,
+    level,
+    enabled: true,
+    slots,
+    modules: [],
+    coalMode: !def.canElectrify && Boolean(def.coalPerSlot) ? true : undefined
+  }
   state.buildings.push(instance)
   return instance
 }
@@ -198,7 +213,15 @@ export function addBuilding(state: PlanetFactory, type: BuildingId, level = 1): 
 export function grantBuilding(state: PlanetFactory, type: BuildingId, level = 1): boolean {
   if (state.buildings.length >= MAX_INSTANCES) return false
   const slots = Array.from({ length: slotsOf(level) }, emptySlot)
-  state.buildings.push({ id: nextId(), type, level, enabled: true, slots, modules: [] })
+  state.buildings.push({
+    id: nextId(),
+    type,
+    level,
+    enabled: true,
+    slots,
+    modules: [],
+    coalMode: !BUILDINGS[type].canElectrify && Boolean(BUILDINGS[type].coalPerSlot) ? true : undefined
+  })
   return true
 }
 

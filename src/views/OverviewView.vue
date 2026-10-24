@@ -95,6 +95,11 @@
                 <Button v-if="currentStatus === 'ready'" size="sm" @click="claimCurrent">领取奖励</Button>
               </div>
             </div>
+            <div v-if="guidance" class="flex flex-wrap items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/5 px-2 py-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+              <Lock class="h-3.5 w-3.5 shrink-0" />
+              <span class="min-w-0 flex-1">{{ guidance.text }}</span>
+              <Button variant="outline" size="sm" class="h-6 shrink-0 px-2 text-[10px]" @click="go('tech')">去科技</Button>
+            </div>
             <div>
               <div class="mb-1 flex justify-between gap-2 text-[11px] text-muted-foreground">
                 <span>主目标：{{ goalLabel(currentQuest.main) }}</span>
@@ -297,6 +302,7 @@
     Gauge,
     Globe,
     LayoutGrid,
+    Lock,
     Rocket,
     Ship,
     Store,
@@ -317,7 +323,7 @@
   import { CAMPAIGN_QUESTS } from '@/config/factory/campaign'
   import { MATERIALS } from '@/config/factory/materials'
   import { TECH_MAP } from '@/config/factory/techs'
-  import { goalProgress, isGoalMet, questStatus, type QuestStatus } from '@/logic/factory/campaign'
+  import { goalProgress, isGoalMet, questGuidance, questStatus, type QuestStatus } from '@/logic/factory/campaign'
   import { storageCap } from '@/logic/factory/engine'
   import { formatNumber } from '@/utils/format'
   import type { CampaignGoal, CampaignQuest, MaterialId } from '@/types/factory'
@@ -369,6 +375,10 @@
     void refresh.value
     if (!currentQuest.value) return 'claimed'
     return questStatus(currentQuest.value, store.campaignContext, claimed.value)
+  })
+  const guidance = computed(() => {
+    void refresh.value
+    return currentQuest.value ? questGuidance(currentQuest.value, store.campaignContext) : null
   })
   const currentProgress = computed(() => {
     void refresh.value

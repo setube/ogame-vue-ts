@@ -110,7 +110,7 @@
         <Card v-for="b in group.items" :key="b.id" :class="locked(b.id) ? 'opacity-70' : ''">
           <CardHeader class="pb-3">
             <div class="flex items-start justify-between gap-2">
-              <CardTitle class="flex items-center gap-1.5 text-sm sm:text-base"><FactoryIcon :id="b.id" size="md" class="text-foreground" />{{ b.name }}</CardTitle>
+              <CardTitle class="flex items-center gap-2 text-sm sm:text-base"><FactoryIcon :id="b.id" size="xl" class="text-foreground" />{{ b.name }}</CardTitle>
               <div class="flex shrink-0 items-center gap-1">
                 <Badge v-if="locked(b.id)" variant="outline" class="gap-1 text-[10px]">
                   <Lock class="h-3 w-3" />{{ techName(b.unlockedBy) }}

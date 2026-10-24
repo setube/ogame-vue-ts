@@ -31,6 +31,11 @@
         </div>
         <Button v-if="statusOf(current) === 'ready'" size="sm" @click="claim(current.id)">领取奖励</Button>
       </div>
+      <div v-if="guidance" class="flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/5 px-2 py-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+        <Lock class="h-3.5 w-3.5 shrink-0" />
+        <span class="min-w-0 flex-1">{{ guidance.text }}</span>
+        <Button variant="outline" size="sm" class="h-6 shrink-0 px-2 text-[10px]" @click="router.push({ path: '/base', query: { tab: 'tech' } })">去科技</Button>
+      </div>
       <div class="space-y-1.5">
         <div>
           <div class="mb-0.5 flex justify-between text-[11px] text-muted-foreground">
@@ -79,15 +84,16 @@
 
 <script setup lang="ts">
   import { computed, onMounted, onUnmounted, ref } from 'vue'
+  import { useRouter } from 'vue-router'
   import { toast } from 'vue-sonner'
-  import { CheckCircle2, ChevronDown, Circle, Flag } from 'lucide-vue-next'
+  import { CheckCircle2, ChevronDown, Circle, Flag, Lock } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
   import { Progress } from '@/components/ui/progress'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { CAMPAIGN_CHAPTERS, CAMPAIGN_QUESTS } from '@/config/factory/campaign'
-  import { goalProgress, questStatus, isGoalMet, type QuestStatus } from '@/logic/factory/campaign'
+  import { goalProgress, questStatus, isGoalMet, questGuidance, type QuestStatus } from '@/logic/factory/campaign'
   import { MATERIALS } from '@/config/factory/materials'
   import { BUILDINGS } from '@/config/factory/buildings'
   import { TECH_MAP } from '@/config/factory/techs'
@@ -95,6 +101,7 @@
   import type { CampaignGoal, CampaignQuest, CampaignReward, EquipmentId, PayloadId, SuitTier } from '@/types/factory'
 
   const store = useFactoryStore()
+  const router = useRouter()
   withDefaults(defineProps<{ bare?: boolean }>(), { bare: false })
   const open = ref(false)
   // 产能窗口是普通对象（非响应式），用秒级 tick 驱动任务状态重算
@@ -129,6 +136,10 @@
 
   const currentChapter = computed(() => current.value?.chapter ?? 1)
   const chapterName = computed(() => chapters.find(c => c.number === currentChapter.value)?.name ?? '')
+  const guidance = computed(() => {
+    void refresh.value
+    return current.value ? questGuidance(current.value, store.campaignContext) : null
+  })
 
   function claimedIn(chapter: number): number {
     return CAMPAIGN_QUESTS.filter(q => q.chapter === chapter && claimed.value.has(q.id)).length

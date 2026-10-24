@@ -196,6 +196,8 @@ export const toggleBuildingAccount = (account: FactoryAccount, instanceId: strin
 export const toggleCoalAccount = (account: FactoryAccount, instanceId: string): boolean => {
   const inst = account.factory.buildings.find(b => b.id === instanceId)
   if (!inst) return false
+  const def = BUILDINGS[inst.type]
+  if (!def.canElectrify) return false
   inst.coalMode = !inst.coalMode
   return true
 }
