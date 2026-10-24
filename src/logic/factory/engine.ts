@@ -107,6 +107,20 @@ export function normalizeFactoryState(state: PlanetFactory): PlanetFactory {
   const base = createFactoryState('standard')
   const oreReserve = { ...base.oreReserve, ...(state.oreReserve ?? {}) }
   const oreReserveMax = { ...base.oreReserveMax, ...(state.oreReserveMax ?? {}) }
+  const buildings = (state.buildings ?? []).map(instance => {
+    const def = BUILDINGS[instance.type]
+    if (!def) return instance
+    if (!def.canElectrify && def.coalPerSlot) return { ...instance, coalMode: true }
+    if (!def.canElectrify) return { ...instance, coalMode: undefined }
+    return instance
+  })
+  const activeResearch = new Set(
+    buildings.flatMap(instance => instance.slots.map(slot => slot.techId).filter((id): id is TechId => Boolean(id)))
+  )
+  const researchProgress: Record<string, number> = { ...(state.researchProgress ?? {}) }
+  for (const techId of Object.keys(researchProgress)) {
+    if (!activeResearch.has(techId as TechId)) delete researchProgress[techId]
+  }
   return {
     ...base,
     ...state,
@@ -116,20 +130,14 @@ export function normalizeFactoryState(state: PlanetFactory): PlanetFactory {
     oreReserveMax,
     equipped: state.equipped ?? [],
     templates: state.templates ?? [],
-    researchProgress: state.researchProgress ?? {},
+    researchProgress,
     priority: state.priority ?? {},
     infiniteResearch: { ...INITIAL_INFINITE, ...(state.infiniteResearch ?? {}) },
     rockets: state.rockets ?? 0,
     unlockedRecipes: state.unlockedRecipes ?? [],
     recipeBonus: state.recipeBonus ?? {},
     moduleSlotBonus: state.moduleSlotBonus ?? 0,
-    buildings: (state.buildings ?? []).map(instance => {
-      const def = BUILDINGS[instance.type]
-      if (!def) return instance
-      if (!def.canElectrify && def.coalPerSlot) return { ...instance, coalMode: true }
-      if (!def.canElectrify) return { ...instance, coalMode: undefined }
-      return instance
-    })
+    buildings
   }
 }
 

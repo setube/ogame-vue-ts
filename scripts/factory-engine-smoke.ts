@@ -17,7 +17,7 @@ import {
 import type { FactoryContext } from '@/logic/factory/engine'
 import { equipAccount, equipmentEffects, unequipAccount } from '@/logic/factory/equipment'
 import { createFactoryAccount } from '@/logic/factory/account'
-import { applyTemplateAccount, saveTemplateAccount } from '@/logic/factory/actions'
+import { applyTemplateAccount, bindTechAccount, cancelResearchAccount, saveTemplateAccount } from '@/logic/factory/actions'
 import { TECH_MAP } from '@/config/factory/techs'
 
 function ctx(now = 0): FactoryContext {
@@ -82,6 +82,20 @@ function ctx(now = 0): FactoryContext {
   assert.equal(setOreSlot(oilState, oilWell.id, 0, 'crudeOil'), true, '油井应可选择原油')
   for (let i = 0; i < 10; i++) tickFactory(oilState, ctx(i), 1)
   assert.ok((oilState.fluids.crudeOil ?? 0) > 0, '油井应产出原油')
+}
+
+// ---------- 0.7 取消研究必须清空进度并释放槽位 ----------
+{
+  const account = createFactoryAccount('standard')
+  account.factory.techs.push('assembly')
+  grantBuilding(account.factory, 'lab')
+  const lab = account.factory.buildings.find(building => building.type === 'lab')!
+  assert.ok(bindTechAccount(account, lab.id, 0, 'power'), '应能把科技绑定到实验室')
+  account.factory.researchProgress.power = 50
+  assert.ok(cancelResearchAccount(account, lab.id, 0), '应能取消研究')
+  assert.equal(lab.slots[0]!.techId, undefined, '取消后槽位应释放')
+  assert.equal(account.factory.researchProgress.power, undefined, '取消后研究进度应清空')
+  assert.ok(bindTechAccount(account, lab.id, 0, 'power'), '取消后可以重新研究同一科技')
 }
 
 // ---------- 1. 燃煤自举：矿井 → 石炉 → 装配机 ----------

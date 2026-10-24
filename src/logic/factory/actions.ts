@@ -455,8 +455,15 @@ export const startResearchAccount = (account: FactoryAccount, techId: TechId): b
   return false
 }
 
-export const cancelResearchAccount = (account: FactoryAccount, instanceId: string, slotIndex: number): boolean =>
-  bindTechAccount(account, instanceId, slotIndex, null)
+export const cancelResearchAccount = (account: FactoryAccount, instanceId: string, slotIndex: number): boolean => {
+  const inst = account.factory.buildings.find(b => b.id === instanceId)
+  const slot = inst?.slots[slotIndex]
+  if (!slot) return false
+  const techId = slot.techId
+  const cancelled = bindTechAccount(account, instanceId, slotIndex, null)
+  if (cancelled && techId) delete account.factory.researchProgress[techId]
+  return cancelled
+}
 
 export const buyInfiniteAccount = (account: FactoryAccount, id: InfiniteResearchId): boolean => {
   const meta = INFINITE_RESEARCH.find(x => x.id === id)

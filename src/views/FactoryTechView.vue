@@ -319,12 +319,15 @@
   }
 
   function cancel(techId: TechId) {
+    let cancelled = false
     for (const inst of store.factory.buildings) {
       if (inst.type !== 'lab') continue
       inst.slots.forEach((slot, index) => {
-        if (slot.techId === techId) store.cancelResearch(inst.id, index)
+        if (slot.techId === techId && store.cancelResearch(inst.id, index)) cancelled = true
       })
     }
+    if (cancelled) toast.success(`已取消研究：${TECH_MAP[techId].name}`)
+    else toast.info('该研究已经没有可取消的实验室槽位')
   }
 
   function goFactory() {
