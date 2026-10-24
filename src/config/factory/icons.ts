@@ -35,10 +35,12 @@ export const ICON_EXTENSIONS = ['png', 'svg', 'webp', 'jpg', 'jpeg', 'avif', 'gi
 const BASE = import.meta.env.BASE_URL
 const ICON_DIR = `${BASE}icons/factory/`
 
-/** 取得一组候选地址：先找该 id 的各个格式，最后回退到 placeholder.png */
+/** 取得一组候选地址：先找该 id 的各个格式，最后回退到 placeholder 的各个格式 */
 export function iconCandidates(id: string): string[] {
   const base = ICON_IDS.has(id) ? id : 'placeholder'
   const urls = ICON_EXTENSIONS.map(ext => `${ICON_DIR}${base}.${ext}`)
-  if (base !== 'placeholder') urls.push(`${ICON_DIR}placeholder.png`)
+  if (base !== 'placeholder') {
+    urls.push(...ICON_EXTENSIONS.map(ext => `${ICON_DIR}placeholder.${ext}`))
+  }
   return urls
 }
