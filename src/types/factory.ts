@@ -140,6 +140,7 @@ export type BuildingId =
   | 'logisticsTower'
   | 'rocketSilo'
   | 'ventValve'
+  | 'fluidTank'
 
 export type RecipeCategory = 'smelt' | 'craft' | 'chem' | 'oil' | 'science' | 'military' | 'salvage' | 'payload' | 'equipment'
 
@@ -253,8 +254,12 @@ export interface BuildingDef {
   capacityPerLevel?: number
   /** 仓储建筑：每种物品上限/级 */
   storagePerLevel?: number
+  /** 流体储罐：每种流体容量/级 */
+  fluidCapacityPerLevel?: number
   /** 流体吞吐：每种流体 单位/秒/级 */
   fluidThroughputPerLevel?: number
+  /** 排空阀：每槽排空量/秒 */
+  ventPerSlot?: number
   /** 炮塔：DPS/级 */
   dpsPerLevel?: number
   /** 城墙：防线秒数/级 */

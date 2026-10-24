@@ -123,7 +123,7 @@ export function recipeMissing(state: PlanetFactory, recipeId: string, status: Sl
     const full: string[] = []
     for (const k of Object.keys(recipe.outputs)) {
       const id = k as MaterialId
-      const cap = MATERIALS[id].fluid ? fluidCap() : storageCap(state)
+      const cap = MATERIALS[id].fluid ? fluidCap(state) : storageCap(state)
       const cur = MATERIALS[id].fluid ? (state.fluids[id] ?? 0) : (state.stock[id] ?? 0)
       if (cur >= cap) full.push(MATERIALS[id].name)
     }

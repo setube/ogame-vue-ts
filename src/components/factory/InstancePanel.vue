@@ -58,10 +58,10 @@
         </Button>
       </div>
 
-      <!-- 采掘建筑：图标选择产出 -->
-      <div v-if="isMiner" class="space-y-3">
+      <!-- 采掘/排空建筑：图标选择产出或待排空流体 -->
+      <div v-if="isMiner || isVent" class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="text-sm font-medium">{{ def.id === 'waterPump' ? '产出选择' : '矿种分配' }}</div>
+          <div class="text-sm font-medium">{{ isVent ? '排空流体' : def.id === 'waterPump' ? '产出选择' : '矿种分配' }}</div>
           <div class="flex flex-wrap items-center gap-1">
             <Button variant="outline" size="sm" class="h-7 gap-1 px-2 text-[10px]" title="清空本建筑全部槽位" @click="quickClear">
               <Eraser class="h-3 w-3" />清空
@@ -77,7 +77,7 @@
               size="sm"
               class="h-7 gap-1 px-2 text-[10px]"
               :disabled="!lastPick"
-              title="把上次选择的产出应用到全部槽位"
+              title="把上次选择应用到全部槽位"
               @click="quickApplyLast"
             >
               <Wand2 class="h-3 w-3" />应用上次
@@ -97,15 +97,15 @@
                 <Button variant="outline" class="h-16 w-full flex-col gap-1 px-1">
                   <FactoryIcon v-if="slot.recipeId" :id="slot.recipeId" size="lg" />
                   <span class="max-w-full truncate text-[11px]">
-                    {{ slot.recipeId ? MATERIALS[slot.recipeId as MaterialId].name : '选择产出' }}
+                    {{ slot.recipeId ? MATERIALS[slot.recipeId as MaterialId].name : (isVent ? '选择流体' : '选择产出') }}
                   </span>
                 </Button>
               </PopoverTrigger>
               <PopoverContent class="w-72 p-2" side="bottom" align="start">
-                <div class="mb-2 text-[11px] text-muted-foreground">选择本槽产出</div>
+                <div class="mb-2 text-[11px] text-muted-foreground">{{ isVent ? '选择要排空的流体' : '选择本槽产出' }}</div>
                 <div class="grid max-h-64 grid-cols-2 gap-1 overflow-y-auto">
                   <button
-                    v-for="ore in oreOptions"
+                    v-for="ore in slotOptions"
                     :key="ore"
                     type="button"
                     class="flex items-center gap-2 rounded-md border p-1.5 text-left transition-colors hover:bg-muted/70 disabled:cursor-not-allowed disabled:opacity-40"
@@ -122,11 +122,16 @@
               </PopoverContent>
             </Popover>
 
-            <Progress :model-value="progressOf(slot)" class="mt-2 h-1.5" />
-            <div class="mt-0.5 flex items-center justify-between text-[10px] text-muted-foreground">
-              <span>产出进度</span>
-              <span class="tabular-nums">{{ progressOf(slot).toFixed(0) }}%</span>
+            <div v-if="isVent" class="mt-2 text-[10px] text-muted-foreground">
+              排空 {{ ((def.ventPerSlot ?? 5) * instance.level).toFixed(0) }} 单位/秒 · 当前库存 {{ (store.factory.fluids[slot.recipeId as MaterialId] ?? 0).toFixed(0) }}
             </div>
+            <template v-else>
+              <Progress :model-value="progressOf(slot)" class="mt-2 h-1.5" />
+              <div class="mt-0.5 flex items-center justify-between text-[10px] text-muted-foreground">
+                <span>产出进度</span>
+                <span class="tabular-nums">{{ progressOf(slot).toFixed(0) }}%</span>
+              </div>
+            </template>
           </div>
         </div>
       </div>
@@ -265,7 +270,7 @@
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { BUILDINGS } from '@/config/factory/buildings'
-  import { MATERIALS, MINEABLE } from '@/config/factory/materials'
+  import { MATERIALS, MINEABLE, FLUIDS } from '@/config/factory/materials'
   import { RECIPES, RECIPE_MAP } from '@/config/factory/recipes'
   import { EQUIPMENT_ICON, EQUIPMENT_META, SUIT_ICON } from '@/config/factory/equipment'
   import { PAYLOAD_ICON, PAYLOAD_NAME } from '@/config/factory/payloads'
@@ -285,11 +290,13 @@
   const instance = computed(() => store.factory.buildings.find(b => b.id === props.instanceId) ?? null)
   const def = computed(() => BUILDINGS[(instance.value?.type ?? 'mine') as BuildingId])
   const isMiner = computed(() => Boolean(def.value.yieldPerSlot))
+  const isVent = computed(() => def.value.id === 'ventValve')
+  const isFluidSlot = computed(() => isMiner.value || isVent.value)
   const upgradeTargetCost = computed(() =>
     instance.value ? upgradeCost(def.value.id, Math.min(instance.value.level + 1, MAX_LEVEL)) : {}
   )
   const canUpgrade = computed(() => Boolean(instance.value) && instance.value!.level < MAX_LEVEL && affordable(upgradeTargetCost.value))
-  const lastPick = computed(() => (isMiner.value ? lastOre.value : lastRecipe.value))
+  const lastPick = computed(() => (isFluidSlot.value ? lastOre.value : lastRecipe.value))
   watch(
     () => props.instanceId,
     () => {
@@ -303,9 +310,10 @@
     if (def.value.id === 'oilWell') return ['crudeOil']
     return MINEABLE
   })
+  const slotOptions = computed<MaterialId[]>(() => (isVent.value ? FLUIDS : oreOptions.value))
 
   function isOreLocked(ore: MaterialId): boolean {
-    return ore === 'uraniumOre' && !hasNuclear.value
+    return !isVent.value && ore === 'uraniumOre' && !hasNuclear.value
   }
 
   const STATUS_LABEL: Record<SlotStatus, string> = {
@@ -393,7 +401,7 @@
     let changed = 0
     instance.value.slots.forEach((slot, index) => {
       if (slot.recipeId === source) return
-      if (isMiner.value) store.assignOre(instance.value!.id, index, source as MaterialId)
+      if (isFluidSlot.value) store.assignOre(instance.value!.id, index, source as MaterialId)
       else store.setSlot(instance.value!.id, index, source)
       changed++
     })
@@ -403,7 +411,7 @@
   function quickClear(): void {
     if (!instance.value) return
     instance.value.slots.forEach((_, index) => {
-      if (isMiner.value) store.assignOre(instance.value!.id, index, null)
+      if (isFluidSlot.value) store.assignOre(instance.value!.id, index, null)
       else store.setSlot(instance.value!.id, index, null)
     })
     toast.success('已清空全部槽位')
@@ -429,7 +437,7 @@
     let changed = 0
     instance.value.slots.forEach((slot, index) => {
       if (slot.recipeId) return
-      if (isMiner.value) store.assignOre(instance.value!.id, index, source as MaterialId)
+      if (isFluidSlot.value) store.assignOre(instance.value!.id, index, source as MaterialId)
       else store.setSlot(instance.value!.id, index, source)
       changed++
     })

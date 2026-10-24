@@ -52,7 +52,7 @@ for (const r of RECIPES) {
 }
 
 // ---------- 建筑 ----------
-check(BUILDING_IDS.length === 22, `建筑应为 22 种，实际 ${BUILDING_IDS.length}`)
+check(BUILDING_IDS.length === 23, `建筑应为 23 种，实际 ${BUILDING_IDS.length}`)
 for (const id of BUILDING_IDS) {
   const b = BUILDINGS[id]
   for (const m of Object.keys(b.baseCost)) {

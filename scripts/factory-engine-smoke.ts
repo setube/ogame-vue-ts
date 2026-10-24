@@ -10,7 +10,9 @@ import {
   grantBuilding,
   setOreSlot,
   setSlot,
-  tickFactory
+  tickFactory,
+  fluidCap,
+  fluidThroughput
 } from '@/logic/factory/engine'
 import type { FactoryContext } from '@/logic/factory/engine'
 import { equipAccount, equipmentEffects, unequipAccount } from '@/logic/factory/equipment'
@@ -56,6 +58,23 @@ function ctx(now = 0): FactoryContext {
   grantBuilding(state, 'boiler')
   for (let i = 60; i < 120; i++) tickFactory(state, ctx(i))
   assert.ok((state.stock.ironGear ?? 0) > 0, '有电厂后装配机应恢复生产')
+}
+
+// ---------- 0.6 流体储罐、排空阀与流体吞吐 ----------
+{
+  const state = createFactoryState('standard')
+  assert.equal(fluidCap(state), 10000, '基础流体上限应为 10000')
+  grantBuilding(state, 'fluidTank', 2)
+  assert.equal(fluidCap(state), 20000, '2 级流体储罐应增加 10000 容量')
+  grantBuilding(state, 'logisticsTower', 1)
+  assert.equal(fluidThroughput(state), 140, '1 级物流塔应提供 40% 流体吞吐')
+
+  state.fluids.water = 100
+  grantBuilding(state, 'ventValve', 1)
+  const vent = state.buildings.find(building => building.type === 'ventValve')!
+  assert.equal(setOreSlot(state, vent.id, 0, 'water'), true, '排空阀应可选择水')
+  tickFactory(state, ctx(0), 1)
+  assert.ok((state.fluids.water ?? 0) < 100, '排空阀应实际减少流体库存')
 }
 
 // ---------- 1. 燃煤自举：矿井 → 石炉 → 装配机 ----------

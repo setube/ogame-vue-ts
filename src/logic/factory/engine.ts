@@ -305,6 +305,7 @@ export function isOreAllowedForBuilding(state: PlanetFactory, type: string, ore:
   if (ore === null) return true
   if (type === 'waterPump') return ore === 'water'
   if (type === 'oilWell') return ore === 'crudeOil'
+  if (type === 'ventValve') return Boolean(MATERIALS[ore]?.fluid)
   if (type !== 'mine') return false
   if (!MINEABLE.includes(ore)) return false
   if (ore === 'uraniumOre' && !state.techs.includes('nuclear')) return false
@@ -316,7 +317,7 @@ export function setOreSlot(state: PlanetFactory, instanceId: string, slotIndex: 
   const inst = state.buildings.find(b => b.id === instanceId)
   if (!inst) return false
   const def = BUILDINGS[inst.type]
-  if (!def.yieldPerSlot) return false
+  if (!def.yieldPerSlot && inst.type !== 'ventValve') return false
   if (!isOreAllowedForBuilding(state, inst.type, ore)) return false
   const slot = inst.slots[slotIndex]
   if (!slot) return false
@@ -386,9 +387,24 @@ export function storageCap(state: PlanetFactory): number {
   return DEFAULT_STORAGE + totalLevel(state, 'warehouse') * 5000
 }
 
-/** 流体单种上限 */
-export function fluidCap(): number {
-  return FLUID_CAPACITY
+/** 流体单种上限（基础 + 流体储罐） */
+export function fluidCap(state?: PlanetFactory): number {
+  let cap = FLUID_CAPACITY
+  if (state) {
+    for (const building of state.buildings) {
+      if (!building.enabled || building.type !== 'fluidTank') continue
+      cap += (BUILDINGS.fluidTank.fluidCapacityPerLevel ?? 0) * building.level
+    }
+  }
+  return cap
+}
+
+/** 流体吞吐：物流塔与相关科技提高炼油/化工中的流体处理速度 */
+export function fluidThroughput(state: PlanetFactory): number {
+  let throughput = 100 + totalLevel(state, 'logisticsTower') * (BUILDINGS.logisticsTower.fluidThroughputPerLevel ?? 40)
+  if (state.techs.includes('advancedLogistics')) throughput *= 1.25
+  if (state.techs.includes('robotLogistics')) throughput *= 1.25
+  return throughput
 }
 
 /** 电力：燃料结算后的可用功率 */
@@ -461,6 +477,9 @@ function slotSpeed(inst: BuildingInstance, recipe: RecipeDef, ctx: FactoryContex
   if (inst.type === 'assembler') speed *= 1 + 0.1 * (ctx.techs.includes('advancedAssembly') ? 1 : 0)
   speed *= 1 + (state.recipeBonus?.[recipe.id] ?? 0)
   speed *= 1 + equipmentEffects(state).speedBonus
+  if (Object.keys(recipe.outputs).some(id => MATERIALS[id as MaterialId]?.fluid)) {
+    speed *= fluidThroughput(state) / 100
+  }
   return speed
 }
 
@@ -493,7 +512,7 @@ function pushStock(state: PlanetFactory, material: MaterialId, amount: number, c
   const def = MATERIALS[material]
   if (def.fluid) {
     const cur = state.fluids[material] ?? 0
-    if (cur + amount > FLUID_CAPACITY) return false
+    if (cur + amount > fluidCap(state)) return false
     state.fluids[material] = cur + amount
     return true
   }
@@ -598,7 +617,34 @@ export function tickFactory(state: PlanetFactory, ctx: FactoryContext, dt = 1): 
     }
   }
 
-  // 3~4. 配方槽位推进
+  // 3. 排空阀：按槽位指定的流体持续排放
+  const ventMultiplier = fluidThroughput(state) / 100
+  for (const inst of state.buildings) {
+    if (!inst.enabled || inst.type !== 'ventValve') continue
+    const def = BUILDINGS.ventValve
+    for (const slot of inst.slots) {
+      if (!slot.recipeId) {
+        slot.status = 'idle'
+        continue
+      }
+      const fluid = slot.recipeId as MaterialId
+      if (!MATERIALS[fluid]?.fluid) {
+        slot.recipeId = null
+        slot.status = 'idle'
+        continue
+      }
+      const current = state.fluids[fluid] ?? 0
+      if (current <= 0) {
+        slot.status = 'starved'
+        continue
+      }
+      const amount = (def.ventPerSlot ?? 5) * inst.level * ventMultiplier * dt
+      state.fluids[fluid] = Math.max(0, current - amount)
+      slot.status = 'running'
+    }
+  }
+
+  // 4~5. 配方槽位推进
   // 收集可生产槽位，按「物品 → 配方」配给顺序排序；同一 tick 内先结算高优先配方。
   const recipeSlots: Array<{ inst: BuildingInstance; slot: Slot; recipe: RecipeDef; order: number }> = []
   let slotOrder = 0
@@ -792,7 +838,7 @@ function tryProduce(
       slot.status = 'blocked'
       return false
     }
-    if (MATERIALS[id].fluid && (state.fluids[id] ?? 0) + amount > FLUID_CAPACITY) {
+    if (MATERIALS[id].fluid && (state.fluids[id] ?? 0) + amount > fluidCap(state)) {
       slot.status = 'blocked'
       return false
     }

@@ -64,7 +64,7 @@
 | `Damaged_blueprint.png` | 破损蓝图 | | `Cycle_shard.png` | 循环残片 |
 | `Rust_core.png` | 锈群核心 | | `Rust_wreck.png` | 锈群残骸 |
 
-### 建筑（22）
+### 建筑（23）
 
 | 文件名 | 中文名 | | 文件名 | 中文名 |
 |---|---|---|---|---|
@@ -79,6 +79,7 @@
 | `Wall.png` | 城墙 | | `Radar.png` | 雷达 |
 | `Warehouse.png` | 仓库 | | `Logistics_tower.png` | 物流塔 |
 | `Rocket_silo.png` | 火箭发射井 | | `Vent_valve.png` | 排空阀 |
+| `Fluid_tank.png` | 流体储罐 | | | |
 
 ### 装备（5）
 
@@ -126,4 +127,4 @@
 CHECK_ICON_FILES=1 pnpm run smoke:factory
 ```
 
-会检查 62 个材料图标和 22 个建筑图标是否齐全。
+会检查 62 个材料图标、23 个建筑图标是否齐全。

@@ -51,6 +51,8 @@
       </Card>
     </div>
 
+    <FactoryFluidStorage />
+
     <!-- 生产工具：按需打开，避免把长面板堆在建筑列表上方 -->
     <div class="mb-4 flex flex-wrap items-center gap-2">
       <FactoryToolDialog label="配给优先级" title="配给优先级" :icon="ListOrdered">
@@ -194,6 +196,7 @@
   import FactoryPriority from '@/components/factory/FactoryPriority.vue'
   import FactoryTemplates from '@/components/factory/FactoryTemplates.vue'
   import FactoryToolDialog from '@/components/factory/FactoryToolDialog.vue'
+  import FactoryFluidStorage from '@/components/factory/FactoryFluidStorage.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { BUILDINGS, BUILDING_GROUP } from '@/config/factory/buildings'
   import { EQUIPMENT_ICON, SUIT_ICON } from '@/config/factory/equipment'

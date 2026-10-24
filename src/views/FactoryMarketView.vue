@@ -23,7 +23,7 @@
           </div>
           <div class="rounded-md border bg-background/70 px-2 py-1.5">
             <div class="flex items-center gap-1 text-[9px] text-muted-foreground"><Timer class="h-3 w-3" />下次撮合</div>
-            <div class="text-xs font-medium tabular-nums">{{ store.nextMatchIn }} 秒</div>
+            <div class="text-xs font-medium tabular-nums">{{ formatCountdown(store.nextMatchIn) }}</div>
           </div>
           <div class="rounded-md border bg-background/70 px-2 py-1.5">
             <div class="flex items-center gap-1 text-[9px] text-muted-foreground"><Activity class="h-3 w-3" />公开挂单</div>
@@ -35,7 +35,7 @@
         </FactoryToolDialog>
       </div>
       <div class="border-t bg-background/40 px-3 py-1 text-[10px] text-muted-foreground">
-        每 60 秒撮合 · 公会收 = 基础价 ×0.95 · 公会售 = 基础价 ×1.05 · 价格带 ±50% · 暂停时不撮合
+        每 60 秒撮合 · 公会收 = 基础价 ×0.95 · 公会售 = 基础价 ×1.05 · 价格带 ±50% · 挂单 7 天未成交撤回
       </div>
     </div>
 
@@ -155,43 +155,37 @@
               </button>
             </div>
 
+            <div class="flex items-center justify-between rounded-md bg-muted/50 px-2 py-1 text-[10px] text-muted-foreground">
+              <span>公会收购 <span class="text-foreground tabular-nums">{{ factionBuyPrice(selected).toFixed(2) }}</span></span>
+              <span>公会出售 <span class="text-foreground tabular-nums">{{ factionSellPrice(selected).toFixed(2) }}</span></span>
+            </div>
+
             <div class="grid grid-cols-2 gap-2">
-              <div class="rounded-md border p-2">
-                <div class="text-[10px] text-muted-foreground">公会收购</div>
-                <div class="text-xs font-medium tabular-nums">{{ factionBuyPrice(selected).toFixed(2) }}</div>
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-muted-foreground">价格</span>
+                  <button type="button" class="text-[10px] text-primary hover:underline" @click="useGuildPrice">
+                    公会价
+                  </button>
+                </div>
+                <Input v-model="priceStr" type="number" min="0" step="0.01" class="h-8 text-xs" />
               </div>
-              <div class="rounded-md border p-2">
-                <div class="text-[10px] text-muted-foreground">公会出售</div>
-                <div class="text-xs font-medium tabular-nums">{{ factionSellPrice(selected).toFixed(2) }}</div>
+              <div class="space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-muted-foreground">数量</span>
+                  <span class="text-[10px] text-muted-foreground">{{ side === 'sell' ? formatNumber(stockOf(selected)) : formatNumber(maxBuy()) }}</span>
+                </div>
+                <Input v-model="amountStr" type="number" min="1" step="1" class="h-8 text-xs" />
               </div>
             </div>
-
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between text-xs">
-                <span class="text-muted-foreground">价格</span>
-                <button type="button" class="text-[10px] text-primary hover:underline" @click="useGuildPrice">
-                  使用公会价
-                </button>
-              </div>
-              <Input v-model="priceStr" type="number" min="0" step="0.01" class="h-8 text-xs" />
-            </div>
-
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between text-xs">
-                <span class="text-muted-foreground">数量</span>
-                <span class="text-[10px] text-muted-foreground">{{ side === 'sell' ? `库存 ${formatNumber(stockOf(selected))}` : `可买 ${formatNumber(maxBuy())}` }}</span>
-              </div>
-              <Input v-model="amountStr" type="number" min="1" step="1" class="h-8 text-xs" />
-              <div class="flex gap-1">
-                <Button v-for="n in [10, 100]" :key="n" size="sm" variant="outline" class="h-6 flex-1 text-[10px]" @click="setAmount(n)">{{ n }}</Button>
-                <Button size="sm" variant="outline" class="h-6 flex-1 text-[10px]" @click="setMax">最大</Button>
-              </div>
+            <div class="flex gap-1">
+              <Button v-for="n in [10, 100]" :key="n" size="sm" variant="outline" class="h-6 flex-1 text-[10px]" @click="setAmount(n)">{{ n }}</Button>
+              <Button size="sm" variant="outline" class="h-6 flex-1 text-[10px]" @click="setMax">最大</Button>
             </div>
 
             <div class="space-y-1 rounded-md bg-muted/50 p-2 text-[11px]">
               <div class="flex justify-between"><span class="text-muted-foreground">{{ side === 'buy' ? '预计支出' : '预计收入' }}</span><span class="font-medium tabular-nums">{{ totalPreview }}</span></div>
               <div v-if="side === 'sell'" class="flex justify-between"><span class="text-muted-foreground">手续费</span><span class="font-medium tabular-nums">{{ feePreview }}</span></div>
-              <div class="flex justify-between"><span class="text-muted-foreground">挂单占用</span><span class="font-medium">{{ side === 'buy' ? '冻结星币' : '占用库存' }}</span></div>
             </div>
 
             <div v-if="priceWarning" class="rounded-md border border-amber-500/30 bg-amber-500/5 px-2 py-1.5 text-[10px] text-amber-700 dark:text-amber-300">
@@ -203,13 +197,12 @@
               <ArrowUp v-else class="mr-1 h-4 w-4" />
               {{ side === 'buy' ? '提交买单' : '提交卖单' }}
             </Button>
-            <p class="text-center text-[10px] text-muted-foreground">挂单 7 天未成交会自动撤回</p>
           </CardContent>
           <CardContent v-else class="p-3 pt-0 text-center text-xs text-muted-foreground">
             从左侧行情选择一种材料开始交易
           </CardContent>
         </Card>
-        <FactoryMarketOrders class="min-h-0 flex-1" />
+        <FactoryMarketOrders class="min-h-[180px] flex-1" />
       </aside>
     </div>
   </div>
@@ -334,7 +327,9 @@
     if (!selected.value) return
     const result = store.placeOrder(side.value, selected.value, priceNum.value, amountNum.value)
     if (result.ok) {
-      toast.success(`挂单已提交：${side.value === 'buy' ? '买入' : '卖出'} ${MATERIALS[selected.value].name} ×${amountNum.value}`)
+      toast.success(`挂单已提交：${side.value === 'buy' ? '买入' : '卖出'} ${MATERIALS[selected.value].name} ×${amountNum.value}`, {
+        description: `撮合倒计时：${formatCountdown(store.nextMatchIn)}`
+      })
       amountStr.value = '1'
     } else {
       toast.error(result.reason ?? '挂单失败')
@@ -345,5 +340,11 @@
     if (n >= 10000) return `${(n / 10000).toFixed(1)}万`
     if (Number.isInteger(n)) return String(n)
     return n.toFixed(2)
+  }
+
+  function formatCountdown(seconds: number): string {
+    if (seconds <= 0) return '即将撮合'
+    if (seconds < 60) return `${seconds} 秒后`
+    return `${Math.floor(seconds / 60)}分${seconds % 60}秒后`
   }
 </script>

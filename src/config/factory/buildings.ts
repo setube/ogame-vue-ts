@@ -219,7 +219,17 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     baseCost: { steel: 20, pipe: 10 },
     categories: [],
     speed: 1,
+    ventPerSlot: 5,
     unlockedBy: 'ventValve'
+  },
+  fluidTank: {
+    id: 'fluidTank',
+    name: '流体储罐',
+    description: '每级为每种流体增加 5000 容量',
+    baseCost: { ironPlate: 60, stoneBrick: 30 },
+    categories: [],
+    fluidCapacityPerLevel: 5000,
+    defaultUnlocked: true
   }
 }
 
@@ -253,6 +263,7 @@ export const BUILDING_GROUP: Record<BuildingId, string> = {
   radar: '军事',
   warehouse: '物流',
   logisticsTower: '物流',
+  fluidTank: '物流',
   rocketSilo: '特殊',
   ventValve: '特殊'
 }
