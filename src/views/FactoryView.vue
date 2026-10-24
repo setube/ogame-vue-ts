@@ -79,6 +79,27 @@
       </Button>
     </div>
 
+    <!-- 建筑搜索与状态筛选 -->
+    <div class="mb-4 flex flex-wrap items-center gap-2">
+      <div class="relative w-full sm:w-64">
+        <Search class="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+        <Input v-model="search" placeholder="搜索建筑名称 / 描述…" class="h-8 pl-8 text-xs" />
+      </div>
+      <Button
+        v-for="filter in buildFilters"
+        :key="filter.value"
+        size="sm"
+        :variant="buildFilter === filter.value ? 'secondary' : 'ghost'"
+        class="h-8 text-xs"
+        @click="buildFilter = filter.value"
+      >
+        {{ filter.label }}
+      </Button>
+      <span class="text-[11px] text-muted-foreground">
+        显示 {{ visibleGroups.reduce((sum, group) => sum + group.items.length, 0) }} 种
+      </span>
+    </div>
+
     <!-- 建筑分组 -->
     <div v-for="group in visibleGroups" :key="group.name" class="mb-5">
       <div class="mb-2 flex items-center gap-2">
@@ -126,16 +147,21 @@
       </div>
     </div>
 
+    <div v-if="visibleGroups.length === 0" class="rounded-lg border border-dashed p-8 text-center text-xs text-muted-foreground">
+      没有匹配的建筑
+    </div>
+
     <InstancePanel v-model:open="panelOpen" :instance-id="activeId" />
   </div>
 </template>
 
 <script setup lang="ts">
   import { computed, onMounted, onUnmounted, ref } from 'vue'
-  import { Activity, Factory, FlaskConical, LayoutTemplate, ListOrdered, Lock, Plus, Warehouse, Zap } from 'lucide-vue-next'
+  import { Activity, Factory, FlaskConical, LayoutTemplate, ListOrdered, Lock, Plus, Search, Warehouse, Zap } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+  import { Input } from '@/components/ui/input'
   import { Progress } from '@/components/ui/progress'
   import MaterialToken from '@/components/factory/MaterialToken.vue'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
@@ -157,6 +183,13 @@
   const panelOpen = ref(false)
   const activeId = ref<string | null>(null)
   const activeGroup = ref('全部')
+  const search = ref('')
+  const buildFilters = [
+    { value: 'all', label: '全部' },
+    { value: 'available', label: '可建' },
+    { value: 'built', label: '已建' }
+  ] as const
+  const buildFilter = ref<(typeof buildFilters)[number]['value']>('all')
 
   const ratio = computed(() => store.factory.powerRatio ?? 1)
   const storage = computed(() => storageCap(store.factory))
@@ -174,9 +207,21 @@
   })
 
   const groupTabs = computed(() => ['全部', ...groups.value.map(group => group.name)])
-  const visibleGroups = computed(() =>
-    activeGroup.value === '全部' ? groups.value : groups.value.filter(group => group.name === activeGroup.value)
-  )
+  const visibleGroups = computed(() => {
+    const query = search.value.trim().toLowerCase()
+    return groups.value
+      .filter(group => activeGroup.value === '全部' || group.name === activeGroup.value)
+      .map(group => ({
+        ...group,
+        items: group.items.filter(building => {
+          if (query && !building.name.toLowerCase().includes(query) && !building.description.toLowerCase().includes(query)) return false
+          if (buildFilter.value === 'built') return countOf(building.id) > 0
+          if (buildFilter.value === 'available') return !locked(building.id) && affordable(building.baseCost)
+          return true
+        })
+      }))
+      .filter(group => group.items.length > 0)
+  })
 
   function groupCount(name: string): number {
     return groups.value.find(group => group.name === name)?.items.length ?? 0

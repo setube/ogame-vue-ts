@@ -277,13 +277,24 @@ export function setSlot(state: PlanetFactory, instanceId: string, slotIndex: num
   return true
 }
 
+/** 采掘建筑是否允许指定矿种（铀矿需要核能科技） */
+export function isOreAllowedForBuilding(state: PlanetFactory, type: string, ore: MaterialId | null): boolean {
+  if (ore === null) return true
+  if (type === 'waterPump') return ore === 'water'
+  if (type === 'oilWell') return ore === 'crudeOil'
+  if (type !== 'mine') return false
+  if (!MINEABLE.includes(ore)) return false
+  if (ore === 'uraniumOre' && !state.techs.includes('nuclear')) return false
+  return true
+}
+
 /** 采掘建筑指定矿种 */
 export function setOreSlot(state: PlanetFactory, instanceId: string, slotIndex: number, ore: MaterialId | null): boolean {
   const inst = state.buildings.find(b => b.id === instanceId)
   if (!inst) return false
   const def = BUILDINGS[inst.type]
   if (!def.yieldPerSlot) return false
-  if (ore !== null && !MINEABLE.includes(ore) && ore !== 'crudeOil') return false
+  if (!isOreAllowedForBuilding(state, inst.type, ore)) return false
   const slot = inst.slots[slotIndex]
   if (!slot) return false
   slot.recipeId = ore
@@ -525,6 +536,12 @@ export function tickFactory(state: PlanetFactory, ctx: FactoryContext, dt = 1): 
       if (!slot.recipeId) continue
       const ore = slot.recipeId as MaterialId
       if (!MATERIALS[ore]) continue
+      if (!isOreAllowedForBuilding(state, inst.type, ore)) {
+        slot.recipeId = null
+        slot.progress = 0
+        slot.status = 'idle'
+        continue
+      }
       if (inst.coalMode) {
         const need = (def.coalPerSlot ?? 0) * dt
         if ((state.stock.coal ?? 0) < need) {
@@ -533,16 +550,19 @@ export function tickFactory(state: PlanetFactory, ctx: FactoryContext, dt = 1): 
         }
         state.stock.coal = (state.stock.coal ?? 0) - need
       }
-      const rate = miningRate(inst, ctx, state, ore) * (inst.coalMode ? 1 : ratio)
+      const rate = miningRate(inst, ctx, state, ore) * ((inst.coalMode || (def.powerPerSlot ?? 0) <= 0) ? 1 : ratio)
       slot.progress += rate * dt
       while (slot.progress >= 1) {
-        const left = state.oreReserve[ore] ?? 0
-        if (left < 1) break
+        const infiniteWater = inst.type === 'waterPump' && ore === 'water'
+        if (!infiniteWater) {
+          const left = state.oreReserve[ore] ?? 0
+          if (left < 1) break
+        }
         if (!pushStock(state, ore, 1, cap)) {
           slot.status = 'blocked'
           break
         }
-        state.oreReserve[ore] = left - 1
+        if (!infiniteWater) state.oreReserve[ore] = (state.oreReserve[ore] ?? 0) - 1
         if (inst.type === 'oilWell') state.oilExtracted += 1
         produced[ore] = (produced[ore] ?? 0) + 1
         slot.progress -= 1

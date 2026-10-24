@@ -21,6 +21,27 @@ function ctx(now = 0): FactoryContext {
   return { now, preset: 'standard', techs: [], infinite: { mining: 0, smelting: 0, logistics: 0, weapon: 0 } }
 }
 
+// ---------- 0. 采掘权限：铀矿需核能，抽水站只出水，油井只出原油 ----------
+{
+  const state = createFactoryState('standard')
+  const mine = addBuilding(state, 'mine')!
+  assert.equal(setOreSlot(state, mine.id, 0, 'uraniumOre'), false, '未研究核能时不应能采铀矿')
+  state.techs.push('nuclear')
+  assert.equal(setOreSlot(state, mine.id, 0, 'uraniumOre'), true, '研究核能后应能采铀矿')
+
+  grantBuilding(state, 'waterPump')
+  const pump = state.buildings.find(building => building.type === 'waterPump')!
+  assert.equal(setOreSlot(state, pump.id, 0, 'ironOre'), false, '抽水站不应能采铁矿石')
+  assert.equal(setOreSlot(state, pump.id, 0, 'water'), true, '抽水站应能产水')
+  tickFactory(state, ctx(1))
+  assert.ok((state.fluids.water ?? 0) > 0, '抽水站应产出水')
+
+  grantBuilding(state, 'oilWell')
+  const well = state.buildings.find(building => building.type === 'oilWell')!
+  assert.equal(setOreSlot(state, well.id, 0, 'water'), false, '油井不应能产水')
+  assert.equal(setOreSlot(state, well.id, 0, 'crudeOil'), true, '油井应能采原油')
+}
+
 // ---------- 1. 燃煤自举：矿井 → 石炉 → 装配机 ----------
 {
   const state = createFactoryState('standard')

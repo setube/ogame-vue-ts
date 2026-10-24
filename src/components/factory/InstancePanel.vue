@@ -32,7 +32,7 @@
 
       <!-- 采掘：矿种分配 -->
       <div v-if="isMiner" class="space-y-3">
-        <div class="text-sm font-medium">矿种分配</div>
+        <div class="text-sm font-medium">{{ def.id === 'waterPump' ? '产出选择' : '矿种分配' }}</div>
         <div v-for="(slot, index) in instance.slots" :key="index" class="flex items-center gap-2 rounded-md border p-2">
           <span class="w-12 shrink-0 text-xs text-muted-foreground">槽 {{ index + 1 }}</span>
           <Select :model-value="slot.recipeId ?? 'none'" @update:model-value="v => onOre(index, String(v))">
@@ -41,7 +41,9 @@
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="none">空闲</SelectItem>
-              <SelectItem v-for="ore in oreOptions" :key="ore" :value="ore">{{ MATERIALS[ore].name }}</SelectItem>
+              <SelectItem v-for="ore in oreOptions" :key="ore" :value="ore" :disabled="isOreLocked(ore)">
+                {{ MATERIALS[ore].name }}{{ isOreLocked(ore) ? '（需核能）' : '' }}
+              </SelectItem>
             </SelectContent>
           </Select>
           <Badge variant="outline" class="shrink-0 text-[10px]">{{ STATUS_LABEL[slot.status] }}</Badge>
@@ -164,7 +166,16 @@
   const def = computed(() => BUILDINGS[(instance.value?.type ?? 'mine') as BuildingId])
   const isMiner = computed(() => Boolean(def.value.yieldPerSlot))
   const canToggleCoal = computed(() => def.value.canElectrify || def.value.coalPerSlot)
-  const oreOptions = computed(() => (def.value.id === 'oilWell' ? (['crudeOil'] as MaterialId[]) : MINEABLE))
+  const hasNuclear = computed(() => store.factory.techs.includes('nuclear'))
+  const oreOptions = computed<MaterialId[]>(() => {
+    if (def.value.id === 'waterPump') return ['water']
+    if (def.value.id === 'oilWell') return ['crudeOil']
+    return MINEABLE
+  })
+
+  function isOreLocked(ore: MaterialId): boolean {
+    return ore === 'uraniumOre' && !hasNuclear.value
+  }
 
   const STATUS_LABEL: Record<SlotStatus, string> = {
     running: '运行',
