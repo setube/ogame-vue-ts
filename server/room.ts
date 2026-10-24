@@ -100,8 +100,6 @@ export class Room {
   private lastTickAt = Date.now()
   private tick = 0
   /** 内置满级账号是否已检查 */
-  /** 周目 → 保持全速 tick 的截止 tick（冻结层降频用） */
-  private hotCycles = new Map<number, number>()
   private ticking = false
   private dirty = true
   /** 自上次落盘以来发生变化的玩家 ID（用于分片存档） */
@@ -538,8 +536,6 @@ export class Room {
     this.world.player = player
     // 命令里的文本（如礼物报告）要按发起玩家的语言生成
     this.world.locale = item.session.locale
-    // 有命令活动的周目保持全速 tick
-    this.hotCycles.set(player.cycle ?? 1, this.tick + 120)
     const result = applyCommand(this.world, this.ctxFor(player, item.session.locale), item.command)
 
     const handledCommand = item.command
@@ -605,10 +601,6 @@ export class Room {
       for (const cycle of this.activeCycles()) {
         const cyclePlayers = players.filter(player => (player.cycle ?? 1) === cycle)
         if (cyclePlayers.length === 0) continue
-
-        // 冻结层：最近 2 分钟没有命令活动的周目降频到每 30 tick 一次
-        const hotUntil = this.hotCycles.get(cycle) ?? 0
-        if (hotUntil <= this.tick && this.tick % 30 !== 0) continue
 
         this.world.cycle = cycle
 

@@ -133,9 +133,9 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   accumulatorBank: {
     id: 'accumulatorBank',
-    name: '蓄电器',
-    description: '跨昼夜储能',
-    baseCost: { battery: 10, ironPlate: 10 },
+    name: '蓄电阵列',
+    description: '跨昼夜储能，消耗蓄电器组装',
+    baseCost: { battery: 10, accumulator: 5, ironPlate: 10 },
     categories: [],
     capacityPerLevel: 5,
     unlockedBy: 'batteryTech'
