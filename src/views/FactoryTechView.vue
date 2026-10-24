@@ -46,11 +46,14 @@
             <div
               v-for="pack in packStatus(row.techId)"
               :key="pack.id"
-              class="flex items-center gap-1 rounded bg-muted/50 px-1.5 py-1 text-[10px] text-muted-foreground"
+              class="min-w-0 rounded bg-muted/50 px-1.5 py-1 text-[10px] text-muted-foreground"
             >
-              <FactoryIcon :id="pack.id" size="xs" />
-              <span class="min-w-0 flex-1 truncate">{{ pack.name }}</span>
-              <span class="tabular-nums">{{ pack.consumed }} / {{ pack.required }}</span>
+              <div class="flex items-center gap-1">
+                <FactoryIcon :id="pack.id" size="xs" />
+                <span class="min-w-0 flex-1 truncate">{{ pack.name }}</span>
+                <span class="tabular-nums">{{ pack.consumed }} / {{ pack.required }}</span>
+              </div>
+              <Progress :model-value="packPercent(pack)" class="mt-1 h-1" />
             </div>
           </div>
           <div class="text-[10px] text-muted-foreground">已消耗 / 总需求</div>
@@ -270,6 +273,10 @@
       consumed: Math.floor(progress),
       required: tech.cost
     }))
+  }
+
+  function packPercent(pack: { consumed: number; required: number }): number {
+    return pack.required > 0 ? Math.min(100, (pack.consumed / pack.required) * 100) : 0
   }
 
   function start(techId: TechId) {

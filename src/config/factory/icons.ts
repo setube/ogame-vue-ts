@@ -26,7 +26,10 @@ const ICON_IDS = new Set([
   'assembler', 'chemicalPlant', 'oilRefinery', 'centrifuge', 'salvager',
   'boiler', 'solarArray', 'accumulatorBank', 'nuclearReactor', 'lab',
   'turret', 'wall', 'radar', 'warehouse', 'logisticsTower',
-  'rocketSilo', 'ventValve'
+  'rocketSilo', 'ventValve',
+  // 工程服装备（独立图标）
+  'portableSolarPanel', 'personalBattery', 'exoskeleton', 'personalRobot',
+  'portableFissionReactor'
 ])
 
 /** 混合图片格式的尝试顺序；同一 id 有多个格式时排在前面的优先 */
