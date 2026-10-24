@@ -1,6 +1,6 @@
 <template>
-  <Card class="flex min-h-0 flex-col">
-    <CardHeader class="shrink-0 gap-2 pb-2">
+  <Card class="flex min-h-0 flex-1 flex-col p-0">
+    <CardHeader class="shrink-0 p-3 pb-2">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <CardTitle class="text-base">订单中心</CardTitle>
         <div class="flex flex-wrap gap-1">
@@ -18,7 +18,7 @@
         </div>
       </div>
     </CardHeader>
-    <CardContent class="min-h-0 flex-1 space-y-2 overflow-y-auto">
+    <CardContent class="min-h-0 flex-1 space-y-2 overflow-y-auto p-3 pt-0">
       <template v-if="activeList === 'public'">
         <div v-if="!store.marketBook.length" class="rounded-md border border-dashed p-6 text-center text-xs text-muted-foreground">
           暂无公开挂单

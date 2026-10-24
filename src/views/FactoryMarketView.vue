@@ -69,7 +69,7 @@
             </div>
           </CardHeader>
           <CardContent class="flex min-h-0 flex-1 flex-col p-0">
-            <div class="hidden shrink-0 grid-cols-[minmax(0,1.5fr)_80px_90px_120px_90px] items-center gap-2 border-y bg-muted/30 px-3 py-1.5 text-[10px] text-muted-foreground sm:grid">
+            <div class="hidden shrink-0 grid-cols-[minmax(0,1.2fr)_64px_82px_145px_96px] items-center gap-2 border-y bg-muted/30 px-3 py-1.5 text-[10px] text-muted-foreground sm:grid">
               <span>材料</span>
               <span class="text-right">基础价</span>
               <span class="text-right">市场价</span>
@@ -84,7 +84,7 @@
                 :class="selected === row.id ? 'bg-primary/5' : ''"
                 @click="selectMaterial(row.id)"
               >
-                <div class="flex flex-wrap items-center gap-2 sm:grid sm:grid-cols-[minmax(0,1.5fr)_80px_90px_120px_90px]">
+                <div class="flex flex-wrap items-center gap-2 sm:grid sm:grid-cols-[minmax(0,1.2fr)_64px_82px_145px_96px]">
                   <div class="flex min-w-0 items-center gap-2">
                     <FactoryIcon :id="row.id" size="lg" />
                     <div class="min-w-0">
@@ -121,9 +121,9 @@
       </div>
 
       <!-- 快速交易 + 订单中心 -->
-      <aside class="flex min-h-0 flex-col gap-3 xl:sticky xl:top-0">
-        <Card class="shrink-0 border-primary/20 shadow-lg">
-          <CardHeader class="pb-3">
+      <aside class="flex min-h-0 flex-col gap-3">
+        <Card class="shrink-0 border-primary/20 p-0 shadow-lg">
+          <CardHeader class="p-3 pb-2">
             <CardTitle class="flex items-center gap-2 text-base"><Zap class="h-4 w-4 text-primary" />快速交易</CardTitle>
             <CardDescription v-if="selected" class="flex items-center gap-1.5 text-xs">
               <FactoryIcon :id="selected" size="sm" />
@@ -131,7 +131,7 @@
               <span class="text-muted-foreground">· 基础价 {{ baseOf(selected) }}</span>
             </CardDescription>
           </CardHeader>
-          <CardContent v-if="selected" class="space-y-3">
+          <CardContent v-if="selected" class="space-y-2 p-3 pt-0">
             <div class="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
               <button
                 type="button"
@@ -201,7 +201,7 @@
             </Button>
             <p class="text-center text-[10px] text-muted-foreground">挂单 7 天未成交会自动撤回</p>
           </CardContent>
-          <CardContent v-else class="py-10 text-center text-xs text-muted-foreground">
+          <CardContent v-else class="p-3 pt-0 text-center text-xs text-muted-foreground">
             从左侧行情选择一种材料开始交易
           </CardContent>
         </Card>

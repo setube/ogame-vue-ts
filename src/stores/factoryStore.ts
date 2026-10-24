@@ -108,10 +108,13 @@ export const useFactoryStore = defineStore('factory', {
       const account = accountOf()
       return (id: MaterialId) => marketPrice(account.market, id)
     },
-    /** 距下次撮合的秒数 */
+    /** 距下次撮合的秒数（联机市场的 nextMatchAt 使用墙钟秒） */
     nextMatchIn(): number {
       const account = accountOf()
-      return Math.max(0, account.market.nextMatchAt - account.lastTickAt)
+      const market = account.market
+      const wallClock = market.global || market.nextMatchAt > 1_000_000_000
+      const now = wallClock ? Date.now() / 1000 : account.lastTickAt
+      return Math.max(0, Math.floor(market.nextMatchAt - now))
     },
     /** 战役目标判定上下文 */
     campaignContext(): CampaignContext {
