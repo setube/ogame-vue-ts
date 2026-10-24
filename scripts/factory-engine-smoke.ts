@@ -12,7 +12,9 @@ import {
   setSlot,
   tickFactory,
   fluidCap,
-  fluidThroughput
+  fluidThroughput,
+  upgradeBuilding,
+  upgradeDeltaCost
 } from '@/logic/factory/engine'
 import type { FactoryContext } from '@/logic/factory/engine'
 import { equipAccount, equipmentEffects, unequipAccount } from '@/logic/factory/equipment'
@@ -96,6 +98,19 @@ function ctx(now = 0): FactoryContext {
   assert.equal(lab.slots[0]!.techId, undefined, '取消后槽位应释放')
   assert.equal(account.factory.researchProgress.power, undefined, '取消后研究进度应清空')
   assert.ok(bindTechAccount(account, lab.id, 0, 'power'), '取消后可以重新研究同一科技')
+}
+
+// ---------- 0.8 升级扣除必须与展示的增量成本一致 ----------
+{
+  const state = createFactoryState('standard')
+  const mine = addBuilding(state, 'mine')!
+  const delta = upgradeDeltaCost('mine', mine.level)
+  const beforeIron = state.stock.ironPlate ?? 0
+  const beforeStone = state.stock.stone ?? 0
+  assert.ok(upgradeBuilding(state, mine.id), '矿井应能升级')
+  assert.equal(state.stock.ironPlate, beforeIron - (delta.ironPlate ?? 0), '升级应只扣展示的增量铁板')
+  assert.equal(state.stock.stone, beforeStone - (delta.stone ?? 0), '升级应只扣展示的增量石矿')
+  assert.equal(mine.level, 2, '升级后等级应 +1')
 }
 
 // ---------- 1. 燃煤自举：矿井 → 石炉 → 装配机 ----------

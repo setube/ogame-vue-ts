@@ -177,6 +177,19 @@ export function upgradeCost(type: BuildingId, nextLevel: number): Partial<Record
   return out
 }
 
+/** 从当前等级升级到下一级实际需要支付的增量成本 */
+export function upgradeDeltaCost(type: BuildingId, currentLevel: number): Partial<Record<MaterialId, number>> {
+  if (currentLevel >= MAX_LEVEL) return {}
+  const current = currentLevel <= 1 ? newCost(type) : upgradeCost(type, currentLevel)
+  const next = upgradeCost(type, currentLevel + 1)
+  const delta: Partial<Record<MaterialId, number>> = {}
+  for (const [k, v] of Object.entries(next)) {
+    const already = (current[k as MaterialId] ?? 0) as number
+    delta[k as MaterialId] = Math.max(0, (v as number) - already)
+  }
+  return delta
+}
+
 export function demolishRefund(type: BuildingId, level: number): Partial<Record<MaterialId, number>> {
   const out: Partial<Record<MaterialId, number>> = {}
   for (const [k, v] of Object.entries(BUILDINGS[type].baseCost)) out[k as MaterialId] = Math.floor((v as number) * level * DEMOLISH_REFUND)
@@ -265,13 +278,7 @@ export function upgradeBuilding(state: PlanetFactory, instanceId: string): boole
   const inst = state.buildings.find(b => b.id === instanceId)
   if (!inst || inst.level >= MAX_LEVEL) return false
   const type = inst.type
-  const cur = inst.level <= 1 ? newCost(type) : upgradeCost(type, inst.level)
-  const next = upgradeCost(type, inst.level + 1)
-  const delta: Partial<Record<MaterialId, number>> = {}
-  for (const [k, v] of Object.entries(next)) {
-    const already = (cur[k as MaterialId] ?? 0) as number
-    delta[k as MaterialId] = Math.max(0, (v as number) - already)
-  }
+  const delta = upgradeDeltaCost(type, inst.level)
   if (!canAfford(state, delta)) return false
   pay(state, delta)
   inst.level += 1

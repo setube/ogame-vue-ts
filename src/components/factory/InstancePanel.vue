@@ -7,6 +7,14 @@
             <FactoryIcon :id="instance.type" size="md" class="text-foreground" />
             {{ def.name }}
             <Badge variant="secondary">Lv {{ instance.level }}</Badge>
+            <Badge v-if="instance.level < MAX_LEVEL" variant="outline" class="gap-1 py-1 text-[10px] font-normal">
+              <span>升级所需:</span>
+              <span v-for="(n, id) in upgradeTargetCost" :key="id" class="inline-flex items-center gap-0.5">
+                <FactoryIcon :id="String(id)" size="xs" />
+                <span>{{ n }}</span>
+              </span>
+            </Badge>
+            <Badge v-else variant="outline" class="text-[10px] font-normal">已满级</Badge>
           </DialogTitle>
           <DialogDescription>{{ def.description }}</DialogDescription>
         </DialogHeader>
@@ -275,7 +283,7 @@
   import { EQUIPMENT_ICON, EQUIPMENT_META, SUIT_ICON } from '@/config/factory/equipment'
   import { PAYLOAD_ICON, PAYLOAD_NAME } from '@/config/factory/payloads'
   import { MAX_LEVEL } from '@/config/factory/balance'
-  import { isRecipeUnlocked, upgradeCost } from '@/logic/factory/engine'
+  import { isRecipeUnlocked, upgradeDeltaCost } from '@/logic/factory/engine'
   import { toast } from 'vue-sonner'
   import type { BuildingId, MaterialId, ModuleType, RecipeCategory, Slot, SlotStatus } from '@/types/factory'
 
@@ -293,7 +301,7 @@
   const isVent = computed(() => def.value.id === 'ventValve')
   const isFluidSlot = computed(() => isMiner.value || isVent.value)
   const upgradeTargetCost = computed(() =>
-    instance.value ? upgradeCost(def.value.id, Math.min(instance.value.level + 1, MAX_LEVEL)) : {}
+    instance.value ? upgradeDeltaCost(def.value.id, instance.value.level) : {}
   )
   const canUpgrade = computed(() => Boolean(instance.value) && instance.value!.level < MAX_LEVEL && affordable(upgradeTargetCost.value))
   const lastPick = computed(() => (isFluidSlot.value ? lastOre.value : lastRecipe.value))
@@ -462,7 +470,7 @@
       toast.error('已达最高等级', { description: `${def.value.name} 最高为 Lv${MAX_LEVEL}` })
       return
     }
-    const cost = upgradeCost(def.value.id, current.level + 1)
+    const cost = upgradeDeltaCost(def.value.id, current.level)
     const missing = Object.entries(cost)
       .filter(([id, amount]) => (store.factory.stock[id as MaterialId] ?? 0) < amount)
       .map(([id, amount]) => `${MATERIALS[id as MaterialId]?.name ?? id} 还缺 ${amount - (store.factory.stock[id as MaterialId] ?? 0)}`)
