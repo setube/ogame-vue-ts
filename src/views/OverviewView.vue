@@ -114,7 +114,7 @@
               <span v-for="(goal, index) in currentQuest.sub" :key="index" class="flex items-center gap-1">
                 <CheckCircle2 v-if="currentStatus === 'ready' || isGoalMet(goal, store.campaignContext)" class="h-3.5 w-3.5 text-primary" />
                 <Circle v-else class="h-3.5 w-3.5 text-muted-foreground" />
-                {{ goalLabel(goal) }}
+                {{ goalLabel(goal) }} <span class="text-muted-foreground">· {{ goalProgressText(goal) }}</span>
               </span>
             </div>
             <div class="flex flex-wrap gap-1.5">
@@ -397,6 +397,19 @@
     if (currentQuest.value?.main.type === 'produce') return `${current.toFixed(2)} / ${target}/s`
     return `${formatNumber(current)} / ${formatNumber(target)}`
   })
+  const highestWave = computed(() => {
+    void refresh.value
+    const counts = store.campaignContext.clearCounts
+    return Math.max(0, ...Object.keys(counts).map(Number).filter(n => Number.isFinite(n) && (counts[n] ?? 0) > 0))
+  })
+  function goalProgressText(goal: CampaignGoal): string {
+    void refresh.value
+    const { current, target } = goalProgress(goal, store.campaignContext)
+    if (goal.type === 'wave') return `第 ${goal.target} 波已通关 ${Math.floor(current)} 次，最高通关第 ${highestWave.value} 波`
+    if (goal.type === 'research') return current >= 1 ? '已完成' : '未完成'
+    if (goal.type === 'produce') return `当前 ${current.toFixed(2)} / ${target}/s`
+    return `当前 ${formatNumber(current)} / ${formatNumber(target)}`
+  }
 
   function claimCurrent(): void {
     if (!currentQuest.value) return
@@ -434,7 +447,7 @@
       case 'research':
         return `完成「${TECH_MAP[target as keyof typeof TECH_MAP]?.name ?? target}」研究`
       case 'wave':
-        return `通过第 ${goal.amount} 波`
+        return `通过防线战第 ${goal.target} 波（${goal.amount} 次）`
       case 'outpost':
         return `建立前哨 × ${goal.amount}`
       case 'routeCapacity':

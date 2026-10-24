@@ -47,10 +47,10 @@
           </div>
           <Progress :model-value="statusOf(current) === 'ready' ? 100 : percentOf(current.main)" class="h-1.5" />
         </div>
-        <div v-for="(g, i) in current.sub" :key="i" class="flex items-center gap-2 text-[11px]" :class="statusOf(current) === 'ready' || met(g) ? 'text-muted-foreground line-through' : 'text-foreground'">
+        <div v-for="(g, i) in current.sub" :key="i" class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]" :class="statusOf(current) === 'ready' || met(g) ? 'text-muted-foreground line-through' : 'text-foreground'">
           <CheckCircle2 v-if="statusOf(current) === 'ready' || met(g)" class="h-3.5 w-3.5 text-primary" />
           <Circle v-else class="h-3.5 w-3.5 text-muted-foreground" />
-          <span>子目标：{{ goalLabel(g) }}</span>
+          <span>子目标：{{ goalLabel(g) }} <span class="text-muted-foreground">· {{ goalProgressText(g) }}</span></span>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
@@ -160,6 +160,23 @@
     return `${formatNum(current)} / ${formatNum(target)}`
   }
 
+  const highestWave = computed(() => {
+    void refresh.value
+    const counts = store.campaignContext.clearCounts
+    return Math.max(0, ...Object.keys(counts).map(Number).filter(n => Number.isFinite(n) && (counts[n] ?? 0) > 0))
+  })
+
+  function goalProgressText(goal: CampaignGoal): string {
+    void refresh.value
+    const { current, target } = goalProgress(goal, store.campaignContext)
+    if (goal.type === 'wave') {
+      return `第 ${goal.target} 波已通关 ${Math.floor(current)} 次，最高通关第 ${highestWave.value} 波`
+    }
+    if (goal.type === 'research') return current >= 1 ? '已完成' : '未完成'
+    if (goal.type === 'produce') return `当前 ${current.toFixed(2)} / ${target}/s`
+    return `当前 ${formatNum(current)} / ${formatNum(target)}`
+  }
+
   function percentOf(goal: CampaignGoal): number {
     void refresh.value
     const { current, target } = goalProgress(goal, store.campaignContext)
@@ -206,7 +223,7 @@
       case 'research':
         return `完成「${TECH_MAP[t as keyof typeof TECH_MAP]?.name ?? t}」研究`
       case 'wave':
-        return `通过第 ${goal.amount} 波`
+        return `通过防线战第 ${goal.target} 波（${goal.amount} 次）`
       case 'outpost':
         return `建立前哨 × ${goal.amount}`
       case 'routeCapacity':

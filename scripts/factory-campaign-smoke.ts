@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { CAMPAIGN_CHAPTERS, CAMPAIGN_QUESTS, QUEST_MAP } from '@/config/factory/campaign'
 import { createFactoryState, grantBuilding, isRecipeUnlocked } from '@/logic/factory/engine'
 import { ProductionWindow } from '@/logic/factory/diagnostics'
-import { applyReward, isChapterUnlocked, isGoalMet, isQuestComplete, questGuidance, questStatus, type CampaignAccount, type CampaignContext } from '@/logic/factory/campaign'
+import { applyReward, goalProgress, isChapterUnlocked, isGoalMet, isQuestComplete, questGuidance, questStatus, type CampaignAccount, type CampaignContext } from '@/logic/factory/campaign'
 
 const emptyCtx = (factory = createFactoryState('standard')): CampaignContext => ({
   factory,
@@ -57,6 +57,14 @@ assert.equal(ids.size, 130, '任务 id 应唯一')
   const ctx = emptyCtx()
   const guidance = questGuidance(QUEST_MAP['1-4']!, ctx)
   assert.equal(guidance?.techId, 'power', '1-4 应引导先研究电力系统')
+}
+
+// ---------- 波次目标按“具体波号”判定，不能用已通过的低波次冒充 ----------
+{
+  const ctx: CampaignContext = { ...emptyCtx(), clearCounts: { 1: 1 } }
+  assert.ok(isGoalMet({ type: 'wave', target: 1, amount: 1 }, ctx), '通过第 1 波应满足第 1 波目标')
+  assert.ok(!isGoalMet({ type: 'wave', target: 3, amount: 1 }, ctx), '通过第 1 波不应满足第 3 波目标')
+  assert.equal(goalProgress({ type: 'wave', target: 3, amount: 1 }, ctx).current, 0, '第 3 波进度应仍为 0')
 }
 
 // ---------- 完成态锁存：产能回落后不应退回进行中 ----------
