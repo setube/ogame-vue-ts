@@ -2,9 +2,9 @@ import type { InfiniteResearchId, MaterialId } from '@/types/factory'
 
 /** 建筑等级与实例上限 */
 export const MAX_LEVEL = 16
-export const MAX_INSTANCES_PER_TYPE = 8
+export const MAX_INSTANCES_PER_TYPE = 32
 export const MAX_SLOTS_PER_TYPE = 128
-export const MAX_INSTANCES = 96
+export const MAX_INSTANCES = 736
 export const MAX_INSTANCES_OUTPOST = 32
 export const MAX_OUTPOSTS = 5
 

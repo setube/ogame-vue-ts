@@ -136,7 +136,7 @@
             </div>
 
             <TooltipProvider v-if="countOf(b.id) > 0" :delay-duration="100">
-              <div class="grid grid-cols-4 grid-rows-2 gap-1">
+              <div class="grid grid-cols-4 grid-rows-8 gap-1">
                 <template v-for="(inst, index) in instanceSlots(b.id)" :key="index">
                   <Tooltip v-if="inst">
                     <TooltipTrigger as-child>
