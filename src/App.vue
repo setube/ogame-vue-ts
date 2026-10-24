@@ -155,92 +155,11 @@
             'py-3'
           ]"
         >
-          <div class="flex flex-col gap-3">
-            <!-- 第一行：菜单、资源预览、状态 -->
-            <div
-              class="grid items-center gap-3 sm:gap-6"
-              style="grid-template-columns: auto 1fr auto"
-            >
-              <!-- 左侧：汉堡菜单（移动端）/ 占位（PC端） -->
-              <div>
-                <SidebarTrigger class="lg:hidden" data-tutorial="mobile-menu" />
-              </div>
-
-              <!-- 资源显示：工厂关键材料 + 电力满足率 -->
-              <!-- 关键：min-w-0 + overflow-hidden，避免横向滚动内容溢出覆盖左侧菜单按钮 -->
-              <div class="min-w-0 overflow-hidden">
-                <div
-                  class="resource-bar flex items-center gap-3 sm:gap-6 justify-start sm:justify-center"
-                  :class="[resourceBarExpanded ? 'hidden' : 'overflow-x-auto']"
-                >
-                  <div v-for="id in headerMaterials" :key="id" class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    <FactoryIcon :id="id" size="md" />
-                    <div class="min-w-0">
-                      <p class="text-[10px] sm:text-xs text-muted-foreground truncate">{{ MATERIALS[id].name }}</p>
-                      <p class="text-xs sm:text-sm font-medium truncate tabular-nums">
-                        {{ formatNumber(factoryStore.factory.stock[id] ?? 0) }}
-                      </p>
-                    </div>
-                  </div>
-                  <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    <span class="text-[10px] sm:text-xs text-muted-foreground">{{ t('factoryView.power') }}</span>
-                    <Badge :variant="factoryStore.factory.powerRatio >= 1 ? 'secondary' : 'destructive'" class="tabular-nums">
-                      {{ Math.round((factoryStore.factory.powerRatio ?? 0) * 100) }}%
-                    </Badge>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 右侧：队列通知 + 展开按钮 -->
-              <div class="flex items-center gap-2 sm:gap-3 shrink-0 justify-end">
-                <!-- 移动端展开按钮 -->
-                <Button @click="resourceBarExpanded = !resourceBarExpanded" variant="ghost" size="sm" class="lg:hidden h-8 w-8 p-0">
-                  <ChevronDown v-if="!resourceBarExpanded" class="h-4 w-4" />
-                  <ChevronUp v-else class="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
+          <div class="flex items-center gap-2 sm:gap-3">
+            <SidebarTrigger class="lg:hidden" data-tutorial="mobile-menu" />
+            <ResourceBar :sidebar-open="sidebarOpen" class="min-w-0 flex-1" />
           </div>
         </header>
-
-        <!-- 展开的资源详情（仅移动端且展开时显示） - absolute定位覆盖在内容上，带过渡动画 -->
-        <Transition
-          enter-active-class="transition-all duration-300 ease-out"
-          enter-from-class="opacity-0 -translate-y-2"
-          enter-to-class="opacity-100 translate-y-0"
-          leave-active-class="transition-all duration-200 ease-in"
-          leave-from-class="opacity-100 translate-y-0"
-          leave-to-class="opacity-0 -translate-y-2"
-        >
-          <div
-            v-if="planet && resourceBarExpanded"
-            class="fixed right-0 left-0 z-30 bg-card border-b px-4 py-3 shadow-md lg:hidden"
-            :class="[
-              sidebarOpen ? 'lg:left-[var(--sidebar-width)]' : 'lg:left-[var(--sidebar-width-icon)]',
-              'top-[60px]'
-            ]"
-          >
-            <div class="grid grid-cols-2 gap-3">
-              <div v-for="id in headerMaterials" :key="id" class="bg-muted/50 rounded-lg p-2.5">
-                <div class="flex items-center justify-center gap-2 mb-1.5">
-                  <FactoryIcon :id="id" size="md" />
-                  <span class="text-xs font-medium text-muted-foreground">{{ MATERIALS[id].name }}</span>
-                </div>
-                <div class="space-y-0.5 text-center">
-                  <p class="text-sm font-semibold tabular-nums">{{ formatNumber(factoryStore.factory.stock[id] ?? 0) }}</p>
-                </div>
-              </div>
-              <div class="bg-muted/50 rounded-lg p-2.5">
-                <div class="flex items-center justify-center gap-2 mb-1.5">
-                  <span class="text-xs font-medium text-muted-foreground">{{ t('factoryView.power') }}</span>
-                </div>
-                <div class="space-y-0.5 text-center">
-                  <p class="text-sm font-semibold tabular-nums">{{ Math.round((factoryStore.factory.powerRatio ?? 0) * 100) }}%</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </Transition>
 
         <!-- 内容区域 -->
         <main class="flex-1">
@@ -366,7 +285,6 @@
   import { useI18n } from '@/composables/useI18n'
   import { useGameConfig } from '@/composables/useGameConfig'
   import { Button } from '@/components/ui/button'
-  import { Badge } from '@/components/ui/badge'
   import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
   import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
   import { Input } from '@/components/ui/input'
@@ -383,10 +301,8 @@
     SidebarProvider,
     SidebarTrigger
   } from '@/components/ui/sidebar'
-  import FactoryIcon from '@/components/factory/FactoryIcon.vue'
+  import ResourceBar from '@/components/layout/ResourceBar.vue'
   import { LOGO_URL } from '@/config/assets'
-  import { MATERIALS } from '@/config/factory/materials'
-  import type { MaterialId } from '@/types/factory'
   import {
     AlertDialog,
     AlertDialogAction,
@@ -423,8 +339,6 @@
     Settings,
     ChevronsLeft,
     ChevronsUpDown,
-    ChevronDown,
-    ChevronUp,
     Pencil
   } from 'lucide-vue-next'
   import * as gameLogic from '@/logic/gameLogic'
@@ -435,7 +349,6 @@
   import { createEngineContext } from '@/core/types'
   import type { EngineEvent } from '@/core/types'
   import { dispatchCommand, setGameRuntime } from '@/core/runtime'
-  import { formatNumber } from '@/utils/format'
   import { saveStorage } from '@/services/saveStorage'
   import pkg from '../package.json'
   import { toast } from 'vue-sonner'
@@ -466,8 +379,6 @@
   // 侧边栏状态（不持久化，根据屏幕尺寸初始化）
   // PC端（≥1024px）默认打开，移动端默认关闭
   const sidebarOpen = ref(window.innerWidth >= 1024)
-  // 移动端资源栏展开状态
-  const resourceBarExpanded = ref(false)
 
   // 游戏循环定时器
   const gameLoop = ref<ReturnType<typeof setInterval> | null>(null)
@@ -481,9 +392,6 @@
 
   // 定义 planet computed（需要在 watch 之前定义）
   const planet = computed(() => gameStore.currentPlanet)
-
-  // 顶栏关键工厂材料
-  const headerMaterials: MaterialId[] = ['ironPlate', 'copperPlate', 'steel', 'circuit']
 
   const offlinePending = computed(() => (factoryStore.offlineSeconds ?? 0) > 0)
   const navItems = computed(() => [
