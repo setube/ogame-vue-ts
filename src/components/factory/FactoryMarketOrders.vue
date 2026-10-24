@@ -119,7 +119,8 @@
   }
 
   function leftText(o: MarketOrder): string {
-    const left = o.expiresAt - store.lastTickAt
+    const now = o.expiresAt > 1_000_000_000 ? Date.now() / 1000 : store.lastTickAt
+    const left = o.expiresAt - now
     const days = Math.floor(left / 86400)
     const hours = Math.floor((left % 86400) / 3600)
     if (days > 0) return `${days} 天 ${hours} 小时后过期`

@@ -35,6 +35,17 @@
           {{ Math.round(powerRatio * 100) }}%
         </span>
       </div>
+
+      <button
+        type="button"
+        class="flex shrink-0 items-center gap-1 rounded-md border border-border/60 bg-muted/30 px-2 py-1 text-[11px] transition-colors hover:bg-muted/70"
+        title="流体库存，点击展开"
+        @click="expanded = true"
+      >
+        <Droplets class="h-3.5 w-3.5 text-sky-500" />
+        <span class="hidden text-[10px] text-muted-foreground sm:inline">流体</span>
+        <span class="font-medium tabular-nums">{{ fluidKinds }}</span>
+      </button>
     </div>
 
     <Button
@@ -136,6 +147,33 @@
               还没有置顶资源。未置顶时收起栏会使用默认资源；点击下方星标即可置顶。
             </div>
 
+            <div class="mb-4 rounded-lg border bg-muted/10 p-3">
+              <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 text-xs font-medium">
+                  <Droplets class="h-4 w-4 text-sky-500" />流体库存
+                  <Badge variant="outline" class="text-[10px]">{{ fluidKinds }} 种有库存</Badge>
+                </div>
+                <span class="text-[10px] text-muted-foreground">每种上限 {{ formatNumber(fluidCapacity) }}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                <div
+                  v-for="id in FLUIDS"
+                  :key="id"
+                  class="min-w-0 rounded-md border p-2"
+                  :class="fluidPercent(id) >= 90 ? 'border-destructive/40 bg-destructive/5' : 'bg-card'"
+                >
+                  <div class="flex items-center gap-1.5">
+                    <FactoryIcon :id="id" size="md" />
+                    <span class="min-w-0 flex-1 truncate text-[11px]">{{ MATERIALS[id].name }}</span>
+                    <span class="text-[10px] tabular-nums" :class="fluidPercent(id) >= 90 ? 'text-destructive' : 'text-muted-foreground'">
+                      {{ formatNumber(fluidAmount(id)) }}
+                    </span>
+                  </div>
+                  <Progress :model-value="fluidPercent(id)" class="mt-1 h-1" />
+                </div>
+              </div>
+            </div>
+
             <div class="sticky top-0 z-10 mb-3 flex items-center gap-2 bg-card py-1">
               <div class="relative min-w-48 flex-1 sm:max-w-xs">
                 <Search class="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
@@ -186,13 +224,14 @@
   import { computed, ref, watch } from 'vue'
   import { useRoute } from 'vue-router'
   import { useElementSize } from '@vueuse/core'
-  import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, RotateCcw, Search, Star, X, Zap } from 'lucide-vue-next'
+  import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Droplets, RotateCcw, Search, Star, X, Zap } from 'lucide-vue-next'
   import { Button } from '@/components/ui/button'
   import { Badge } from '@/components/ui/badge'
   import { Input } from '@/components/ui/input'
   import { Progress } from '@/components/ui/progress'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
-  import { MATERIALS, MATERIAL_IDS, TIER_LABEL } from '@/config/factory/materials'
+  import { MATERIALS, MATERIAL_IDS, FLUIDS, TIER_LABEL } from '@/config/factory/materials'
+  import { fluidCap } from '@/logic/factory/engine'
   import { useGameStore } from '@/stores/gameStore'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { formatNumber } from '@/utils/format'
@@ -245,6 +284,14 @@
   const { width } = useElementSize(barRef)
 
   const pinned = computed(() => gameStore.resourceBarPinned.filter(id => Boolean(MATERIALS[id])))
+  const fluidCapacity = computed(() => fluidCap(factoryStore.factory))
+  const fluidKinds = computed(() => FLUIDS.filter(id => (factoryStore.factory.fluids[id] ?? 0) > 0).length)
+  function fluidAmount(id: MaterialId): number {
+    return factoryStore.factory.fluids[id] ?? 0
+  }
+  function fluidPercent(id: MaterialId): number {
+    return fluidCapacity.value > 0 ? Math.min(100, (fluidAmount(id) / fluidCapacity.value) * 100) : 0
+  }
   // 折叠栏先放玩家置顶，再用常用资源填满剩余空间；全部资源在展开面板里
   const source = computed(() => {
     const ids = [...pinned.value]

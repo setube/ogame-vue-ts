@@ -76,6 +76,8 @@ export function createFactoryState(preset: keyof typeof ORE_PRESETS = 'standard'
     const offset = ore === 'uraniumOre' ? def.rareOffset : 1
     oreReserve[ore] = Math.round(def.homeReserve * offset)
   }
+  // 油井使用独立原油储量；不足时产量会按剩余比例衰减
+  oreReserve.crudeOil = Math.round(def.homeReserve * 0.5)
   return {
     stock: { ...INITIAL_STOCK },
     fluids: {},
@@ -102,13 +104,18 @@ export function createFactoryState(preset: keyof typeof ORE_PRESETS = 'standard'
 
 /** 存档补全：旧存档缺少的字段填默认值 */
 export function normalizeFactoryState(state: PlanetFactory): PlanetFactory {
+  const base = createFactoryState('standard')
+  const oreReserve = { ...base.oreReserve, ...(state.oreReserve ?? {}) }
+  const oreReserveMax = { ...base.oreReserveMax, ...(state.oreReserveMax ?? {}) }
   return {
-    ...createFactoryState('standard'),
+    ...base,
     ...state,
-    stock: { ...createFactoryState('standard').stock, ...state.stock },
+    stock: { ...base.stock, ...state.stock },
+    fluids: { ...(state.fluids ?? {}) },
+    oreReserve,
+    oreReserveMax,
     equipped: state.equipped ?? [],
     templates: state.templates ?? [],
-    oreReserveMax: state.oreReserveMax ?? { ...(state.oreReserve ?? {}) },
     researchProgress: state.researchProgress ?? {},
     priority: state.priority ?? {},
     infiniteResearch: { ...INITIAL_INFINITE, ...(state.infiniteResearch ?? {}) },

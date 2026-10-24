@@ -75,6 +75,13 @@ function ctx(now = 0): FactoryContext {
   assert.equal(setOreSlot(state, vent.id, 0, 'water'), true, '排空阀应可选择水')
   tickFactory(state, ctx(0), 1)
   assert.ok((state.fluids.water ?? 0) < 100, '排空阀应实际减少流体库存')
+
+  const oilState = createFactoryState('standard')
+  grantBuilding(oilState, 'oilWell', 1)
+  const oilWell = oilState.buildings.find(building => building.type === 'oilWell')!
+  assert.equal(setOreSlot(oilState, oilWell.id, 0, 'crudeOil'), true, '油井应可选择原油')
+  for (let i = 0; i < 10; i++) tickFactory(oilState, ctx(i), 1)
+  assert.ok((oilState.fluids.crudeOil ?? 0) > 0, '油井应产出原油')
 }
 
 // ---------- 1. 燃煤自举：矿井 → 石炉 → 装配机 ----------
