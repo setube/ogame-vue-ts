@@ -72,6 +72,13 @@ export const EQUIPMENT_IDS: EquipmentId[] = [
   'portableReactor'
 ]
 
+/** 工程服等级图标 */
+export const SUIT_ICON: Record<SuitTier, string> = {
+  basic: 'basicSuit',
+  reinforced: 'reinforcedSuit',
+  modular: 'modularSuit'
+}
+
 /** 装备使用独立图标；找不到的装备会回退到 Placeholder */
 export const EQUIPMENT_ICON: Record<EquipmentId, string> = {
   personalSolar: 'portableSolarPanel',

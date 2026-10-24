@@ -3,6 +3,7 @@
     <CardHeader v-if="!bare" class="pb-2">
       <CardTitle class="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span class="flex items-center gap-1.5">
+          <FactoryIcon :id="SUIT_ICON[store.factory.suit ?? 'basic']" size="md" />
           <Backpack class="h-4 w-4 text-primary" />工程服装备
         </span>
         <span class="text-[11px] font-normal text-muted-foreground">
@@ -19,7 +20,7 @@
     </CardHeader>
     <CardContent :class="bare ? 'space-y-4 p-0' : 'grid gap-4 p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]'">
       <div v-if="bare" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground lg:col-span-2">
-        <span>{{ suitLabel }}</span>
+        <span class="flex items-center gap-1"><FactoryIcon :id="SUIT_ICON[store.factory.suit ?? 'basic']" size="md" />{{ suitLabel }}</span>
         <span>网格 {{ grid.width }}×{{ grid.height }}</span>
         <span :class="effects.powerRatio < 1 ? 'text-destructive' : 'text-foreground'">
           供电 {{ effects.supply }} / {{ effects.demand }} kW
@@ -94,7 +95,7 @@
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
-  import { EQUIPMENT_ICON, EQUIPMENT_IDS, EQUIPMENT_META, SUIT_GRID } from '@/config/factory/equipment'
+  import { EQUIPMENT_ICON, EQUIPMENT_IDS, EQUIPMENT_META, SUIT_GRID, SUIT_ICON } from '@/config/factory/equipment'
   import { equipmentEffects, findFreePosition } from '@/logic/factory/equipment'
   import type { EquipmentId } from '@/types/factory'
 

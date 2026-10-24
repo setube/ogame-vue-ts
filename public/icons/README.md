@@ -90,6 +90,34 @@
 | `Personal_robot.png` | 个人机器人（待补） |
 | `Portable_fission_reactor.png` | 便携核反应堆 |
 
+### 工程服等级（3）
+
+| 文件名 | 中文名 | 当前来源 |
+|---|---|---|
+| `Basic_suit.png` | 基础工程服 | 暂用 `Light_armor.png` |
+| `Reinforced_suit.png` | 强化工程服 | 暂用 `Power_armor_MK2.png` |
+| `Modular_suit.png` | 模块化工程服 | 暂用 `Modular_armor.png` |
+
+### 载荷（5）
+
+| 文件名 | 中文名 | 当前来源 |
+|---|---|---|
+| `Seed_pod.png` | 种子舱 | 暂用 `Tree_seed.png` |
+| `Data_core.png` | 数据核心 | 暂用 `Quantum_processor.png` |
+| `Industrial_seed.png` | 工业种子 | 暂用 `Space_platform_starter_pack.png` |
+| `Cargo_pod.png` | 物资舱 | 原素材 |
+| `Star_chart.png` | 星图阵列 | 暂用 `Satellite.png` |
+
+### 精确命名仍缺与替代
+
+- `Personal_robot.png`：个人机器人，无合适替代，仍显示 Placeholder。
+- 有主题替代但精确命名缺失：
+  - `Seed_pod.png`：原素材名为 `Tree_seed.png`。
+  - `Data_core.png`：原素材名为 `Quantum_processor.png`。
+  - `Industrial_seed.png`：原素材名为 `Space_platform_starter_pack.png`。
+  - `Star_chart.png`：原素材名为 `Satellite.png`。
+  - `Basic_suit.png`、`Reinforced_suit.png`、`Modular_suit.png`：原素材分别是三种 `*_armor.png`。
+
 ## 3. 校验
 
 把所有文件放到对应目录后执行：

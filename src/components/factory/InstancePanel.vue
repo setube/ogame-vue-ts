@@ -226,6 +226,7 @@
   import { MATERIALS, MINEABLE } from '@/config/factory/materials'
   import { RECIPES, RECIPE_MAP } from '@/config/factory/recipes'
   import { EQUIPMENT_ICON, EQUIPMENT_META } from '@/config/factory/equipment'
+  import { PAYLOAD_ICON, PAYLOAD_NAME } from '@/config/factory/payloads'
   import { MAX_LEVEL } from '@/config/factory/balance'
   import { isRecipeUnlocked, upgradeCost } from '@/logic/factory/engine'
   import { toast } from 'vue-sonner'
@@ -298,12 +299,14 @@
   function outputOf(recipeId: string): string {
     const recipe = RECIPE_MAP[recipeId]
     if (recipe?.equipmentOutput) return EQUIPMENT_ICON[recipe.equipmentOutput] ?? 'placeholder'
+    if (recipe?.payloadOutput) return PAYLOAD_ICON[recipe.payloadOutput] ?? 'placeholder'
     return (Object.keys(recipe?.outputs ?? {})[0] as MaterialId | undefined) ?? 'ironPlate'
   }
 
   function outputName(recipeId: string): string {
     const recipe = RECIPE_MAP[recipeId]
     if (recipe?.equipmentOutput) return EQUIPMENT_META[recipe.equipmentOutput]?.name ?? recipe.equipmentOutput
+    if (recipe?.payloadOutput) return PAYLOAD_NAME[recipe.payloadOutput] ?? recipe.payloadOutput
     const id = outputOf(recipeId)
     return MATERIALS[id as MaterialId]?.name ?? id
   }

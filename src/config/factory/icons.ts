@@ -29,7 +29,10 @@ const ICON_IDS = new Set([
   'rocketSilo', 'ventValve',
   // 工程服装备（独立图标）
   'portableSolarPanel', 'personalBattery', 'exoskeleton', 'personalRobot',
-  'portableFissionReactor'
+  'portableFissionReactor',
+  // 工程服等级与载荷
+  'basicSuit', 'reinforcedSuit', 'modularSuit',
+  'seedPod', 'dataCore', 'industrialSeed', 'cargoPod', 'starChart'
 ])
 
 /** 混合图片格式的尝试顺序；同一 id 有多个格式时排在前面的优先 */
