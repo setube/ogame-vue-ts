@@ -5,7 +5,7 @@
       <Card>
         <CardHeader class="pb-2">
           <CardDescription class="flex items-center gap-1.5 text-xs">
-            <Zap class="h-3.5 w-3.5" /> 电力满足率
+            <Zap class="h-3.5 w-3.5 text-emerald-500" /> 电力满足率
           </CardDescription>
           <CardTitle class="text-lg tabular-nums">{{ (ratio * 100).toFixed(0) }}%</CardTitle>
         </CardHeader>
@@ -116,6 +116,16 @@
                   <Lock class="h-3 w-3" />{{ techName(b.unlockedBy) }}
                 </Badge>
                 <Badge v-else variant="secondary" class="text-[10px]">已建 {{ countOf(b.id) }}</Badge>
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  class="h-7 w-7"
+                  :class="locked(b.id) || atLimit(b.id) ? 'opacity-40 grayscale' : ''"
+                  :title="locked(b.id) ? `需要研究 ${techName(b.unlockedBy)}` : atLimit(b.id) ? '建筑数量已达上限' : '新建建筑'"
+                  @click="onBuild(b.id)"
+                >
+                  <Plus class="h-3.5 w-3.5" />
+                </Button>
               </div>
             </div>
             <CardDescription class="text-xs">{{ b.description }}</CardDescription>
@@ -125,23 +135,36 @@
               <MaterialToken v-for="(n, id) in b.baseCost" :key="id" :id="id as MaterialId" :amount="n" size="xs" />
             </div>
 
-            <div class="flex flex-wrap items-center gap-1.5">
-              <Button size="sm" :disabled="locked(b.id) || !affordable(b.baseCost) || countOf(b.id) >= MAX_INSTANCES_PER_TYPE" @click="onBuild(b.id)">
-                <Plus class="h-3.5 w-3.5" />新建
-              </Button>
-              <Button
-                v-for="inst in instancesOf(b.id)"
-                :key="inst.id"
-                variant="outline"
-                size="sm"
-                class="font-mono text-xs"
-                :class="inst.enabled ? '' : 'text-muted-foreground line-through'"
-                @click="openInstance(inst.id)"
-              >
-                Lv{{ inst.level }}
-              </Button>
-              <span v-if="countOf(b.id) >= MAX_INSTANCES_PER_TYPE" class="text-[11px] text-muted-foreground">已达 8 座上限</span>
-            </div>
+            <TooltipProvider v-if="countOf(b.id) > 0">
+              <div class="grid grid-cols-4 grid-rows-2 gap-1">
+                <template v-for="(inst, index) in instanceSlots(b.id)" :key="index">
+                  <Tooltip v-if="inst">
+                    <TooltipTrigger as-child>
+                      <Button
+                        variant="outline"
+                        class="h-9 w-full p-0"
+                        :class="inst.enabled ? '' : 'opacity-40 grayscale'"
+                        @click="openInstance(inst.id)"
+                      >
+                        <FactoryIcon :id="b.id" size="md" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="top" class="p-1.5">
+                      <div class="grid grid-cols-8 gap-0.5">
+                        <FactoryIcon
+                          v-for="(icon, slotIndex) in slotIcons(inst)"
+                          :key="slotIndex"
+                          :id="icon"
+                          size="sm"
+                          :class="icon === 'placeholder' ? 'opacity-25' : ''"
+                        />
+                      </div>
+                    </TooltipContent>
+                  </Tooltip>
+                  <span v-else class="h-9 w-full rounded-md border border-dashed border-border/40" />
+                </template>
+              </div>
+            </TooltipProvider>
           </CardContent>
         </Card>
       </div>
@@ -157,12 +180,14 @@
 
 <script setup lang="ts">
   import { computed, onMounted, onUnmounted, ref } from 'vue'
+  import { toast } from 'vue-sonner'
   import { Activity, Factory, FlaskConical, LayoutTemplate, ListOrdered, Lock, Plus, Search, Warehouse, Zap } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
   import { Input } from '@/components/ui/input'
   import { Progress } from '@/components/ui/progress'
+  import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
   import MaterialToken from '@/components/factory/MaterialToken.vue'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
   import InstancePanel from '@/components/factory/InstancePanel.vue'
@@ -172,10 +197,12 @@
   import FactoryToolDialog from '@/components/factory/FactoryToolDialog.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { BUILDINGS, BUILDING_GROUP } from '@/config/factory/buildings'
+  import { EQUIPMENT_ICON } from '@/config/factory/equipment'
+  import { RECIPE_MAP } from '@/config/factory/recipes'
   import { TECH_MAP } from '@/config/factory/techs'
   import { MAX_INSTANCES, MAX_INSTANCES_PER_TYPE } from '@/config/factory/balance'
   import { storageCap } from '@/logic/factory/engine'
-  import type { BuildingId, MaterialId } from '@/types/factory'
+  import type { BuildingId, BuildingInstance, MaterialId } from '@/types/factory'
 
   const props = defineProps<{ embedded?: boolean }>()
   const store = useFactoryStore()
@@ -246,11 +273,48 @@
     return store.factory.buildings.filter(b => b.type === id)
   }
 
+  function instanceSlots(id: BuildingId): Array<BuildingInstance | null> {
+    const list = instancesOf(id)
+    return Array.from({ length: MAX_INSTANCES_PER_TYPE }, (_, index) => list[index] ?? null)
+  }
+
+  function slotIcons(inst: BuildingInstance): string[] {
+    return Array.from({ length: 16 }, (_, index) => {
+      const slot = inst.slots[index]
+      if (!slot?.recipeId) return 'placeholder'
+      if (inst.type === 'mine' || inst.type === 'waterPump' || inst.type === 'oilWell') return slot.recipeId
+      const recipe = RECIPE_MAP[slot.recipeId]
+      if (!recipe) return 'placeholder'
+      if (recipe.equipmentOutput) return EQUIPMENT_ICON[recipe.equipmentOutput] ?? 'placeholder'
+      return Object.keys(recipe.outputs)[0] ?? 'placeholder'
+    })
+  }
+
+  function atLimit(id: BuildingId): boolean {
+    return countOf(id) >= MAX_INSTANCES_PER_TYPE || store.factory.buildings.length >= MAX_INSTANCES
+  }
+
   function affordable(cost: Partial<Record<MaterialId, number>>): boolean {
     return Object.entries(cost).every(([id, n]) => (store.factory.stock[id as MaterialId] ?? 0) >= (n as number))
   }
 
   function onBuild(id: BuildingId) {
+    if (locked(id)) {
+      toast.error('建筑尚未解锁', { description: `需要先研究「${techName(BUILDINGS[id].unlockedBy)}」` })
+      return
+    }
+    if (countOf(id) >= MAX_INSTANCES_PER_TYPE) {
+      toast.error('建筑数量已达上限', { description: `${BUILDINGS[id].name} 最多建造 ${MAX_INSTANCES_PER_TYPE} 座` })
+      return
+    }
+    if (store.factory.buildings.length >= MAX_INSTANCES) {
+      toast.error('建筑实例已达上限', { description: `当前最多同时存在 ${MAX_INSTANCES} 座建筑` })
+      return
+    }
+    if (!affordable(BUILDINGS[id].baseCost)) {
+      toast.error('材料不足', { description: `无法建造 ${BUILDINGS[id].name}` })
+      return
+    }
     store.build(id)
   }
 

@@ -29,7 +29,7 @@
       </button>
 
       <div class="flex shrink-0 items-center gap-1 rounded-md border border-border/60 bg-muted/30 px-2 py-1">
-        <Zap class="h-3.5 w-3.5" :class="powerRatio >= 1 ? 'text-emerald-500' : 'text-destructive'" />
+        <Zap class="h-3.5 w-3.5 text-emerald-500" />
         <span class="hidden text-[10px] text-muted-foreground sm:inline">电力</span>
         <span class="text-[11px] font-medium tabular-nums" :class="powerRatio < 1 ? 'text-destructive' : ''">
           {{ Math.round(powerRatio * 100) }}%
@@ -85,7 +85,7 @@
             <div class="mb-4 rounded-lg border bg-muted/30 p-3">
               <div class="flex flex-wrap items-center gap-3">
                 <div class="flex items-center gap-2">
-                  <Zap class="h-4 w-4" :class="powerRatio >= 1 ? 'text-emerald-500' : 'text-destructive'" />
+                  <Zap class="h-4 w-4 text-emerald-500" />
                   <span class="text-xs text-muted-foreground">电力满足率</span>
                   <span class="text-sm font-semibold tabular-nums">{{ Math.round(powerRatio * 100) }}%</span>
                 </div>

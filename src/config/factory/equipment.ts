@@ -1,4 +1,4 @@
-import type { EquipmentId, SuitTier } from '@/types/factory'
+import type { EquipmentId, MaterialId, SuitTier } from '@/types/factory'
 
 /** 工程服网格尺寸（§11.1） */
 export const SUIT_GRID: Record<SuitTier, { width: number; height: number }> = {
@@ -71,3 +71,12 @@ export const EQUIPMENT_IDS: EquipmentId[] = [
   'personalRobot',
   'portableReactor'
 ]
+
+/** 装备在配方/槽位中借用同主题材料图标展示，避免出现错误的铁板图标 */
+export const EQUIPMENT_ICON: Record<EquipmentId, MaterialId> = {
+  personalSolar: 'solarPanel',
+  personalBattery: 'battery',
+  exoskeleton: 'lowDensityStructure',
+  personalRobot: 'processingUnit',
+  portableReactor: 'nuclearFuelCell'
+}

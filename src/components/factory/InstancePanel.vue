@@ -22,7 +22,7 @@
           @click="store.toggleCoalMode(instance.id)"
         >
           <FactoryIcon v-if="instance.coalMode" id="coal" size="md" />
-          <Zap v-else class="h-4 w-4 text-sky-500" />
+          <Zap v-else class="h-4 w-4 text-emerald-500" />
         </Button>
         <Button
           v-else-if="def.coalPerSlot"
@@ -35,8 +35,9 @@
           <FactoryIcon id="coal" size="md" />
         </Button>
         <Button
+          variant="ghost"
           size="icon"
-          :class="instance.enabled ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-blue-600 text-white hover:bg-blue-700'"
+          :class="instance.enabled ? 'text-red-500 hover:bg-red-500/10 hover:text-red-500' : 'text-blue-500 hover:bg-blue-500/10 hover:text-blue-500'"
           :title="instance.enabled ? '停用建筑' : '启用建筑'"
           @click="store.toggleBuilding(instance.id)"
         >
@@ -46,6 +47,7 @@
         <Button
           variant="outline"
           size="icon"
+          class="text-blue-500 hover:text-blue-500"
           :disabled="instance.level >= MAX_LEVEL"
           title="升级建筑"
           @click="upgradeOpen = true"
@@ -243,6 +245,7 @@
   import { BUILDINGS } from '@/config/factory/buildings'
   import { MATERIALS, MINEABLE } from '@/config/factory/materials'
   import { RECIPES, RECIPE_MAP } from '@/config/factory/recipes'
+  import { EQUIPMENT_ICON } from '@/config/factory/equipment'
   import { MAX_LEVEL } from '@/config/factory/balance'
   import { isRecipeUnlocked, upgradeCost } from '@/logic/factory/engine'
   import { toast } from 'vue-sonner'
@@ -310,8 +313,9 @@
   }
 
   function outputOf(recipeId: string): MaterialId {
-    const outputs = RECIPE_MAP[recipeId]?.outputs
-    return (Object.keys(outputs ?? {})[0] as MaterialId | undefined) ?? 'ironPlate'
+    const recipe = RECIPE_MAP[recipeId]
+    if (recipe?.equipmentOutput) return EQUIPMENT_ICON[recipe.equipmentOutput] ?? 'ironPlate'
+    return (Object.keys(recipe?.outputs ?? {})[0] as MaterialId | undefined) ?? 'ironPlate'
   }
 
   function progressOf(slot: Slot): number {

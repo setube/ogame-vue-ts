@@ -19,7 +19,7 @@
             <Calendar class="h-3.5 w-3.5" />第 {{ store.cycle.cycle }} 周目
           </Badge>
           <Badge :variant="powerRatio >= 1 ? 'secondary' : 'destructive'" class="gap-1">
-            <Zap class="h-3.5 w-3.5" />电力 {{ Math.round(powerRatio * 100) }}%
+            <Zap class="h-3.5 w-3.5 text-emerald-500" />电力 {{ Math.round(powerRatio * 100) }}%
           </Badge>
         </div>
       </div>
