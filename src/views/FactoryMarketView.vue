@@ -69,12 +69,12 @@
             </div>
           </CardHeader>
           <CardContent class="flex min-h-0 flex-1 flex-col p-0">
-            <div class="hidden shrink-0 grid-cols-[minmax(0,1.2fr)_64px_82px_145px_96px] items-center gap-2 border-y bg-muted/30 px-3 py-1.5 text-[10px] text-muted-foreground sm:grid">
+            <div class="hidden shrink-0 grid-cols-[minmax(0,1fr)_64px_84px_140px_76px] items-center gap-2 border-y bg-muted/30 px-3 py-1.5 text-[10px] text-muted-foreground sm:grid">
               <span>材料</span>
-              <span class="text-right">基础价</span>
-              <span class="text-right">市场价</span>
-              <span class="text-right">公会收购 / 出售</span>
-              <span class="text-right">操作</span>
+              <span class="whitespace-nowrap text-right">基础价</span>
+              <span class="whitespace-nowrap text-right">市场价</span>
+              <span class="whitespace-nowrap text-right">公会收购 / 出售</span>
+              <span class="whitespace-nowrap text-right">操作</span>
             </div>
             <div class="min-h-0 flex-1 overflow-y-auto">
               <div
@@ -84,7 +84,7 @@
                 :class="selected === row.id ? 'bg-primary/5' : ''"
                 @click="selectMaterial(row.id)"
               >
-                <div class="flex flex-wrap items-center gap-2 sm:grid sm:grid-cols-[minmax(0,1.2fr)_64px_82px_145px_96px]">
+                <div class="flex flex-wrap items-center gap-2 sm:grid sm:grid-cols-[minmax(0,1fr)_64px_84px_140px_76px]">
                   <div class="flex min-w-0 items-center gap-2">
                     <FactoryIcon :id="row.id" size="lg" />
                     <div class="min-w-0">
@@ -92,22 +92,22 @@
                       <div class="text-[10px] text-muted-foreground">{{ MATERIALS[row.id].tier }}</div>
                     </div>
                   </div>
-                  <span class="text-[11px] tabular-nums text-muted-foreground sm:text-right">{{ baseOf(row.id) }}</span>
-                  <span class="flex items-center gap-1 text-[11px] tabular-nums sm:justify-end">
+                  <span class="whitespace-nowrap text-[11px] tabular-nums text-muted-foreground sm:text-right">{{ baseOf(row.id) }}</span>
+                  <span class="flex whitespace-nowrap items-center gap-1 text-[11px] tabular-nums sm:justify-end">
                     {{ store.priceOf(row.id).toFixed(2) }}
                     <span :class="deltaOf(row.id) >= 0 ? 'text-emerald-500' : 'text-destructive'">
                       {{ deltaOf(row.id) >= 0 ? '+' : '' }}{{ deltaOf(row.id).toFixed(0) }}%
                     </span>
                   </span>
-                  <span class="text-[11px] tabular-nums text-muted-foreground sm:text-right">
+                  <span class="whitespace-nowrap text-[11px] tabular-nums text-muted-foreground sm:text-right">
                     {{ factionBuyPrice(row.id).toFixed(2) }} / {{ factionSellPrice(row.id).toFixed(2) }}
                   </span>
-                  <div class="ml-auto flex gap-1 sm:ml-0 sm:justify-end">
-                    <Button size="sm" variant="outline" class="h-6 px-1.5 text-[10px]" @click.stop="openTrade(row.id, 'buy')">
-                      <ArrowDown class="mr-0.5 h-3 w-3" />买
+                  <div class="ml-auto flex shrink-0 gap-1 sm:ml-0 sm:justify-end">
+                    <Button size="icon-sm" variant="outline" class="h-6 w-7" title="买入" aria-label="买入" @click.stop="openTrade(row.id, 'buy')">
+                      <ArrowDown class="h-3 w-3" />
                     </Button>
-                    <Button size="sm" variant="outline" class="h-6 px-1.5 text-[10px]" @click.stop="openTrade(row.id, 'sell')">
-                      <ArrowUp class="mr-0.5 h-3 w-3" />卖
+                    <Button size="icon-sm" variant="outline" class="h-6 w-7" title="卖出" aria-label="卖出" @click.stop="openTrade(row.id, 'sell')">
+                      <ArrowUp class="h-3 w-3" />
                     </Button>
                   </div>
                 </div>
@@ -125,11 +125,15 @@
         <Card class="shrink-0 border-primary/20 p-0 shadow-lg">
           <CardHeader class="p-3 pb-2">
             <CardTitle class="flex items-center gap-2 text-base"><Zap class="h-4 w-4 text-primary" />快速交易</CardTitle>
-            <CardDescription v-if="selected" class="flex items-center gap-1.5 text-xs">
-              <FactoryIcon :id="selected" size="sm" />
-              {{ MATERIALS[selected].name }}
-              <span class="text-muted-foreground">· 基础价 {{ baseOf(selected) }}</span>
-            </CardDescription>
+            <div v-if="selected" class="mt-1.5 flex items-center gap-2.5">
+              <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border bg-muted/40 p-1">
+                <FactoryIcon :id="selected" size="xl" />
+              </div>
+              <div class="min-w-0">
+                <div class="truncate text-sm font-medium">{{ MATERIALS[selected].name }}</div>
+                <div class="text-[11px] text-muted-foreground">基础价 {{ baseOf(selected) }}</div>
+              </div>
+            </div>
           </CardHeader>
           <CardContent v-if="selected" class="space-y-2 p-3 pt-0">
             <div class="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
@@ -217,7 +221,7 @@
   import { Activity, ArrowDown, ArrowUp, Coins, Handshake, Percent, Search, Timer, Users, Zap } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
-  import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+  import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
   import { Input } from '@/components/ui/input'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
   import FactoryFactions from '@/components/factory/FactoryFactions.vue'
