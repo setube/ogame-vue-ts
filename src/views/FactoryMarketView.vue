@@ -1,49 +1,49 @@
 <template>
-  <div :class="props.embedded ? '' : 'container mx-auto p-4 sm:p-6'">
+  <div :class="props.embedded ? 'flex h-full min-h-0 flex-col gap-3 overflow-y-auto xl:overflow-hidden' : 'container mx-auto p-4 sm:p-6'">
     <!-- 顶部资产概览 -->
-    <div class="mb-4 overflow-hidden rounded-xl border bg-gradient-to-br from-primary/10 via-card to-card">
-      <div class="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
-        <div class="flex items-center gap-3">
-          <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Coins class="h-5 w-5" />
+    <div class="shrink-0 overflow-hidden rounded-xl border bg-gradient-to-br from-primary/10 via-card to-card">
+      <div class="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 sm:px-4">
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Coins class="h-4 w-4" />
           </div>
           <div>
-            <div class="text-xs text-muted-foreground">星币余额</div>
-            <div class="text-2xl font-semibold tabular-nums sm:text-3xl">{{ formatNumber(store.market.credit) }}</div>
+            <div class="text-[10px] text-muted-foreground">星币余额</div>
+            <div class="text-xl font-semibold tabular-nums sm:text-2xl">{{ formatNumber(store.market.credit) }}</div>
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div class="rounded-lg border bg-background/70 px-3 py-2">
-            <div class="flex items-center gap-1 text-[10px] text-muted-foreground"><Percent class="h-3 w-3" />手续费</div>
-            <div class="mt-0.5 text-sm font-medium tabular-nums">{{ (store.feeRate * 100).toFixed(1) }}%</div>
+        <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+          <div class="rounded-md border bg-background/70 px-2 py-1.5">
+            <div class="flex items-center gap-1 text-[9px] text-muted-foreground"><Percent class="h-3 w-3" />手续费</div>
+            <div class="text-xs font-medium tabular-nums">{{ (store.feeRate * 100).toFixed(1) }}%</div>
           </div>
-          <div class="rounded-lg border bg-background/70 px-3 py-2">
-            <div class="flex items-center gap-1 text-[10px] text-muted-foreground"><Handshake class="h-3 w-3" />公会声望</div>
-            <div class="mt-0.5 text-sm font-medium tabular-nums">{{ Math.floor(store.market.minersGuildRep) }} / 1000</div>
+          <div class="rounded-md border bg-background/70 px-2 py-1.5">
+            <div class="flex items-center gap-1 text-[9px] text-muted-foreground"><Handshake class="h-3 w-3" />公会声望</div>
+            <div class="text-xs font-medium tabular-nums">{{ Math.floor(store.market.minersGuildRep) }} / 1000</div>
           </div>
-          <div class="rounded-lg border bg-background/70 px-3 py-2">
-            <div class="flex items-center gap-1 text-[10px] text-muted-foreground"><Timer class="h-3 w-3" />下次撮合</div>
-            <div class="mt-0.5 text-sm font-medium tabular-nums">{{ store.nextMatchIn }} 秒</div>
+          <div class="rounded-md border bg-background/70 px-2 py-1.5">
+            <div class="flex items-center gap-1 text-[9px] text-muted-foreground"><Timer class="h-3 w-3" />下次撮合</div>
+            <div class="text-xs font-medium tabular-nums">{{ store.nextMatchIn }} 秒</div>
           </div>
-          <div class="rounded-lg border bg-background/70 px-3 py-2">
-            <div class="flex items-center gap-1 text-[10px] text-muted-foreground"><Activity class="h-3 w-3" />公开挂单</div>
-            <div class="mt-0.5 text-sm font-medium tabular-nums">{{ store.marketBook.length }} 笔</div>
+          <div class="rounded-md border bg-background/70 px-2 py-1.5">
+            <div class="flex items-center gap-1 text-[9px] text-muted-foreground"><Activity class="h-3 w-3" />公开挂单</div>
+            <div class="text-xs font-medium tabular-nums">{{ store.marketBook.length }} 笔</div>
           </div>
         </div>
         <FactoryToolDialog label="派系与蓝图" title="派系" :icon="Users">
           <FactoryFactions bare />
         </FactoryToolDialog>
       </div>
-      <div class="border-t bg-background/40 px-4 py-2 text-[11px] text-muted-foreground">
-        每 60 秒撮合一次 · 公会收购价 = 基础价 ×0.95 · 公会出售价 = 基础价 ×1.05 · 挂单价限基础价 ±50% · 游戏暂停时不撮合
+      <div class="border-t bg-background/40 px-3 py-1 text-[10px] text-muted-foreground">
+        每 60 秒撮合 · 公会收 = 基础价 ×0.95 · 公会售 = 基础价 ×1.05 · 价格带 ±50% · 暂停时不撮合
       </div>
     </div>
 
-    <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
-      <div class="min-w-0 space-y-4">
+    <div class="grid min-h-0 flex-1 gap-3 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div class="flex min-h-0 min-w-0 flex-col">
         <!-- 材料行情 -->
-        <Card>
-          <CardHeader class="gap-3 pb-3">
+        <Card class="flex min-h-0 flex-1 flex-col">
+          <CardHeader class="shrink-0 gap-3 pb-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <CardTitle class="flex items-center gap-2 text-base">
                 <FactoryIcon id="ironPlate" size="md" class="text-primary" />
@@ -68,19 +68,19 @@
               </Button>
             </div>
           </CardHeader>
-          <CardContent class="p-0">
-            <div class="hidden grid-cols-[minmax(0,1.5fr)_80px_90px_120px_90px] items-center gap-2 border-y bg-muted/30 px-3 py-1.5 text-[10px] text-muted-foreground sm:grid">
+          <CardContent class="flex min-h-0 flex-1 flex-col p-0">
+            <div class="hidden shrink-0 grid-cols-[minmax(0,1.5fr)_80px_90px_120px_90px] items-center gap-2 border-y bg-muted/30 px-3 py-1.5 text-[10px] text-muted-foreground sm:grid">
               <span>材料</span>
               <span class="text-right">基础价</span>
               <span class="text-right">市场价</span>
               <span class="text-right">公会收购 / 出售</span>
               <span class="text-right">操作</span>
             </div>
-            <div class="max-h-[520px] overflow-y-auto">
+            <div class="min-h-0 flex-1 overflow-y-auto">
               <div
                 v-for="row in filteredRows"
                 :key="row.id"
-                class="cursor-pointer border-b px-3 py-2 transition-colors last:border-b-0 hover:bg-muted/40"
+                class="cursor-pointer border-b px-3 py-1.5 transition-colors last:border-b-0 hover:bg-muted/40"
                 :class="selected === row.id ? 'bg-primary/5' : ''"
                 @click="selectMaterial(row.id)"
               >
@@ -103,10 +103,10 @@
                     {{ factionBuyPrice(row.id).toFixed(2) }} / {{ factionSellPrice(row.id).toFixed(2) }}
                   </span>
                   <div class="ml-auto flex gap-1 sm:ml-0 sm:justify-end">
-                    <Button size="sm" variant="outline" class="h-7 px-2 text-[11px]" @click.stop="openTrade(row.id, 'buy')">
+                    <Button size="sm" variant="outline" class="h-6 px-1.5 text-[10px]" @click.stop="openTrade(row.id, 'buy')">
                       <ArrowDown class="mr-0.5 h-3 w-3" />买
                     </Button>
-                    <Button size="sm" variant="outline" class="h-7 px-2 text-[11px]" @click.stop="openTrade(row.id, 'sell')">
+                    <Button size="sm" variant="outline" class="h-6 px-1.5 text-[10px]" @click.stop="openTrade(row.id, 'sell')">
                       <ArrowUp class="mr-0.5 h-3 w-3" />卖
                     </Button>
                   </div>
@@ -117,95 +117,12 @@
           </CardContent>
         </Card>
 
-        <!-- 订单与记录 -->
-        <Card>
-          <CardHeader class="gap-2 pb-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle class="text-base">订单中心</CardTitle>
-              <div class="flex flex-wrap gap-1">
-                <Button
-                  v-for="tab in listTabs"
-                  :key="tab.id"
-                  size="sm"
-                  :variant="activeList === tab.id ? 'secondary' : 'ghost'"
-                  class="h-7 text-[11px]"
-                  @click="activeList = tab.id"
-                >
-                  {{ tab.label }}
-                  <Badge variant="outline" class="ml-1 text-[9px]">{{ tab.count }}</Badge>
-                </Button>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent class="space-y-2">
-            <!-- 公开挂单 -->
-            <template v-if="activeList === 'public'">
-              <div v-if="!store.marketBook.length" class="rounded-md border border-dashed p-6 text-center text-xs text-muted-foreground">
-                暂无公开挂单
-              </div>
-              <div v-else class="grid gap-2 md:grid-cols-2">
-                <div v-for="o in store.marketBook" :key="`public-${o.id}`" class="flex items-center gap-2 rounded-lg border p-2">
-                  <FactoryIcon :id="o.material" size="md" />
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-1.5 text-xs">
-                      <span class="truncate font-medium">{{ MATERIALS[o.material].name }}</span>
-                      <Badge :variant="o.side === 'buy' ? 'secondary' : 'outline'" class="text-[9px]">{{ o.side === 'buy' ? '买' : '卖' }}</Badge>
-                      <Badge v-if="o.mine" variant="outline" class="text-[9px]">我的</Badge>
-                    </div>
-                    <div class="text-[10px] tabular-nums text-muted-foreground">{{ o.price }} 星币 × {{ formatNumber(o.amount) }} · {{ o.ownerName }}</div>
-                  </div>
-                </div>
-              </div>
-            </template>
 
-            <!-- 我的挂单 -->
-            <template v-else-if="activeList === 'mine'">
-              <div v-if="!store.market.orders.length" class="rounded-md border border-dashed p-6 text-center text-xs text-muted-foreground">
-                暂无我的挂单
-              </div>
-              <div v-else class="grid gap-2 md:grid-cols-2">
-                <div v-for="o in store.market.orders" :key="o.id" class="flex items-center gap-2 rounded-lg border p-2">
-                  <FactoryIcon :id="o.material" size="md" />
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-1.5 text-xs">
-                      <span class="truncate font-medium">{{ MATERIALS[o.material].name }}</span>
-                      <Badge :variant="o.side === 'buy' ? 'secondary' : 'outline'" class="text-[9px]">{{ o.side === 'buy' ? '买' : '卖' }}</Badge>
-                    </div>
-                    <div class="text-[10px] tabular-nums text-muted-foreground">{{ o.price }} 星币 × {{ formatNumber(o.amount) }} · {{ leftText(o) }}</div>
-                  </div>
-                  <Button size="sm" variant="ghost" class="h-7 px-2 text-[10px] text-destructive hover:text-destructive" @click="cancel(o.id)">
-                    撤回
-                  </Button>
-                </div>
-              </div>
-            </template>
-
-            <!-- 成交记录 -->
-            <template v-else>
-              <div v-if="!reversedLog.length" class="rounded-md border border-dashed p-6 text-center text-xs text-muted-foreground">
-                暂无成交记录
-              </div>
-              <div v-else class="overflow-hidden rounded-lg border">
-                <div
-                  v-for="(e, i) in reversedLog"
-                  :key="i"
-                  class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-3 py-2 text-xs last:border-b-0"
-                >
-                  <FactoryIcon :id="e.material" size="sm" />
-                  <span>{{ e.side === 'buy' ? '买入' : '卖出' }} {{ MATERIALS[e.material].name }} ×{{ formatNumber(e.units) }}</span>
-                  <span class="tabular-nums text-muted-foreground">@ {{ e.price }}</span>
-                  <span class="text-muted-foreground">{{ e.counterparty === 'faction' ? '矿业公会' : '玩家挂单' }}</span>
-                  <span v-if="e.fee > 0" class="ml-auto tabular-nums text-muted-foreground">手续费 {{ e.fee.toFixed(2) }}</span>
-                </div>
-              </div>
-            </template>
-          </CardContent>
-        </Card>
       </div>
 
-      <!-- 快速交易 -->
-      <aside class="xl:sticky xl:top-4">
-        <Card class="border-primary/20 shadow-lg">
+      <!-- 快速交易 + 订单中心 -->
+      <aside class="flex min-h-0 flex-col gap-3 xl:sticky xl:top-0">
+        <Card class="shrink-0 border-primary/20 shadow-lg">
           <CardHeader class="pb-3">
             <CardTitle class="flex items-center gap-2 text-base"><Zap class="h-4 w-4 text-primary" />快速交易</CardTitle>
             <CardDescription v-if="selected" class="flex items-center gap-1.5 text-xs">
@@ -288,6 +205,7 @@
             从左侧行情选择一种材料开始交易
           </CardContent>
         </Card>
+        <FactoryMarketOrders class="min-h-0 flex-1" />
       </aside>
     </div>
   </div>
@@ -303,12 +221,13 @@
   import { Input } from '@/components/ui/input'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
   import FactoryFactions from '@/components/factory/FactoryFactions.vue'
+  import FactoryMarketOrders from '@/components/factory/FactoryMarketOrders.vue'
   import FactoryToolDialog from '@/components/factory/FactoryToolDialog.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { MATERIALS } from '@/config/factory/materials'
   import { basePrice, factionBuyPrice, factionSellPrice, tradableMaterials } from '@/config/factory/market'
   import type { MaterialId } from '@/types/factory'
-  import type { MarketOrder, OrderSide } from '@/logic/factory/market'
+  import type { OrderSide } from '@/logic/factory/market'
 
   const props = defineProps<{ embedded?: boolean }>()
   const store = useFactoryStore()
@@ -320,7 +239,6 @@
   const amountStr = ref('1')
   const search = ref('')
   const marketFilter = ref<'all' | 'raw' | 'intermediate' | 'advanced'>('all')
-  const activeList = ref<'public' | 'mine' | 'log'>('public')
 
   const marketFilters = [
     { value: 'all', label: '全部' },
@@ -328,11 +246,6 @@
     { value: 'intermediate', label: '中间品' },
     { value: 'advanced', label: '高级品' }
   ] as const
-  const listTabs = computed(() => [
-    { id: 'public' as const, label: '市场挂单', count: store.marketBook.length },
-    { id: 'mine' as const, label: '我的挂单', count: store.market.orders.length },
-    { id: 'log' as const, label: '成交记录', count: store.market.log.length }
-  ])
 
   const filteredRows = computed(() => {
     const query = search.value.trim().toLowerCase()
@@ -374,8 +287,6 @@
     }
     return ''
   })
-
-  const reversedLog = computed(() => [...store.market.log].reverse().slice(0, 20))
 
   function baseOf(id: MaterialId): string {
     return basePrice(id).toFixed(2)
@@ -424,19 +335,6 @@
     } else {
       toast.error(result.reason ?? '挂单失败')
     }
-  }
-
-  function cancel(id: string): void {
-    if (store.cancelOrder(id)) toast.success('挂单已撤回')
-  }
-
-  function leftText(o: MarketOrder): string {
-    const left = o.expiresAt - store.lastTickAt
-    const days = Math.floor(left / 86400)
-    const hours = Math.floor((left % 86400) / 3600)
-    if (days > 0) return `${days} 天 ${hours} 小时后过期`
-    if (hours > 0) return `${hours} 小时后过期`
-    return `${Math.max(1, Math.floor(left / 60))} 分钟后过期`
   }
 
   function formatNumber(n: number): string {
