@@ -52,6 +52,17 @@ assert.equal(ids.size, 130, '任务 id 应唯一')
   assert.ok(!isGoalMet({ type: 'produce', target: 'ironPlate', amount: 0.7 }, ctx), '0.63/s 不应满足 0.7/s')
 }
 
+// ---------- 完成态锁存：产能回落后不应退回进行中 ----------
+{
+  const factory = createFactoryState('standard')
+  const ctx: CampaignContext = {
+    ...emptyCtx(factory),
+    readyQuests: new Set(CAMPAIGN_QUESTS.filter(quest => quest.chapter === 1).map(quest => quest.id))
+  }
+  assert.equal(questStatus(QUEST_MAP['1-2']!, ctx, new Set()), 'ready', '已锁存的完成态不应被实时产能回退')
+  assert.ok(isChapterUnlocked(2, ctx), '锁存的完成态应继续解锁下一章')
+}
+
 // ---------- 状态机与章节解锁 ----------
 {
   const factory = createFactoryState('standard')

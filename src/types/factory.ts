@@ -386,6 +386,8 @@ export interface FactoryAccount {
   cycle: CycleState
   /** 已领取任务奖励的任务 id */
   campaignClaimed: string[]
+  /** 已达成但尚未领取的任务 id（防止产能回落导致任务退回未完成） */
+  campaignReady: string[]
   /** 暗物质（账户字段，跨周目保留） */
   darkMatter: number
   /** 已解锁成就 id */

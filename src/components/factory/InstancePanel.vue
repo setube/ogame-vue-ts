@@ -1,6 +1,6 @@
 <template>
   <Dialog :open="open" @update:open="emit('update:open', $event)">
-    <ScrollableDialogContent v-if="instance" container-class="sm:max-w-2xl max-h-[88vh]">
+    <ScrollableDialogContent v-if="instance" container-class="sm:max-w-3xl max-h-[88vh]">
       <template #header>
         <DialogHeader>
           <DialogTitle class="flex flex-wrap items-center gap-2">
@@ -30,85 +30,111 @@
         <Button variant="ghost" size="sm" class="text-destructive hover:text-destructive" @click="onDemolish">拆除</Button>
       </div>
 
-      <!-- 采掘：矿种分配 -->
+      <!-- 采掘建筑：图标选择产出 -->
       <div v-if="isMiner" class="space-y-3">
-        <div class="text-sm font-medium">{{ def.id === 'waterPump' ? '产出选择' : '矿种分配' }}</div>
-        <div v-for="(slot, index) in instance.slots" :key="index" class="flex items-center gap-2 rounded-md border p-2">
-          <span class="w-12 shrink-0 text-xs text-muted-foreground">槽 {{ index + 1 }}</span>
-          <Select :model-value="slot.recipeId ?? 'none'" @update:model-value="v => onOre(index, String(v))">
-            <SelectTrigger class="h-8 flex-1">
-              <SelectValue placeholder="空闲" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">空闲</SelectItem>
-              <SelectItem v-for="ore in oreOptions" :key="ore" :value="ore" :disabled="isOreLocked(ore)">
-                {{ MATERIALS[ore].name }}{{ isOreLocked(ore) ? '（需核能）' : '' }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <Badge variant="outline" class="shrink-0 text-[10px]">{{ STATUS_LABEL[slot.status] }}</Badge>
+        <div class="flex items-center justify-between">
+          <div class="text-sm font-medium">{{ def.id === 'waterPump' ? '产出选择' : '矿种分配' }}</div>
+          <div class="text-xs text-muted-foreground">{{ usedSlots }} / {{ instance.slots.length }} 槽</div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div v-for="(slot, index) in instance.slots" :key="index" class="rounded-lg border bg-muted/20 p-2">
+            <div class="mb-1 flex items-center justify-between">
+              <span class="text-[11px] text-muted-foreground">槽 {{ index + 1 }}</span>
+              <Badge variant="outline" class="text-[10px]">{{ STATUS_LABEL[slot.status] }}</Badge>
+            </div>
+
+            <Popover>
+              <PopoverTrigger as-child>
+                <Button variant="outline" class="h-16 w-full flex-col gap-1 px-1">
+                  <FactoryIcon v-if="slot.recipeId" :id="slot.recipeId" size="lg" />
+                  <span class="max-w-full truncate text-[11px]">
+                    {{ slot.recipeId ? MATERIALS[slot.recipeId as MaterialId].name : '选择产出' }}
+                  </span>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent class="w-72 p-2" side="bottom" align="start">
+                <div class="mb-2 text-[11px] text-muted-foreground">选择本槽产出</div>
+                <div class="grid max-h-64 grid-cols-2 gap-1 overflow-y-auto">
+                  <button
+                    v-for="ore in oreOptions"
+                    :key="ore"
+                    type="button"
+                    class="flex items-center gap-2 rounded-md border p-1.5 text-left transition-colors hover:bg-muted/70 disabled:cursor-not-allowed disabled:opacity-40"
+                    :class="slot.recipeId === ore ? 'border-primary/50 bg-primary/10' : ''"
+                    :disabled="isOreLocked(ore)"
+                    @click="onOre(index, ore)"
+                  >
+                    <FactoryIcon :id="ore" size="md" />
+                    <span class="min-w-0 flex-1 truncate text-[11px]">{{ MATERIALS[ore].name }}</span>
+                    <Lock v-if="isOreLocked(ore)" class="h-3 w-3 shrink-0" />
+                  </button>
+                </div>
+                <Button variant="ghost" size="sm" class="mt-2 w-full text-xs" @click="onOre(index, 'none')">清空此槽</Button>
+              </PopoverContent>
+            </Popover>
+
+            <Progress :model-value="progressOf(slot)" class="mt-2 h-1.5" />
+            <div class="mt-0.5 flex items-center justify-between text-[10px] text-muted-foreground">
+              <span>产出进度</span>
+              <span class="tabular-nums">{{ progressOf(slot).toFixed(0) }}%</span>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- 生产：按类别折叠的配方分配 -->
+      <!-- 生产建筑：每个槽用图标选择配方 -->
       <div v-else-if="def.categories.length" class="space-y-3">
         <div class="flex items-center justify-between">
-          <div class="text-sm font-medium">配方分配</div>
+          <div class="text-sm font-medium">生产槽位</div>
           <div class="text-xs text-muted-foreground">{{ usedSlots }} / {{ instance.slots.length }} 槽</div>
         </div>
-
-        <div v-if="!assignments.length" class="rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">
-          暂无配方，从下方选择添加
-        </div>
-
-        <div v-for="row in assignments" :key="row.recipeId" class="rounded-md border p-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <span class="text-sm font-medium">{{ row.name }}</span>
-              <Badge variant="outline" class="text-[10px]">{{ CATEGORY_LABEL[row.category] }}</Badge>
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div v-for="(slot, index) in instance.slots" :key="index" class="rounded-lg border bg-muted/20 p-2">
+            <div class="mb-1 flex items-center justify-between">
+              <span class="text-[11px] text-muted-foreground">槽 {{ index + 1 }}</span>
+              <Badge variant="outline" class="text-[10px]">{{ STATUS_LABEL[slot.status] }}</Badge>
             </div>
-            <div class="flex items-center gap-1">
-              <Button variant="outline" size="icon-sm" @click="onCount(row.recipeId, row.count - 1)">
-                <Minus class="h-3 w-3" />
-              </Button>
-              <span class="w-8 text-center text-sm tabular-nums">{{ row.count }}</span>
-              <Button variant="outline" size="icon-sm" @click="onCount(row.recipeId, row.count + 1)">
-                <Plus class="h-3 w-3" />
-              </Button>
+
+            <Popover>
+              <PopoverTrigger as-child>
+                <Button variant="outline" class="h-20 w-full flex-col gap-1 px-1">
+                  <FactoryIcon v-if="slot.recipeId" :id="outputOf(slot.recipeId)" size="lg" />
+                  <span class="max-w-full truncate text-[11px]">
+                    {{ slot.recipeId ? recipeName(slot.recipeId) : '选择配方' }}
+                  </span>
+                  <span v-if="slot.recipeId" class="max-w-full truncate text-[10px] text-muted-foreground">
+                    产出 {{ MATERIALS[outputOf(slot.recipeId)].name }}
+                  </span>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent class="w-80 p-2" side="bottom" align="start">
+                <div class="mb-2 text-[11px] text-muted-foreground">选择本槽配方</div>
+                <div class="grid max-h-72 grid-cols-2 gap-1 overflow-y-auto">
+                  <button
+                    v-for="recipe in recipeOptions"
+                    :key="recipe.id"
+                    type="button"
+                    class="flex items-center gap-2 rounded-md border p-1.5 text-left transition-colors hover:bg-muted/70"
+                    :class="slot.recipeId === recipe.id ? 'border-primary/50 bg-primary/10' : ''"
+                    @click="onRecipe(index, recipe.id)"
+                  >
+                    <FactoryIcon :id="outputOf(recipe.id)" size="md" />
+                    <span class="min-w-0 flex-1">
+                      <span class="block truncate text-[11px]">{{ recipe.name }}</span>
+                      <span class="block truncate text-[10px] text-muted-foreground">{{ CATEGORY_LABEL[recipe.category] }}</span>
+                    </span>
+                  </button>
+                </div>
+                <Button variant="ghost" size="sm" class="mt-2 w-full text-xs" @click="onRecipe(index, null)">清空此槽</Button>
+              </PopoverContent>
+            </Popover>
+
+            <Progress :model-value="progressOf(slot)" class="mt-2 h-1.5" />
+            <div class="mt-0.5 flex items-center justify-between text-[10px] text-muted-foreground">
+              <span>产出进度</span>
+              <span class="tabular-nums">{{ progressOf(slot).toFixed(0) }}%</span>
             </div>
           </div>
-          <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            <span v-for="(amount, id) in row.inputs" :key="id">
-              <MaterialToken :id="id as MaterialId" :amount="amount" size="xs" />
-            </span>
-            <span>→</span>
-            <span v-for="(amount, id) in row.outputs" :key="id">
-              <MaterialToken :id="id as MaterialId" :amount="amount" size="xs" />
-            </span>
-            <span class="ml-auto">理论 {{ row.rate }}</span>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-end gap-2 rounded-md border bg-muted/40 p-2">
-          <div v-if="def.categories.length > 1" class="w-32">
-            <div class="mb-1 text-[11px] text-muted-foreground">类别</div>
-            <Select v-model="pickCategory">
-              <SelectTrigger class="h-8"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem v-for="c in def.categories" :key="c" :value="c">{{ CATEGORY_LABEL[c] }}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div class="min-w-[10rem] flex-1">
-            <div class="mb-1 text-[11px] text-muted-foreground">配方</div>
-            <Select v-model="pickRecipe">
-              <SelectTrigger class="h-8"><SelectValue placeholder="选择配方" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem v-for="r in pickableRecipes" :key="r.id" :value="r.id">{{ r.name }}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <Button size="sm" :disabled="!pickRecipe || freeSlots <= 0" @click="onAdd">分配 1 槽</Button>
         </div>
       </div>
 
@@ -141,21 +167,21 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref, watch } from 'vue'
-  import { Minus, Plus } from 'lucide-vue-next'
+  import { computed } from 'vue'
+  import { Lock, Minus, Plus } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Dialog, DialogDescription, DialogHeader, DialogTitle, ScrollableDialogContent } from '@/components/ui/dialog'
-  import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-  import MaterialToken from '@/components/factory/MaterialToken.vue'
+  import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+  import { Progress } from '@/components/ui/progress'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { BUILDINGS } from '@/config/factory/buildings'
   import { MATERIALS, MINEABLE } from '@/config/factory/materials'
-  import { RECIPE_MAP } from '@/config/factory/recipes'
+  import { RECIPES, RECIPE_MAP } from '@/config/factory/recipes'
   import { MAX_LEVEL } from '@/config/factory/balance'
-  import { upgradeCost } from '@/logic/factory/engine'
-  import type { BuildingId, MaterialId, ModuleType, RecipeCategory, SlotStatus } from '@/types/factory'
+  import { isRecipeUnlocked, upgradeCost } from '@/logic/factory/engine'
+  import type { BuildingId, MaterialId, ModuleType, RecipeCategory, Slot, SlotStatus } from '@/types/factory'
 
   const props = defineProps<{ open: boolean; instanceId: string | null }>()
   const emit = defineEmits<{ 'update:open': [boolean] }>()
@@ -204,74 +230,36 @@
     { type: 'efficiency', name: '效率模块', effect: '能耗 −30%' }
   ]
 
-  const pickCategory = ref<RecipeCategory>(def.value.categories[0] ?? 'craft')
-  const pickRecipe = ref('')
-
-  watch(
-    () => props.instanceId,
-    () => {
-      pickCategory.value = def.value.categories[0] ?? 'craft'
-      pickRecipe.value = ''
-    }
-  )
-  watch(pickCategory, () => {
-    pickRecipe.value = ''
-  })
-
   const moduleCapacity = computed(() => Math.floor((instance.value?.level ?? 1) / 4) + (store.factory.techs.includes('robotLogistics') ? 1 : 0))
   const usedSlots = computed(() => instance.value?.slots.filter(s => s.recipeId).length ?? 0)
-  const freeSlots = computed(() => (instance.value?.slots.length ?? 0) - usedSlots.value)
 
-  /** 已分配配方聚合 */
-  const assignments = computed(() => {
-    const inst = instance.value
-    if (!inst) return []
-    const map = new Map<string, number>()
-    for (const slot of inst.slots) {
-      if (!slot.recipeId) continue
-      map.set(slot.recipeId, (map.get(slot.recipeId) ?? 0) + 1)
-    }
-    return [...map.entries()].map(([recipeId, count]) => {
-      const recipe = RECIPE_MAP[recipeId]
-      const speed = def.value.speed ?? 1
-      const ratePerSlot = recipe ? 1 / recipe.time : 0
-      return {
-        recipeId,
-        name: recipe?.name ?? recipeId,
-        category: (recipe?.category ?? 'craft') as RecipeCategory,
-        inputs: recipe?.inputs ?? {},
-        outputs: recipe?.outputs ?? {},
-        count,
-        rate: `${(ratePerSlot * count * speed).toFixed(2)}/s`
-      }
-    })
-  })
-
-  const pickableRecipes = computed(() =>
-    Object.values(RECIPE_MAP).filter(r => def.value.categories.includes(r.category) && (!r.unlockedBy || store.factory.techs.includes(r.unlockedBy)))
+  const recipeOptions = computed(() =>
+    RECIPES.filter(recipe => def.value.categories.includes(recipe.category) && isRecipeUnlocked(store.factory, recipe.id)).sort((a, b) =>
+      a.name.localeCompare(b.name)
+    )
   )
 
-  // 选择类别后过滤
-  const recipesInCategory = computed(() => pickableRecipes.value.filter(r => r.category === pickCategory.value))
-
-  watch(recipesInCategory, list => {
-    if (!list.some(r => r.id === pickRecipe.value)) pickRecipe.value = list[0]?.id ?? ''
-  })
-
-  function onAdd() {
-    if (!instance.value || !pickRecipe.value) return
-    const current = instance.value.slots.filter(s => s.recipeId === pickRecipe.value).length
-    store.assign(instance.value.id, pickRecipe.value, current + 1)
+  function recipeName(recipeId: string): string {
+    return RECIPE_MAP[recipeId]?.name ?? recipeId
   }
 
-  function onCount(recipeId: string, count: number) {
-    if (!instance.value) return
-    store.assign(instance.value.id, recipeId, Math.max(0, count))
+  function outputOf(recipeId: string): MaterialId {
+    const outputs = RECIPE_MAP[recipeId]?.outputs
+    return (Object.keys(outputs ?? {})[0] as MaterialId | undefined) ?? 'ironPlate'
+  }
+
+  function progressOf(slot: Slot): number {
+    return Math.min(100, Math.max(0, (slot.progress ?? 0) * 100))
   }
 
   function onOre(index: number, ore: string) {
     if (!instance.value) return
     store.assignOre(instance.value.id, index, ore === 'none' ? null : (ore as MaterialId))
+  }
+
+  function onRecipe(index: number, recipeId: string | null) {
+    if (!instance.value) return
+    store.setSlot(instance.value.id, index, recipeId)
   }
 
   function onUpgrade() {

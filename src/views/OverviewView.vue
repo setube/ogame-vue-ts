@@ -98,13 +98,13 @@
             <div>
               <div class="mb-1 flex justify-between gap-2 text-[11px] text-muted-foreground">
                 <span>主目标：{{ goalLabel(currentQuest.main) }}</span>
-                <span class="tabular-nums">{{ progressText }}</span>
+                <span class="tabular-nums">{{ currentStatus === 'ready' ? '已完成' : progressText }}</span>
               </div>
               <Progress :model-value="currentPercent" class="h-2" />
             </div>
             <div v-if="currentQuest.sub.length" class="flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
               <span v-for="(goal, index) in currentQuest.sub" :key="index" class="flex items-center gap-1">
-                <CheckCircle2 v-if="isGoalMet(goal, store.campaignContext)" class="h-3.5 w-3.5 text-primary" />
+                <CheckCircle2 v-if="currentStatus === 'ready' || isGoalMet(goal, store.campaignContext)" class="h-3.5 w-3.5 text-primary" />
                 <Circle v-else class="h-3.5 w-3.5 text-muted-foreground" />
                 {{ goalLabel(goal) }}
               </span>
@@ -375,9 +375,10 @@
     if (!currentQuest.value) return { current: 0, target: 0 }
     return goalProgress(currentQuest.value.main, store.campaignContext)
   })
-  const currentPercent = computed(() =>
-    currentProgress.value.target > 0 ? Math.min(100, (currentProgress.value.current / currentProgress.value.target) * 100) : 0
-  )
+  const currentPercent = computed(() => {
+    if (currentStatus.value === 'ready') return 100
+    return currentProgress.value.target > 0 ? Math.min(100, (currentProgress.value.current / currentProgress.value.target) * 100) : 0
+  })
   const progressText = computed(() => {
     const { current, target } = currentProgress.value
     if (currentQuest.value?.main.type === 'produce') return `${current.toFixed(2)} / ${target}/s`

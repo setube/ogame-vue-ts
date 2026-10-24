@@ -35,12 +35,12 @@
         <div>
           <div class="mb-0.5 flex justify-between text-[11px] text-muted-foreground">
             <span>主目标：{{ goalLabel(current.main) }}</span>
-            <span class="tabular-nums">{{ progressText(current.main) }}</span>
+            <span class="tabular-nums">{{ statusOf(current) === 'ready' ? '已完成' : progressText(current.main) }}</span>
           </div>
-          <Progress :model-value="percentOf(current.main)" class="h-1.5" />
+          <Progress :model-value="statusOf(current) === 'ready' ? 100 : percentOf(current.main)" class="h-1.5" />
         </div>
-        <div v-for="(g, i) in current.sub" :key="i" class="flex items-center gap-2 text-[11px]" :class="met(g) ? 'text-muted-foreground line-through' : 'text-foreground'">
-          <CheckCircle2 v-if="met(g)" class="h-3.5 w-3.5 text-primary" />
+        <div v-for="(g, i) in current.sub" :key="i" class="flex items-center gap-2 text-[11px]" :class="statusOf(current) === 'ready' || met(g) ? 'text-muted-foreground line-through' : 'text-foreground'">
+          <CheckCircle2 v-if="statusOf(current) === 'ready' || met(g)" class="h-3.5 w-3.5 text-primary" />
           <Circle v-else class="h-3.5 w-3.5 text-muted-foreground" />
           <span>子目标：{{ goalLabel(g) }}</span>
         </div>

@@ -214,11 +214,11 @@
         <FactoryEquipment bare />
       </FloatingPanel>
 
-      <FloatingPanel id="campaign" label="任务" title="战役任务" :icon="ScrollText">
+      <FloatingPanel id="campaign" label="任务" title="战役任务" :icon="ScrollText" :badge="campaignBadge || undefined">
         <FactoryCampaign bare />
       </FloatingPanel>
 
-      <FloatingPanel id="achievements" label="成就" title="成就" :icon="Award">
+      <FloatingPanel id="achievements" label="成就" title="成就" :icon="Award" :badge="achievementBadge || undefined">
         <FactoryAchievements bare />
       </FloatingPanel>
 
@@ -317,6 +317,7 @@
   import BackToTop from '@/components/common/BackToTop.vue'
   import BrandLogo from '@/components/common/BrandLogo.vue'
   import FloatingPanel from '@/components/factory/FloatingPanel.vue'
+  import { useFloatingPanel } from '@/composables/useFloatingPanel'
   import FactoryOfflineContent from '@/components/factory/FactoryOfflineContent.vue'
   import FactoryEquipment from '@/components/factory/FactoryEquipment.vue'
   import FactoryCampaign from '@/components/factory/FactoryCampaign.vue'
@@ -394,6 +395,17 @@
   const planet = computed(() => gameStore.currentPlanet)
 
   const offlinePending = computed(() => (factoryStore.offlineSeconds ?? 0) > 0)
+  const campaignBadge = computed(() =>
+    factoryStore.campaignReady.filter(id => !factoryStore.campaignClaimed.includes(id)).length
+  )
+  const achievementBadge = computed(() => Math.max(0, factoryStore.achievements.length - (gameStore.achievementSeen ?? 0)))
+  const { activeId: floatingPanelId } = useFloatingPanel()
+  watch(floatingPanelId, id => {
+    if (id === 'achievements') gameStore.achievementSeen = factoryStore.achievements.length
+  })
+  watch(campaignBadge, (next, previous) => {
+    if (next > previous) toast.info(`有 ${next} 个任务可以领取奖励`)
+  })
   const navItems = computed(() => [
     { name: computed(() => t('nav.overview')), path: '/overview', icon: Home },    { name: computed(() => t('nav.base')), path: '/base', icon: Building2 },
     { name: computed(() => t('nav.galaxy')), path: '/galaxy', icon: Globe },

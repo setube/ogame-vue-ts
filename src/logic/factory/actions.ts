@@ -286,13 +286,15 @@ export const campaignContextOf = (account: FactoryAccount): CampaignContext => (
   ships: account.ships,
   cycle: account.cycle.cycle,
   launchCount: account.cycle.launchCount,
-  productionWindow: productionWindowOf(account)
+  productionWindow: productionWindowOf(account),
+  readyQuests: new Set(account.campaignReady)
 })
 
 export const claimQuestRewardAccount = (account: FactoryAccount, questId: string): boolean => {
   const quest = QUEST_MAP[questId]
   if (!quest || account.campaignClaimed.includes(questId)) return false
-  if (!isQuestComplete(quest, campaignContextOf(account))) return false
+  const ctx = campaignContextOf(account)
+  if (!account.campaignReady.includes(questId) && !isQuestComplete(quest, ctx)) return false
   const rewardAccount = { ships: account.ships, darkMatter: account.darkMatter }
   applyReward(quest.reward, account.factory, rewardAccount)
   account.ships = rewardAccount.ships

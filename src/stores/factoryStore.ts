@@ -69,6 +69,9 @@ export const useFactoryStore = defineStore('factory', {
     campaignClaimed() {
       return accountOf().campaignClaimed
     },
+    campaignReady() {
+      return accountOf().campaignReady ?? []
+    },
     darkMatter(): number {
       return accountOf().darkMatter
     },
@@ -115,7 +118,8 @@ export const useFactoryStore = defineStore('factory', {
         ships: account.ships,
         cycle: account.cycle.cycle,
         launchCount: account.cycle.launchCount,
-        productionWindow: productionWindowOf(account)
+        productionWindow: productionWindowOf(account),
+        readyQuests: new Set(account.campaignReady ?? [])
       }
     }
   },
@@ -152,6 +156,10 @@ export const useFactoryStore = defineStore('factory', {
 
     assignOre(instanceId: string, slotIndex: number, ore: MaterialId | null) {
       return dispatchCommand({ type: 'factory.assignOre', instanceId, slotIndex, ore })
+    },
+
+    setSlot(instanceId: string, slotIndex: number, recipeId: string | null) {
+      return dispatchCommand({ type: 'factory.setSlot', instanceId, slotIndex, recipeId })
     },
 
     clearSlot(instanceId: string, slotIndex: number) {

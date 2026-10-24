@@ -28,6 +28,8 @@ export interface CampaignContext {
   launchCount: number
   /** 最近 60 秒生产窗口（产能目标用） */
   productionWindow?: ProductionWindow
+  /** 已锁存为完成、尚未领取的任务 id */
+  readyQuests?: Set<string>
 }
 
 /** 任务奖励发放目标（跨工厂状态的部分） */
@@ -126,11 +128,11 @@ export function goalProgress(goal: CampaignGoal, ctx: CampaignContext): { curren
   return { current, target: goal.amount }
 }
 
-/** 章节是否解锁：前一章全部任务完成 */
+/** 章节是否解锁：前一章任务已完成（含已锁存的完成态） */
 export function isChapterUnlocked(chapter: number, ctx: CampaignContext): boolean {
   if (chapter <= 1) return true
   const prev = CAMPAIGN_QUESTS.filter(q => q.chapter === chapter - 1)
-  return prev.length > 0 && prev.every(q => isQuestComplete(q, ctx))
+  return prev.length > 0 && prev.every(q => ctx.readyQuests?.has(q.id) || isQuestComplete(q, ctx))
 }
 
 /** 任务状态 */
@@ -139,8 +141,11 @@ export function questStatus(quest: CampaignQuest, ctx: CampaignContext, claimed:
   if (!isChapterUnlocked(quest.chapter, ctx)) return 'locked'
   const chapterQuests = CAMPAIGN_QUESTS.filter(q => q.chapter === quest.chapter)
   const idx = chapterQuests.findIndex(q => q.id === quest.id)
-  if (idx > 0 && !isQuestComplete(chapterQuests[idx - 1]!, ctx)) return 'locked'
-  return isQuestComplete(quest, ctx) ? 'ready' : 'active'
+  const previous = idx > 0 ? chapterQuests[idx - 1]! : null
+  if (previous && !claimed.has(previous.id) && !ctx.readyQuests?.has(previous.id) && !isQuestComplete(previous, ctx)) {
+    return 'locked'
+  }
+  return ctx.readyQuests?.has(quest.id) || isQuestComplete(quest, ctx) ? 'ready' : 'active'
 }
 
 /** 发放任务奖励：材料/载荷/装备/舰船/暗物质/建筑/等级/配方解锁/加成/工程服 */

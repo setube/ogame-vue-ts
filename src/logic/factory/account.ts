@@ -7,7 +7,8 @@ import { createMarketState, expireOrders, matchMarket, type MarketState } from '
 import { MARKET_MATCH_INTERVAL } from '@/config/factory/market'
 import { createCycleState } from './cycle'
 import { createAchievementStats, evaluateAchievements, totalMaterials, type AchievementStats } from './achievements'
-import { applyReward } from './campaign'
+import { applyReward, isQuestComplete, type CampaignContext } from './campaign'
+import { CAMPAIGN_QUESTS } from '@/config/factory/campaign'
 import { ACHIEVEMENT_MAP } from '@/config/factory/achievements'
 import { WAVE_COOLDOWN_MINUTES } from '@/config/factory/balance'
 import { addRep, REP_BONUS_DIVISOR, type FactionId, type FreeFleetEvent } from './factions'
@@ -31,6 +32,7 @@ export const createFactoryAccount = (preset: FactoryAccount['preset'] = 'standar
   market: createMarketState(0),
   cycle: createCycleState(),
   campaignClaimed: [],
+  campaignReady: [],
   darkMatter: 0,
   achievements: [],
   achStats: createAchievementStats(),
@@ -50,6 +52,7 @@ export const normalizeFactoryAccount = (account: FactoryAccount): FactoryAccount
   if (!Array.isArray(account.market.log)) account.market.log = []
   if (!account.cycle || typeof account.cycle.cycle !== 'number') account.cycle = createCycleState()
   if (!Array.isArray(account.campaignClaimed)) account.campaignClaimed = []
+  if (!Array.isArray(account.campaignReady)) account.campaignReady = []
   if (typeof account.darkMatter !== 'number') account.darkMatter = 0
   if (!Array.isArray(account.achievements)) account.achievements = []
   if (!account.achStats || typeof account.achStats.salvagedWreck !== 'number') account.achStats = createAchievementStats()
@@ -178,6 +181,27 @@ export const settleWaveAccount = (account: FactoryAccount, autoFactor = 1): void
 /**
  * 推进工厂账户。固定步长（最多 60 秒），与离线快进共用。
  */
+/** 把当前已达成的任务锁存为 ready，避免产能回落导致完成态退回 */
+export const syncCampaignReadyAccount = (account: FactoryAccount): void => {
+  const ctx: CampaignContext = {
+    factory: account.factory,
+    clearCounts: account.wave.clearCounts,
+    outposts: account.outposts.length,
+    routeCapacity: account.outposts.reduce((sum, outpost) => sum + outpost.cargo, 0),
+    ships: account.ships,
+    cycle: account.cycle.cycle,
+    launchCount: account.cycle.launchCount,
+    productionWindow: productionWindowOf(account),
+    readyQuests: new Set(account.campaignReady)
+  }
+  for (const quest of CAMPAIGN_QUESTS) {
+    if (account.campaignClaimed.includes(quest.id)) continue
+    if (!account.campaignReady.includes(quest.id) && isQuestComplete(quest, ctx)) {
+      account.campaignReady.push(quest.id)
+    }
+  }
+}
+
 export const tickFactoryAccount = (account: FactoryAccount, seconds: number): void => {
   if (seconds <= 0 || !account.running) return
   let left = seconds
@@ -217,6 +241,7 @@ export const tickFactoryAccount = (account: FactoryAccount, seconds: number): vo
     checkAchievementsAccount(account)
     left -= step
   }
+  syncCampaignReadyAccount(account)
 }
 
 /** 便于测试/工具：清空生产诊断窗口 */
