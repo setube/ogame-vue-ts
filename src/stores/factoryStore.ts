@@ -16,7 +16,7 @@ import {
   normalizeFactoryAccount,
   tickFactoryAccount
 } from '@/logic/factory/account'
-import { previewHpAccount, waveCapAccount, waveCooldownLeftAccount } from '@/logic/factory/actions'
+import { previewHpAccount, waveCapAccount, waveCooldownLeftAccount, nextAutoWaveAccount } from '@/logic/factory/actions'
 import { dispatchCommand } from '@/core/runtime'
 
 /**
@@ -358,6 +358,10 @@ export const useFactoryStore = defineStore('factory', {
 
     waveCooldownLeft(n: number): number {
       return waveCooldownLeftAccount(accountOf(), n)
+    },
+
+    nextAutoWave(): number | null {
+      return nextAutoWaveAccount(accountOf())
     },
 
     startWave(n: number, overload = false): boolean {

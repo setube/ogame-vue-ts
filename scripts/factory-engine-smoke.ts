@@ -20,6 +20,7 @@ import type { FactoryContext } from '@/logic/factory/engine'
 import { equipAccount, equipmentEffects, unequipAccount } from '@/logic/factory/equipment'
 import { createFactoryAccount, tickFactoryAccount } from '@/logic/factory/account'
 import { applyTemplateAccount, bindTechAccount, cancelResearchAccount, saveTemplateAccount } from '@/logic/factory/actions'
+import { nextAutoWaveAccount } from '@/logic/factory/actions'
 import { TECH_MAP } from '@/config/factory/techs'
 
 function ctx(now = 0): FactoryContext {
@@ -111,6 +112,15 @@ function ctx(now = 0): FactoryContext {
   assert.equal(state.stock.ironPlate, beforeIron - (delta.ironPlate ?? 0), '升级应只扣展示的增量铁板')
   assert.equal(state.stock.stone, beforeStone - (delta.stone ?? 0), '升级应只扣展示的增量石矿')
   assert.equal(mine.level, 2, '升级后等级应 +1')
+}
+
+// ---------- 0.9 自动锈群攻击选择下一波 ----------
+{
+  const account = createFactoryAccount('standard')
+  account.wave.clearCounts = { 1: 1, 2: 1 }
+  assert.equal(nextAutoWaveAccount(account), 3, '自动攻击应选择已通关最高波次的下一波')
+  account.wave.cooldownUntil[3] = Date.now() + 60_000
+  assert.equal(nextAutoWaveAccount(account), 4, '冷却中的波次应跳过')
 }
 
 // ---------- 1. 燃煤自举：矿井 → 石炉 → 装配机 ----------

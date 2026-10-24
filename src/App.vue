@@ -629,7 +629,31 @@
   // 防止一次 tick 未结束时重入（战斗结算为异步）
   let isTicking = false
 
+  /** 在线自动锈群攻击：默认 30 分钟，间隔可在设置中修改 */
+  const maybeAutoWave = () => {
+    if (gameStore.isPaused) return
+    const intervalMinutes = Math.max(1, Math.min(1440, Number(gameStore.autoWaveIntervalMinutes) || 30))
+    const now = Date.now()
+    if (!gameStore.lastAutoWaveAt) {
+      gameStore.lastAutoWaveAt = now
+      return
+    }
+    if (now - gameStore.lastAutoWaveAt < intervalMinutes * 60_000) return
+    if (factoryStore.wave.battle && !factoryStore.wave.battle.finished) return
+
+    const wave = factoryStore.nextAutoWave()
+    if (wave == null) {
+      gameStore.lastAutoWaveAt = now
+      return
+    }
+    gameStore.lastAutoWaveAt = now
+    if (factoryStore.startWave(wave)) {
+      toast.warning(t('settings.autoWaveAttack', { wave }))
+    }
+  }
+
   const updateGame = async () => {
+    maybeAutoWave()
     // 联机模式下世界由服务器推进：本地只更新时间戳供 UI 倒计时使用
     if (netStore.enabled) {
       gameStore.gameTime = Date.now()

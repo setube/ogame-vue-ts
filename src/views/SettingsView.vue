@@ -121,6 +121,27 @@
             {{ gameStore.isPaused ? t('settings.resume') : t('settings.pause') }}
           </Button>
         </div>
+
+        <!-- 在线锈群攻击 -->
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border rounded-lg gap-3">
+          <div class="space-y-1 flex-1">
+            <h3 class="font-medium">{{ t('settings.autoWave') }}</h3>
+            <p class="text-sm text-muted-foreground">{{ t('settings.autoWaveDesc') }}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input
+              v-model.number="gameStore.autoWaveIntervalMinutes"
+              type="number"
+              min="1"
+              max="1440"
+              step="1"
+              class="h-9 w-24 rounded-md border bg-background px-2 text-sm tabular-nums"
+              @change="normalizeAutoWaveInterval"
+              @blur="normalizeAutoWaveInterval"
+            />
+            <span class="text-sm text-muted-foreground">{{ t('settings.minutes') }}</span>
+          </div>
+        </div>
       </CardContent>
     </Card>
 
@@ -633,6 +654,13 @@
     } else {
       toast.success(t('settings.gameResumed'))
     }
+  }
+
+  const normalizeAutoWaveInterval = () => {
+    const value = Number(gameStore.autoWaveIntervalMinutes)
+    gameStore.autoWaveIntervalMinutes = Number.isFinite(value)
+      ? Math.min(1440, Math.max(1, Math.round(value)))
+      : 30
   }
 
   // 确认操作

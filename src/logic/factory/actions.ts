@@ -414,6 +414,25 @@ export const previewHpAccount = (account: FactoryAccount, n: number): number => 
 export const waveCooldownLeftAccount = (account: FactoryAccount, n: number): number =>
   Math.max(0, (account.wave.cooldownUntil[n] ?? 0) - Date.now())
 
+/** 在线自动锈群攻击选择：优先挑战已通关最高波次的下一波，跳过冷却中的波次 */
+export const nextAutoWaveAccount = (account: FactoryAccount): number | null => {
+  if (account.wave.battle && !account.wave.battle.finished) return null
+  const cap = waveCapAccount(account)
+  if (cap < 1) return null
+  let cleared = 0
+  for (const [wave, count] of Object.entries(account.wave.clearCounts)) {
+    const n = Number(wave)
+    if (Number.isFinite(n) && n <= cap && count > 0) cleared = Math.max(cleared, n)
+  }
+  const preferred = Math.min(cap, Math.max(1, cleared + 1))
+  const forward = Array.from({ length: cap - preferred + 1 }, (_, index) => preferred + index)
+  const wrap = Array.from({ length: preferred - 1 }, (_, index) => index + 1)
+  for (const wave of [...forward, ...wrap]) {
+    if (waveCooldownLeftAccount(account, wave) <= 0) return wave
+  }
+  return null
+}
+
 export const startWaveAccount = (account: FactoryAccount, n: number, overload = false): boolean => {
   if (account.wave.battle && !account.wave.battle.finished) return false
   if (n > waveCapAccount(account)) return false
