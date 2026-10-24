@@ -439,7 +439,8 @@ function accumulatorCapacity(state: PlanetFactory): number {
 /** 槽位能耗（含模块） */
 function slotEnergy(inst: BuildingInstance, recipe: RecipeDef): number {
   const def = BUILDINGS[inst.type]
-  if (def.coalPerSlot) return 0
+  // 纯燃煤建筑没有电力需求；可燃煤可电驱建筑只有切到燃煤时才免除电力
+  if (def.coalPerSlot && (!def.canElectrify || inst.coalMode)) return 0
   let energy = recipe.energy > 0 ? recipe.energy : def.powerPerSlot ?? 0
   const speedMods = inst.modules.filter(m => m === 'speed').length
   const productivityMods = inst.modules.filter(m => m === 'productivity').length
@@ -572,6 +573,9 @@ export function tickFactory(state: PlanetFactory, ctx: FactoryContext, dt = 1): 
           continue
         }
         state.stock.coal = (state.stock.coal ?? 0) - need
+      } else if ((def.powerPerSlot ?? 0) > 0 && ratio <= 0) {
+        slot.status = 'undervolt'
+        continue
       }
       const rate = miningRate(inst, ctx, state, ore) * ((inst.coalMode || (def.powerPerSlot ?? 0) <= 0) ? 1 : ratio)
       slot.progress += rate * dt
@@ -622,6 +626,10 @@ export function tickFactory(state: PlanetFactory, ctx: FactoryContext, dt = 1): 
   for (const { inst, slot, recipe } of recipeSlots) {
     const def = BUILDINGS[inst.type]
     const speedMult = inst.coalMode ? 1 : ratio
+    if (!inst.coalMode && speedMult <= 0) {
+      slot.status = 'undervolt'
+      continue
+    }
     if (def.coalPerSlot) {
       const need = def.coalPerSlot * dt
       if ((state.stock.coal ?? 0) < need) {

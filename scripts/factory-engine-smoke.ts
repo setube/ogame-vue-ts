@@ -9,6 +9,7 @@ import {
   createFactoryState,
   grantBuilding,
   setOreSlot,
+  setSlot,
   tickFactory
 } from '@/logic/factory/engine'
 import type { FactoryContext } from '@/logic/factory/engine'
@@ -40,6 +41,21 @@ function ctx(now = 0): FactoryContext {
   const well = state.buildings.find(building => building.type === 'oilWell')!
   assert.equal(setOreSlot(state, well.id, 0, 'water'), false, '油井不应能产水')
   assert.equal(setOreSlot(state, well.id, 0, 'crudeOil'), true, '油井应能采原油')
+}
+
+// ---------- 0.5 无电厂时装配机不应偷偷用电生产 ----------
+{
+  const state = createFactoryState('standard')
+  grantBuilding(state, 'assembler')
+  const assembler = state.buildings.find(building => building.type === 'assembler')!
+  assert.equal(setSlot(state, assembler.id, 0, 'ironGear'), true, '装配机应能分配铁齿轮')
+  for (let i = 0; i < 60; i++) tickFactory(state, ctx(i))
+  assert.equal(state.stock.ironGear ?? 0, 0, '无电厂时装配机不应产出铁齿轮')
+  assert.equal(assembler.slots[0]!.status, 'undervolt', '无电厂时装配机应显示欠压')
+
+  grantBuilding(state, 'boiler')
+  for (let i = 60; i < 120; i++) tickFactory(state, ctx(i))
+  assert.ok((state.stock.ironGear ?? 0) > 0, '有电厂后装配机应恢复生产')
 }
 
 // ---------- 1. 燃煤自举：矿井 → 石炉 → 装配机 ----------
@@ -217,6 +233,7 @@ console.log('工厂引擎冒烟通过：自举链路、电力满足率、研究�
   assignRecipe(state, pipeInst.id, 'pipe', 1)
   assignRecipe(state, gearInst.id, 'ironGear', 1)
   for (const inst of [pipeInst, gearInst]) {
+    inst.coalMode = true
     const slot = inst.slots[0]!
     slot.progress = 1
     slot.status = 'running'

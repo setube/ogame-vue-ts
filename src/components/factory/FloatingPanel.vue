@@ -33,6 +33,9 @@
             <X class="h-4 w-4" />
           </Button>
         </div>
+        <div v-if="$slots.toolbar" class="shrink-0 border-b px-2 py-1.5">
+          <slot name="toolbar" />
+        </div>
         <div class="min-h-0 flex-1 overflow-y-auto p-3">
           <slot :close="() => close(props.id)" />
         </div>

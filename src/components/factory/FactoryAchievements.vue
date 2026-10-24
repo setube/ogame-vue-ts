@@ -18,6 +18,7 @@
             <Badge :variant="unlocked.has(a.id) ? 'secondary' : 'outline'" class="text-[10px]">{{ unlocked.has(a.id) ? '已解锁' : '未解锁' }}</Badge>
           </div>
           <div class="mt-0.5 text-[11px] text-muted-foreground">{{ a.desc }}</div>
+          <div class="mt-1 text-[10px] text-primary/80">奖励：{{ rewardText(a.reward) }}</div>
           <div v-if="progressOf(a.id)" class="mt-1.5">
             <Progress :model-value="progressOf(a.id)!.percent" class="h-1" />
             <div class="mt-0.5 text-right text-[10px] tabular-nums text-muted-foreground">{{ progressOf(a.id)!.text }}</div>
@@ -36,12 +37,22 @@
   import { Progress } from '@/components/ui/progress'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { ACHIEVEMENTS } from '@/config/factory/achievements'
+  import { MATERIALS } from '@/config/factory/materials'
+  import type { MaterialId } from '@/types/factory'
 
   const store = useFactoryStore()
   const props = withDefaults(defineProps<{ bare?: boolean }>(), { bare: false })
   const open = ref(props.bare)
 
   const unlocked = computed(() => new Set(store.achievements))
+
+  function rewardText(reward: (typeof ACHIEVEMENTS)[number]['reward']): string {
+    const parts: string[] = []
+    for (const [id, amount] of Object.entries(reward.materials ?? {})) parts.push(`${MATERIALS[id as MaterialId]?.name ?? id} ×${amount}`)
+    for (const [id, amount] of Object.entries(reward.ships ?? {})) parts.push(`${id} ×${amount}`)
+    if (reward.darkMatter) parts.push(`暗物质 ×${reward.darkMatter}`)
+    return parts.length ? parts.join(' · ') : '成就纪念'
+  }
 
   function progressOf(id: string): { percent: number; text: string } | null {
     const s = store.achStats

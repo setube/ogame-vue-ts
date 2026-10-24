@@ -214,16 +214,31 @@
         <FactoryEquipment bare />
       </FloatingPanel>
 
-      <FloatingPanel id="campaign" label="任务" title="战役任务" :icon="ScrollText" :badge="campaignBadge || undefined">
-        <FactoryCampaign bare />
+      <FloatingPanel id="progress" label="进度" title="进度" :icon="ListChecks" :badge="progressBadge || undefined">
+        <template #toolbar>
+          <div class="grid grid-cols-3 gap-1">
+            <Button
+              v-for="tab in progressTabs"
+              :key="tab.id"
+              variant="ghost"
+              size="sm"
+              class="relative h-8 gap-1 text-[11px]"
+              :class="progressTab === tab.id ? 'bg-primary/10 text-primary' : 'text-muted-foreground'"
+              @click="progressTab = tab.id"
+            >
+              <component :is="tab.icon" class="h-3.5 w-3.5" />
+              {{ tab.label }}
+              <Badge v-if="tab.badge" variant="destructive" class="ml-0.5 h-4 min-w-4 px-1 text-[9px]">{{ tab.badge }}</Badge>
+            </Button>
+          </div>
+        </template>
+        <FactoryCampaign v-if="progressTab === 'campaign'" bare />
+        <FactoryAchievements v-else-if="progressTab === 'achievements'" bare />
+        <FactoryLeaderboard v-else bare />
       </FloatingPanel>
 
-      <FloatingPanel id="achievements" label="成就" title="成就" :icon="Award" :badge="achievementBadge || undefined">
-        <FactoryAchievements bare />
-      </FloatingPanel>
-
-      <FloatingPanel id="leaderboard" label="排行" title="工厂排行榜" :icon="Trophy">
-        <FactoryLeaderboard bare />
+      <FloatingPanel id="recipes" label="配方" title="配方图鉴" :icon="BookOpen">
+        <FactoryRecipeCatalog />
       </FloatingPanel>
 
       <!-- 星际通讯站（仅联机模式） -->
@@ -323,13 +338,18 @@
   import FactoryCampaign from '@/components/factory/FactoryCampaign.vue'
   import FactoryAchievements from '@/components/factory/FactoryAchievements.vue'
   import FactoryLeaderboard from '@/components/factory/FactoryLeaderboard.vue'
+  import FactoryRecipeCatalog from '@/components/factory/FactoryRecipeCatalog.vue'
+  import { ACHIEVEMENT_MAP } from '@/config/factory/achievements'
+  import { componentToastIcon } from '@/utils/toastIcons'
   import ChatPanel from '@/components/chat/ChatPanel.vue'
   import Sonner from '@/components/ui/sonner/Sonner.vue'
   import { BuildingType, TechnologyType } from '@/types/game'
   import {
     Award,
     Backpack,
+    BookOpen,
     Clock,
+    ListChecks,
     Moon,
     ScrollText,
     Sun,
@@ -399,13 +419,34 @@
     factoryStore.campaignReady.filter(id => !factoryStore.campaignClaimed.includes(id)).length
   )
   const achievementBadge = computed(() => Math.max(0, factoryStore.achievements.length - (gameStore.achievementSeen ?? 0)))
+  const progressTab = ref<'campaign' | 'achievements' | 'leaderboard'>('campaign')
+  const progressBadge = computed(() => campaignBadge.value + achievementBadge.value)
+  const progressTabs = computed(() => [
+    { id: 'campaign' as const, label: '任务', icon: ScrollText, badge: campaignBadge.value || undefined },
+    { id: 'achievements' as const, label: '成就', icon: Award, badge: achievementBadge.value || undefined },
+    { id: 'leaderboard' as const, label: '排行', icon: Trophy, badge: undefined }
+  ])
   const { activeId: floatingPanelId } = useFloatingPanel()
-  watch(floatingPanelId, id => {
-    if (id === 'achievements') gameStore.achievementSeen = factoryStore.achievements.length
+  watch([floatingPanelId, progressTab], ([id, tab]) => {
+    if (id === 'progress' && tab === 'achievements') gameStore.achievementSeen = factoryStore.achievements.length
   })
   watch(campaignBadge, (next, previous) => {
     if (next > previous) toast.info(`有 ${next} 个任务可以领取奖励`)
   })
+  watch(
+    () => factoryStore.achievements.length,
+    (next, previous) => {
+      if (next <= previous) return
+      for (const id of factoryStore.achievements.slice(previous)) {
+        const achievement = ACHIEVEMENT_MAP[id]
+        if (!achievement) continue
+        toast.success(`成就达成：${achievement.name}`, {
+          description: '奖励已发放',
+          icon: componentToastIcon(Award)
+        })
+      }
+    }
+  )
   const navItems = computed(() => [
     { name: computed(() => t('nav.overview')), path: '/overview', icon: Home },    { name: computed(() => t('nav.base')), path: '/base', icon: Building2 },
     { name: computed(() => t('nav.galaxy')), path: '/galaxy', icon: Globe },
