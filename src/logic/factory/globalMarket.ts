@@ -4,6 +4,9 @@ import type { World } from '@/core/types'
 import {
   MARKET_MATCH_INTERVAL,
   MARKET_ORDER_TTL_DAYS,
+  MARKET_FACTION_DEPTH,
+  factionBuyPrice,
+  factionSellPrice,
   marketFeeRate,
   tradableMaterials,
   withinPriceBand
@@ -58,6 +61,7 @@ export function syncGlobalMarketMirror(world: World): void {
       .map(({ ownerId: _ownerId, ...order }) => order)
     player.factory.market.orders = own
     player.factory.market.nextMatchAt = market.nextMatchAt
+    player.factory.market.global = true
   }
 }
 
@@ -199,6 +203,40 @@ export function matchGlobalMarket(world: World, now: number): number {
       fills += 1
       if (buy.amount <= 0) bi += 1
       if (sell.amount <= 0) si += 1
+    }
+    // 2. 矿业公会常驻盘补足：卖单按公会收购价、买单按公会出售价成交
+    const fBuy = factionBuyPrice(material)
+    const fSell = factionSellPrice(material)
+    let sellDepth = MARKET_FACTION_DEPTH
+    for (const sell of sells) {
+      if (sell.amount <= 0 || sellDepth <= 0) continue
+      if (sell.price > fBuy) continue
+      const seller = findPlayer(world, sell.ownerId)
+      if (!seller) continue
+      const units = Math.min(sell.amount, sellDepth)
+      sell.amount -= units
+      sellDepth -= units
+      const gross = round2(fBuy * units)
+      const fee = round2(gross * marketFeeRate(seller.factory.market.minersGuildRep))
+      seller.factory.market.credit = round2(seller.factory.market.credit + gross - fee)
+      seller.factory.market.minersGuildRep = Math.min(1000, seller.factory.market.minersGuildRep + units / 10_000)
+      pushLog(seller, { time: now, material, side: 'sell', units, price: fBuy, fee, counterparty: 'faction' })
+      fills += 1
+    }
+    let buyDepth = MARKET_FACTION_DEPTH
+    for (const buy of buys) {
+      if (buy.amount <= 0 || buyDepth <= 0) continue
+      if (buy.price < fSell) continue
+      const buyer = findPlayer(world, buy.ownerId)
+      if (!buyer) continue
+      const units = Math.min(buy.amount, buyDepth)
+      buy.amount -= units
+      buyDepth -= units
+      buyer.factory.factory.stock[material] = (buyer.factory.factory.stock[material] ?? 0) + units
+      buyer.factory.market.credit = round2(buyer.factory.market.credit + (buy.price - fSell) * units)
+      buyer.factory.market.minersGuildRep = Math.min(1000, buyer.factory.market.minersGuildRep + units / 10_000)
+      pushLog(buyer, { time: now, material, side: 'buy', units, price: fSell, fee: 0, counterparty: 'faction' })
+      fills += 1
     }
   }
 

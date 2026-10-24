@@ -36,9 +36,11 @@
 
     <div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
       <span>每 60 秒撮合一次</span>
+      <span>下次撮合：<span class="text-foreground tabular-nums">{{ store.nextMatchIn }} 秒</span></span>
       <span>公会收购价 = 基础价 × 0.95</span>
       <span>公会出售价 = 基础价 × 1.05</span>
       <span>挂单价限基础价 ±50%，7 天未成交自动撤回</span>
+      <span>游戏暂停时市场不会撮合</span>
     </div>
 
     <!-- 材料行情 -->
@@ -60,6 +62,10 @@
           </span>
           <span class="text-xs text-muted-foreground">
             市场价 <span class="text-foreground tabular-nums">{{ store.priceOf(row.id).toFixed(2) }}</span>
+          </span>
+          <span class="text-xs text-muted-foreground">
+            公会收 <span class="text-foreground tabular-nums">{{ factionBuyPrice(row.id).toFixed(2) }}</span>
+            / 售 <span class="text-foreground tabular-nums">{{ factionSellPrice(row.id).toFixed(2) }}</span>
           </span>
           <div class="ml-auto flex gap-1.5">
             <Button size="sm" variant="outline" @click="openEditor(row.id, 'buy')">买入</Button>
@@ -85,6 +91,9 @@
           <div class="ml-auto flex gap-1.5">
             <Button size="sm" @click="submit">挂单</Button>
             <Button size="sm" variant="ghost" @click="closeEditor">取消</Button>
+          </div>
+          <div v-if="priceWarning" class="w-full rounded-md border border-amber-500/30 bg-amber-500/5 px-2 py-1 text-[11px] text-amber-700 dark:text-amber-300">
+            {{ priceWarning }}
           </div>
         </div>
       </div>
@@ -186,6 +195,19 @@ import FactoryToolDialog from '@/components/factory/FactoryToolDialog.vue'
       ? (priceNum.value * amountNum.value * store.feeRate).toFixed(2)
       : '0.00'
   )
+
+  const priceWarning = computed(() => {
+    const id = editorOpen.value
+    if (!id || !Number.isFinite(priceNum.value) || priceNum.value <= 0) return ''
+    if (side.value === 'sell') {
+      const guild = factionBuyPrice(id)
+      if (priceNum.value > guild + 0.001) return `你的卖价 ${priceNum.value.toFixed(2)} 高于公会收购价 ${guild.toFixed(2)}，公会不会买入，只能等其他玩家接单。`
+    } else {
+      const guild = factionSellPrice(id)
+      if (priceNum.value < guild - 0.001) return `你的买价 ${priceNum.value.toFixed(2)} 低于公会出售价 ${guild.toFixed(2)}，公会不会卖给你，只能等其他玩家卖出。`
+    }
+    return ''
+  })
 
   function submit() {
     if (!editorOpen.value) return
