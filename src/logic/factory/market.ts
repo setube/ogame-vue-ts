@@ -1,6 +1,6 @@
 import type { MaterialId, PlanetFactory } from '@/types/factory'
+import { MATERIALS } from '@/config/factory/materials'
 import {
-  MARKET_FACTION_DEPTH,
   MARKET_MATCH_INTERVAL,
   MARKET_ORDER_TTL_DAYS,
   MARKET_PRICE_DEVIATION,
@@ -21,10 +21,10 @@ import {
  * 派系常驻盘每种材料 5000 单位深度，买价 = 基础价 × 0.95，卖价 = 基础价 × 1.05。
  */
 
-/** 挂单方向：买入（冻结星币）/ 卖出（占用仓库） */
+/** 挂单方向：买入 / 卖出 */
 export type OrderSide = 'buy' | 'sell'
 
-/** 玩家挂单 */
+/** 玩家挂单：不预扣星币或材料，成交时原子结算 */
 export interface MarketOrder {
   id: string
   side: OrderSide
@@ -35,8 +35,18 @@ export interface MarketOrder {
   amount: number
   /** 挂单世界时间（秒） */
   createdAt: number
-  /** 过期时间：7 天未成交自动撤回 */
+  /** 过期时间：玩家自选，最长 7 天 */
   expiresAt: number
+  /** 旧存档预扣标记；新订单为 false */
+  escrow?: boolean
+}
+
+/** 市场失败/过期通知 */
+export interface MarketNotice {
+  id: string
+  time: number
+  text: string
+  kind: 'failed' | 'expired' | 'info'
 }
 
 /** 市场公开订单（不含玩家私有字段） */
@@ -69,6 +79,8 @@ export interface MarketState {
   orders: MarketOrder[]
   /** 市场公开订单簿（联机时包含其他玩家） */
   book?: PublicMarketOrder[]
+  /** 撮合失败/过期通知 */
+  notices?: MarketNotice[]
   /** 下次撮合的世界时间（秒） */
   nextMatchAt: number
   /** 最近成交记录 */
@@ -78,16 +90,25 @@ export interface MarketState {
 }
 
 const ORDER_TTL_SECONDS = MARKET_ORDER_TTL_DAYS * 86400
+const NOTICE_LIMIT = 20
 const LOG_LIMIT = 30
-
 let orderSeq = 0
+let noticeSeq = 0
+
 function nextOrderId(now: number): string {
   orderSeq += 1
   return `mo${now.toString(36)}${orderSeq.toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`
 }
 
+function pushNotice(market: MarketState, text: string, kind: MarketNotice['kind'], now: number): void {
+  if (!Array.isArray(market.notices)) market.notices = []
+  noticeSeq += 1
+  market.notices.push({ id: `mn${now.toString(36)}${noticeSeq.toString(36)}`, time: now, text, kind })
+  if (market.notices.length > NOTICE_LIMIT) market.notices.splice(0, market.notices.length - NOTICE_LIMIT)
+}
+
 export function createMarketState(now = 0): MarketState {
-  return { credit: 0, minersGuildRep: 0, orders: [], book: [], nextMatchAt: now + MARKET_MATCH_INTERVAL, log: [] }
+  return { credit: 0, minersGuildRep: 0, orders: [], book: [], notices: [], nextMatchAt: now + MARKET_MATCH_INTERVAL, log: [] }
 }
 
 function round2(n: number): number {
@@ -96,39 +117,78 @@ function round2(n: number): number {
 
 export type PlaceResult = { ok: true } | { ok: false; reason: string }
 
-/** 挂单：卖单占用仓库，买单冻结星币。价格须在基础价 ±50% 内 */
+/**
+ * 玩家挂单：不预扣星币或材料，成交时再原子结算。
+ * expiresIn 为玩家自选有效期（秒），最长 7 天。
+ */
 export function placeOrder(
   market: MarketState,
-  factory: PlanetFactory,
+  _factory: PlanetFactory,
   side: OrderSide,
   material: MaterialId,
   price: number,
   amount: number,
-  now: number
+  now: number,
+  expiresIn = ORDER_TTL_SECONDS
 ): PlaceResult {
   const p = round2(price)
   const n = Math.floor(amount)
   if (!Number.isFinite(p) || p <= 0 || !Number.isFinite(n) || n <= 0) return { ok: false, reason: '挂单参数无效' }
   if (!tradableMaterials().includes(material)) return { ok: false, reason: '该材料不可交易' }
   if (!withinPriceBand(material, p)) return { ok: false, reason: '价格超出基础价 ±50%' }
+  const ttl = Math.max(60, Math.min(ORDER_TTL_SECONDS, Math.floor(expiresIn)))
+  market.orders.push({
+    id: nextOrderId(now),
+    side,
+    material,
+    price: p,
+    amount: n,
+    createdAt: now,
+    expiresAt: now + ttl,
+    escrow: false
+  })
+  return { ok: true }
+}
+
+/** 公会即时交易：即时结算，不进入订单簿 */
+export function guildTrade(
+  market: MarketState,
+  factory: PlanetFactory,
+  side: OrderSide,
+  material: MaterialId,
+  amount: number,
+  now: number
+): PlaceResult {
+  const n = Math.floor(amount)
+  if (!Number.isFinite(n) || n <= 0) return { ok: false, reason: '交易数量无效' }
+  if (!tradableMaterials().includes(material)) return { ok: false, reason: '该材料不可交易' }
+  const price = side === 'buy' ? factionSellPrice(material) : factionBuyPrice(material)
   if (side === 'sell') {
     if ((factory.stock[material] ?? 0) < n) return { ok: false, reason: '仓库库存不足' }
     factory.stock[material] = (factory.stock[material] ?? 0) - n
+    const gross = round2(price * n)
+    const fee = round2(gross * marketFeeRate(market.minersGuildRep))
+    market.credit = round2(market.credit + gross - fee)
+    addRep(market, n)
+    pushLog(market, { time: now, material, side: 'sell', units: n, price, fee, counterparty: 'faction' })
   } else {
-    const cost = round2(p * n)
-    if (market.credit < cost) return { ok: false, reason: '星币不足' }
-    market.credit = round2(market.credit - cost)
+    const gross = round2(price * n)
+    if (market.credit < gross) return { ok: false, reason: '星币不足' }
+    market.credit = round2(market.credit - gross)
+    factory.stock[material] = (factory.stock[material] ?? 0) + n
+    addRep(market, n)
+    pushLog(market, { time: now, material, side: 'buy', units: n, price, fee: 0, counterparty: 'faction' })
   }
-  market.orders.push({ id: nextOrderId(now), side, material, price: p, amount: n, createdAt: now, expiresAt: now + ORDER_TTL_SECONDS })
   return { ok: true }
 }
 
 function refundOrder(market: MarketState, factory: PlanetFactory, order: MarketOrder) {
+  if (!order.escrow) return
   if (order.side === 'sell') factory.stock[order.material] = (factory.stock[order.material] ?? 0) + order.amount
   else market.credit = round2(market.credit + order.price * order.amount)
 }
 
-/** 撤回挂单：卖单物品退回仓库，买单冻结星币退回账户 */
+/** 撤回挂单：仅旧版预扣订单需要返还；新版挂单不占用资产 */
 export function cancelOrder(market: MarketState, factory: PlanetFactory, orderId: string): boolean {
   const idx = market.orders.findIndex(o => o.id === orderId)
   if (idx < 0) return false
@@ -149,7 +209,12 @@ export function cancelAllOrders(market: MarketState, factory: PlanetFactory): nu
 /** 过期挂单自动撤回，返回撤回数量 */
 export function expireOrders(market: MarketState, factory: PlanetFactory, now: number): number {
   const expired = market.orders.filter(o => o.expiresAt <= now)
-  for (const o of expired) refundOrder(market, factory, o)
+  for (const o of expired) {
+    refundOrder(market, factory, o)
+    if (!o.escrow) {
+      pushNotice(market, `${o.side === 'buy' ? '买入' : '卖出'} ${MATERIALS[o.material]?.name ?? o.material} 挂单已过期`, 'expired', now)
+    }
+  }
   market.orders = market.orders.filter(o => o.expiresAt > now)
   return expired.length
 }
@@ -186,95 +251,71 @@ function pushLog(market: MarketState, entry: MarketLogEntry) {
 }
 
 /**
- * 撮合一次（每 60 秒）：
- * 1. 玩家单之间按市场参考价成交，限价须包住参考价；
- * 2. 剩余玩家单与派系常驻盘按固定买价/卖价成交；
- * 3. 全部成交的挂单移出订单簿。
- * 返回本次新增的成交记录。
+ * 玩家挂单撮合（每 60 秒）：
+ * - 不使用价格优先/竞拍，严格按挂单时间先进先出；
+ * - 成交价采用先挂单一方的价格；
+ * - 成交瞬间才校验星币与库存，校验失败的通知对应玩家并移除挂单；
+ * - 单线程内完成扣款/入库，避免两个买家同时买到同一批货。
  */
 export function matchMarket(market: MarketState, factory: PlanetFactory, now: number): MarketLogEntry[] {
   const entries: MarketLogEntry[] = []
   const feeRate = marketFeeRate(market.minersGuildRep)
 
   for (const material of tradableMaterials()) {
-    const price = marketPrice(market, material)
-    const mine = market.orders.filter(o => o.material === material)
-    const buys = mine.filter(o => o.side === 'buy').sort((a, b) => b.price - a.price || a.createdAt - b.createdAt)
-    const sells = mine.filter(o => o.side === 'sell').sort((a, b) => a.price - b.price || a.createdAt - b.createdAt)
-
-    // 1. 玩家单撮合：价格优先、同价先到先得
-    let di = 0
+    const mine = market.orders.filter(o => o.material === material && !o.escrow)
+    const buys = mine.filter(o => o.side === 'buy').sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))
+    const sells = mine.filter(o => o.side === 'sell').sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))
+    let bi = 0
     let si = 0
-    while (di < buys.length && si < sells.length) {
-      const buy = buys[di]!
+
+    while (bi < buys.length && si < sells.length) {
+      const buy = buys[bi]!
       const sell = sells[si]!
-      if (buy.price < sell.price) break
       if (buy.amount <= 0) {
-        di += 1
+        bi += 1
         continue
       }
       if (sell.amount <= 0) {
         si += 1
         continue
       }
-      if (buy.price < price) {
-        di += 1
+      if (buy.price < sell.price) break
+
+      const units = Math.min(buy.amount, sell.amount)
+      const maker = buy.createdAt <= sell.createdAt ? buy : sell
+      const tradePrice = maker.price
+      const gross = round2(tradePrice * units)
+      const fee = round2(gross * feeRate)
+
+      if (market.credit < gross) {
+        buy.amount = 0
+        pushNotice(market, `买入 ${MATERIALS[material]?.name ?? material} 失败：星币不足`, 'failed', now)
+        bi += 1
         continue
       }
-      if (sell.price > price) {
+      if ((factory.stock[material] ?? 0) < units) {
+        sell.amount = 0
+        pushNotice(market, `卖出 ${MATERIALS[material]?.name ?? material} 失败：库存不足`, 'failed', now)
         si += 1
         continue
       }
-      const units = Math.min(buy.amount, sell.amount)
-      buy.amount -= units
-      sell.amount -= units
-      const gross = round2(price * units)
-      const fee = round2(gross * feeRate)
-      // 买家按挂单价冻结，成交价结算后退还差额；卖家成交额扣手续费入账
-      market.credit = round2(market.credit + (buy.price - price) * units + gross - fee)
-      addRep(market, units)
-      const entry: MarketLogEntry = { time: now, material, side: 'sell', units, price, fee, counterparty: 'player' }
-      entries.push(entry)
-      pushLog(market, entry)
-      if (buy.amount <= 0) di += 1
-      if (sell.amount <= 0) si += 1
-    }
 
-    // 2. 派系补足：剩余玩家单与常驻盘按固定价成交
-    const fBuy = factionBuyPrice(material)
-    const fSell = factionSellPrice(material)
-    let buyDepth = MARKET_FACTION_DEPTH
-    for (const buy of buys) {
-      if (buy.amount <= 0 || buyDepth <= 0) continue
-      if (buy.price < fSell) continue
-      const units = Math.min(buy.amount, buyDepth)
-      buy.amount -= units
-      buyDepth -= units
-      market.credit = round2(market.credit + (buy.price - fSell) * units)
+      market.credit = round2(market.credit - gross)
       factory.stock[material] = (factory.stock[material] ?? 0) + units
-      addRep(market, units)
-      const entry: MarketLogEntry = { time: now, material, side: 'buy', units, price: fSell, fee: 0, counterparty: 'faction' }
-      entries.push(entry)
-      pushLog(market, entry)
-    }
-    let sellDepth = MARKET_FACTION_DEPTH
-    for (const sell of sells) {
-      if (sell.amount <= 0 || sellDepth <= 0) continue
-      if (sell.price > fBuy) continue
-      const units = Math.min(sell.amount, sellDepth)
-      sell.amount -= units
-      sellDepth -= units
-      const gross = round2(fBuy * units)
-      const fee = round2(gross * feeRate)
+      factory.stock[material] = (factory.stock[material] ?? 0) - units
       market.credit = round2(market.credit + gross - fee)
       addRep(market, units)
-      const entry: MarketLogEntry = { time: now, material, side: 'sell', units, price: fBuy, fee, counterparty: 'faction' }
+
+      const entry: MarketLogEntry = { time: now, material, side: 'sell', units, price: tradePrice, fee, counterparty: 'player' }
       entries.push(entry)
       pushLog(market, entry)
+      buy.amount -= units
+      sell.amount -= units
+      if (buy.amount <= 0) bi += 1
+      if (sell.amount <= 0) si += 1
     }
   }
 
-  // 3. 清出已全部成交的挂单
   market.orders = market.orders.filter(o => o.amount > 0)
   return entries
 }

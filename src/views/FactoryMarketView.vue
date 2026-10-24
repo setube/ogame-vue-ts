@@ -155,13 +155,32 @@
               </button>
             </div>
 
+            <div class="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+              <button
+                type="button"
+                class="rounded-md py-1 text-[11px] font-medium transition-colors"
+                :class="tradeMode === 'guild' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'"
+                @click="setTradeMode('guild')"
+              >
+                公会即时
+              </button>
+              <button
+                type="button"
+                class="rounded-md py-1 text-[11px] font-medium transition-colors"
+                :class="tradeMode === 'order' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground'"
+                @click="setTradeMode('order')"
+              >
+                玩家挂单
+              </button>
+            </div>
+
             <div class="flex items-center justify-between rounded-md bg-muted/50 px-2 py-1 text-[10px] text-muted-foreground">
               <span>公会收购 <span class="text-foreground tabular-nums">{{ factionBuyPrice(selected).toFixed(2) }}</span></span>
               <span>公会出售 <span class="text-foreground tabular-nums">{{ factionSellPrice(selected).toFixed(2) }}</span></span>
             </div>
 
             <div class="grid grid-cols-2 gap-2">
-              <div class="space-y-1">
+              <div v-if="tradeMode === 'order'" class="space-y-1">
                 <div class="flex items-center justify-between text-xs">
                   <span class="text-muted-foreground">价格</span>
                   <button type="button" class="text-[10px] text-primary hover:underline" @click="useGuildPrice">
@@ -169,6 +188,12 @@
                   </button>
                 </div>
                 <Input v-model="priceStr" type="number" min="0" step="0.01" class="h-8 text-xs" />
+              </div>
+              <div v-else class="space-y-1">
+                <div class="text-xs text-muted-foreground">成交价</div>
+                <div class="flex h-8 items-center rounded-md border bg-muted/30 px-2 text-xs font-medium tabular-nums">
+                  {{ effectivePrice.toFixed(2) }}
+                </div>
               </div>
               <div class="space-y-1">
                 <div class="flex items-center justify-between text-xs">
@@ -183,9 +208,19 @@
               <Button size="sm" variant="outline" class="h-6 flex-1 text-[10px]" @click="setMax">最大</Button>
             </div>
 
+            <div v-if="tradeMode === 'order'" class="flex items-center justify-between text-xs">
+              <span class="text-muted-foreground">挂单有效期</span>
+              <select v-model.number="expirySeconds" class="h-7 rounded-md border bg-background px-2 text-[11px]">
+                <option v-for="option in expiryOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+              </select>
+            </div>
+
             <div class="space-y-1 rounded-md bg-muted/50 p-2 text-[11px]">
-              <div class="flex justify-between"><span class="text-muted-foreground">{{ side === 'buy' ? '预计支出' : '预计收入' }}</span><span class="font-medium tabular-nums">{{ totalPreview }}</span></div>
+              <div class="flex justify-between"><span class="text-muted-foreground">{{ tradeMode === 'guild' ? '立即结算' : side === 'buy' ? '预计支出' : '预计收入' }}</span><span class="font-medium tabular-nums">{{ totalPreview }}</span></div>
               <div v-if="side === 'sell'" class="flex justify-between"><span class="text-muted-foreground">手续费</span><span class="font-medium tabular-nums">{{ feePreview }}</span></div>
+              <div class="text-[10px] text-muted-foreground">
+                {{ tradeMode === 'guild' ? '公会交易即时到账，不进入挂单簿' : '挂单不预扣材料/星币，成交时校验并结算' }}
+              </div>
             </div>
 
             <div v-if="priceWarning" class="rounded-md border border-amber-500/30 bg-amber-500/5 px-2 py-1.5 text-[10px] text-amber-700 dark:text-amber-300">
@@ -195,7 +230,7 @@
             <Button class="w-full" :disabled="!canSubmit" @click="submit">
               <ArrowDown v-if="side === 'buy'" class="mr-1 h-4 w-4" />
               <ArrowUp v-else class="mr-1 h-4 w-4" />
-              {{ side === 'buy' ? '提交买单' : '提交卖单' }}
+              {{ tradeMode === 'guild' ? (side === 'buy' ? '立即买入' : '立即卖出') : (side === 'buy' ? '提交买单' : '提交卖单') }}
             </Button>
           </CardContent>
           <CardContent v-else class="p-3 pt-0 text-center text-xs text-muted-foreground">
@@ -232,10 +267,20 @@
   const rows = tradableMaterials().map(id => ({ id, name: MATERIALS[id].name }))
   const selected = ref<MaterialId>(rows[0]?.id ?? 'ironPlate')
   const side = ref<OrderSide>('buy')
+  const tradeMode = ref<'guild' | 'order'>('guild')
+  const expirySeconds = ref(7 * 86400)
   const priceStr = ref(rows[0] ? factionSellPrice(rows[0].id).toFixed(2) : '')
   const amountStr = ref('1')
   const search = ref('')
   const marketFilter = ref<'all' | 'raw' | 'intermediate' | 'advanced'>('all')
+
+  const expiryOptions = [
+    { value: 3600, label: '1 小时' },
+    { value: 6 * 3600, label: '6 小时' },
+    { value: 86400, label: '1 天' },
+    { value: 3 * 86400, label: '3 天' },
+    { value: 7 * 86400, label: '7 天（最长）' }
+  ]
 
   const marketFilters = [
     { value: 'all', label: '全部' },
@@ -258,29 +303,36 @@
   })
 
   const stockOf = (id: MaterialId) => store.factory.stock[id] ?? 0
+  const priceNum = computed(() => Number(priceStr.value))
+  const effectivePrice = computed(() => {
+    if (!selected.value) return 0
+    if (tradeMode.value === 'guild') {
+      return side.value === 'buy' ? factionSellPrice(selected.value) : factionBuyPrice(selected.value)
+    }
+    return priceNum.value
+  })
   const maxBuy = () => {
-    const price = Number(priceStr.value)
+    const price = effectivePrice.value
     return price > 0 ? Math.floor(store.market.credit / price) : 0
   }
-  const priceNum = computed(() => Number(priceStr.value))
   const amountNum = computed(() => Math.floor(Number(amountStr.value)))
-  const canSubmit = computed(() => Boolean(selected.value) && Number.isFinite(priceNum.value) && priceNum.value > 0 && amountNum.value > 0)
+  const canSubmit = computed(() => Boolean(selected.value) && effectivePrice.value > 0 && amountNum.value > 0)
   const totalPreview = computed(() =>
-    Number.isFinite(priceNum.value) && Number.isFinite(amountNum.value) ? (priceNum.value * amountNum.value).toFixed(2) : '0.00'
+    Number.isFinite(effectivePrice.value) && Number.isFinite(amountNum.value) ? (effectivePrice.value * amountNum.value).toFixed(2) : '0.00'
   )
   const feePreview = computed(() =>
-    Number.isFinite(priceNum.value) && Number.isFinite(amountNum.value)
-      ? (priceNum.value * amountNum.value * store.feeRate).toFixed(2)
+    Number.isFinite(effectivePrice.value) && Number.isFinite(amountNum.value)
+      ? (effectivePrice.value * amountNum.value * store.feeRate).toFixed(2)
       : '0.00'
   )
   const priceWarning = computed(() => {
-    if (!selected.value || !Number.isFinite(priceNum.value) || priceNum.value <= 0) return ''
+    if (tradeMode.value !== 'order' || !selected.value || !Number.isFinite(priceNum.value) || priceNum.value <= 0) return ''
     if (side.value === 'sell') {
       const guild = factionBuyPrice(selected.value)
-      if (priceNum.value > guild + 0.001) return `卖价 ${priceNum.value.toFixed(2)} 高于公会收购价 ${guild.toFixed(2)}，公会不会接单，只能等其他玩家。`
+      if (priceNum.value > guild + 0.001) return `玩家卖价 ${priceNum.value.toFixed(2)} 高于公会收购价 ${guild.toFixed(2)}；公会即时交易请使用公会即时模式。`
     } else {
       const guild = factionSellPrice(selected.value)
-      if (priceNum.value < guild - 0.001) return `买价 ${priceNum.value.toFixed(2)} 低于公会出售价 ${guild.toFixed(2)}，公会不会卖给你，只能等其他玩家。`
+      if (priceNum.value < guild - 0.001) return `玩家买价 ${priceNum.value.toFixed(2)} 低于公会出售价 ${guild.toFixed(2)}；公会即时交易请使用公会即时模式。`
     }
     return ''
   })
@@ -310,6 +362,11 @@
     useGuildPrice()
   }
 
+  function setTradeMode(nextMode: 'guild' | 'order'): void {
+    tradeMode.value = nextMode
+    useGuildPrice()
+  }
+
   function useGuildPrice(): void {
     if (!selected.value) return
     priceStr.value = (side.value === 'buy' ? factionSellPrice(selected.value) : factionBuyPrice(selected.value)).toFixed(2)
@@ -325,14 +382,26 @@
 
   function submit(): void {
     if (!selected.value) return
-    const result = store.placeOrder(side.value, selected.value, priceNum.value, amountNum.value)
+    const result =
+      tradeMode.value === 'guild'
+        ? store.directTrade(side.value, selected.value, amountNum.value)
+        : store.placeOrder(side.value, selected.value, priceNum.value, amountNum.value, expirySeconds.value)
     if (result.ok) {
-      toast.success(`挂单已提交：${side.value === 'buy' ? '买入' : '卖出'} ${MATERIALS[selected.value].name} ×${amountNum.value}`, {
-        description: `撮合倒计时：${formatCountdown(store.nextMatchIn)}`
-      })
+      const action = side.value === 'buy' ? '买入' : '卖出'
+      toast.success(
+        tradeMode.value === 'guild'
+          ? `公会即时${action}：${MATERIALS[selected.value].name} ×${amountNum.value}`
+          : `玩家挂单已提交：${MATERIALS[selected.value].name} ×${amountNum.value}`,
+        {
+          description:
+            tradeMode.value === 'guild'
+              ? '已即时结算'
+              : `有效期 ${expiryOptions.find(option => option.value === expirySeconds.value)?.label ?? '7 天'} · 成交倒计时 ${formatCountdown(store.nextMatchIn)}`
+        }
+      )
       amountStr.value = '1'
     } else {
-      toast.error(result.reason ?? '挂单失败')
+      toast.error(result.reason ?? (tradeMode.value === 'guild' ? '公会交易失败' : '挂单失败'))
     }
   }
 

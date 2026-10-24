@@ -213,8 +213,12 @@ export const useFactoryStore = defineStore('factory', {
     },
 
     /* -------------------------------- 市场 -------------------------------- */
-    placeOrder(side: OrderSide, material: MaterialId, price: number, amount: number) {
-      return dispatchCommand({ type: 'factory.market.place', side, material, price, amount })
+    placeOrder(side: OrderSide, material: MaterialId, price: number, amount: number, expiresIn?: number) {
+      return dispatchCommand({ type: 'factory.market.place', side, material, price, amount, expiresIn })
+    },
+
+    directTrade(side: OrderSide, material: MaterialId, amount: number) {
+      return dispatchCommand({ type: 'factory.market.direct', side, material, amount })
     },
 
     cancelOrder(orderId: string) {

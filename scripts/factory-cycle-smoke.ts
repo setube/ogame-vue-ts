@@ -73,10 +73,10 @@ function ctx(now = 0): FactoryContext {
   const factory = createFactoryState('standard')
   factory.stock.ironPlate = 100
   assert.ok(placeOrder(market, factory, 'sell', 'ironPlate', 1.2, 10, 0).ok)
-  assert.equal(factory.stock.ironPlate, 90, '卖单占用仓库')
+  assert.equal(factory.stock.ironPlate, 100, '新版卖单不预扣仓库')
   resetMarket(market, factory)
   assert.equal(market.orders.length, 0, '挂单全部撤回')
-  assert.equal(factory.stock.ironPlate, 100, '卖单物品退回仓库')
+  assert.equal(factory.stock.ironPlate, 100, '未预扣库存保持不变')
   assert.equal(market.minersGuildRep, 50, '声望减半')
 }
 

@@ -59,7 +59,7 @@
         </div>
       </template>
 
-      <template v-else>
+      <template v-else-if="activeList === 'log'">
         <div v-if="!reversedLog.length" class="rounded-md border border-dashed p-6 text-center text-xs text-muted-foreground">
           暂无成交记录
         </div>
@@ -74,6 +74,17 @@
             <span class="tabular-nums text-muted-foreground">@ {{ e.price }}</span>
             <span class="text-muted-foreground">{{ e.counterparty === 'faction' ? '公会' : '玩家' }}</span>
             <span v-if="e.fee > 0" class="ml-auto tabular-nums text-muted-foreground">费 {{ e.fee.toFixed(2) }}</span>
+          </div>
+        </div>
+      </template>
+
+      <template v-else>
+        <div v-if="!notices.length" class="rounded-md border border-dashed p-6 text-center text-xs text-muted-foreground">
+          暂无失败或过期通知
+        </div>
+        <div v-else class="grid gap-1.5">
+          <div v-for="notice in notices" :key="notice.id" class="rounded-md border border-amber-500/30 bg-amber-500/5 px-2 py-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+            {{ notice.text }}
           </div>
         </div>
       </template>
@@ -93,13 +104,15 @@
   import type { MarketOrder } from '@/logic/factory/market'
 
   const store = useFactoryStore()
-  const activeList = ref<'public' | 'mine' | 'log'>('public')
+  const activeList = ref<'public' | 'mine' | 'log' | 'notices'>('public')
   const listTabs = computed(() => [
     { id: 'public' as const, label: '市场挂单', count: store.marketBook.length },
     { id: 'mine' as const, label: '我的挂单', count: store.market.orders.length },
-    { id: 'log' as const, label: '成交记录', count: store.market.log.length }
+    { id: 'log' as const, label: '成交记录', count: store.market.log.length },
+    { id: 'notices' as const, label: '通知', count: store.market.notices?.length ?? 0 }
   ])
   const reversedLog = computed(() => [...store.market.log].reverse().slice(0, 20))
+  const notices = computed(() => [...(store.market.notices ?? [])].reverse())
 
   function cancel(id: string): void {
     if (store.cancelOrder(id)) toast.success('挂单已撤回')

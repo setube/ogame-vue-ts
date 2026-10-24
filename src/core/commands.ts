@@ -71,7 +71,8 @@ export type GameCommand =
   | { type: 'factory.bindTech'; instanceId: string; slotIndex: number; techId: TechId | null }
   | { type: 'factory.toggle'; instanceId: string }
   | { type: 'factory.toggleCoal'; instanceId: string }
-  | { type: 'factory.market.place'; side: OrderSide; material: MaterialId; price: number; amount: number }
+  | { type: 'factory.market.place'; side: OrderSide; material: MaterialId; price: number; amount: number; expiresIn?: number }
+  | { type: 'factory.market.direct'; side: OrderSide; material: MaterialId; amount: number }
   | { type: 'factory.market.cancel'; orderId: string }
   | { type: 'factory.market.cancelAll' }
   | { type: 'factory.campaign.claim'; questId: string }
@@ -476,7 +477,8 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
           command.material,
           command.price,
           command.amount,
-          Math.floor(now / 1000)
+          Math.floor(now / 1000),
+          command.expiresIn
         )
         return result.ok ? succeed() : fail(result.reason)
       }
@@ -485,9 +487,25 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
         command.side,
         command.material,
         command.price,
-        command.amount
+        command.amount,
+        command.expiresIn
       )
-      return order ? succeed() : fail('errors.requirementsNotMet')
+      return order.ok ? succeed() : fail(order.reason ?? 'errors.requirementsNotMet')
+    }
+    case 'factory.market.direct': {
+      if (world.globalMarket) {
+        const result = globalMarket.guildTradeGlobal(
+          world,
+          player,
+          command.side,
+          command.material,
+          command.amount,
+          Math.floor(now / 1000)
+        )
+        return result.ok ? succeed() : fail(result.reason)
+      }
+      const result = factoryActions.guildTradeAccount(player.factory, command.side, command.material, command.amount)
+      return result.ok ? succeed() : fail(result.reason)
     }
     case 'factory.market.cancel': {
       if (world.globalMarket) {

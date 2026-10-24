@@ -49,8 +49,19 @@ export const normalizeFactoryAccount = (account: FactoryAccount): FactoryAccount
   if (!account.market || !Array.isArray(account.market.orders)) {
     account.market = createMarketState(account.lastTickAt ?? 0)
   }
+  // 旧版挂单曾经预扣资产；新版不预扣。读到旧单时退回资产并移除，避免资产丢失。
+  const legacyOrders = account.market.orders.filter(order => order.escrow === undefined)
+  for (const order of legacyOrders) {
+    if (order.side === 'sell') {
+      account.factory.stock[order.material] = (account.factory.stock[order.material] ?? 0) + order.amount
+    } else {
+      account.market.credit = Math.round((account.market.credit + order.price * order.amount) * 100) / 100
+    }
+  }
+  if (legacyOrders.length > 0) account.market.orders = account.market.orders.filter(order => order.escrow !== undefined)
   if (!Array.isArray(account.market.log)) account.market.log = []
   if (!Array.isArray(account.market.book)) account.market.book = []
+  if (!Array.isArray(account.market.notices)) account.market.notices = []
   if (!account.cycle || typeof account.cycle.cycle !== 'number') account.cycle = createCycleState()
   if (!Array.isArray(account.campaignClaimed)) account.campaignClaimed = []
   if (!Array.isArray(account.campaignReady)) account.campaignReady = []

@@ -25,6 +25,7 @@ import { createOutpost, MAX_OUTPOSTS } from './outposts'
 import {
   cancelAllOrders as cancelAllMarketOrders,
   cancelOrder as cancelMarketOrder,
+  guildTrade as guildTradeMarket,
   placeOrder as placeMarketOrder,
   type OrderSide
 } from './market'
@@ -256,8 +257,16 @@ export const placeMarketOrderAccount = (
   side: OrderSide,
   material: MaterialId,
   price: number,
+  amount: number,
+  expiresIn?: number
+) => placeMarketOrder(account.market, account.factory, side, material, price, amount, account.lastTickAt, expiresIn)
+
+export const guildTradeAccount = (
+  account: FactoryAccount,
+  side: OrderSide,
+  material: MaterialId,
   amount: number
-) => placeMarketOrder(account.market, account.factory, side, material, price, amount, account.lastTickAt)
+) => guildTradeMarket(account.market, account.factory, side, material, amount, account.lastTickAt)
 
 export const cancelMarketOrderAccount = (account: FactoryAccount, orderId: string) =>
   cancelMarketOrder(account.market, account.factory, orderId)

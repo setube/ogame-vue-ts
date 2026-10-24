@@ -436,6 +436,14 @@
     if (next > previous) toast.info(`有 ${next} 个任务可以领取奖励`)
   })
   watch(
+    () => factoryStore.market.notices?.length ?? 0,
+    (next, previous) => {
+      if (next <= previous) return
+      const notice = factoryStore.market.notices?.[next - 1]
+      if (notice) toast.warning(notice.text)
+    }
+  )
+  watch(
     () => factoryStore.achievements.length,
     (next, previous) => {
       if (next <= previous) return
