@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/logo.svg" alt="OGame Vue TS Logo" width="128" height="128" />
+<img src="public/logo.png" alt="OGame Vue TS Logo" width="128" height="128" />
 
 # OGame Vue TS
 
@@ -99,6 +99,7 @@
 ### 体验与可维护性
 
 - 简体中文界面，当前仅维护中文语言包；
+- 图标素材目录与命名见 [public/icons/README.md](public/icons/README.md)；
 - 深色 / 浅色主题、响应式布局与 PWA；
 - 单机存档 IndexedDB 持久化；
 - 统一命令层、无头核心与可测试的游戏规则层；

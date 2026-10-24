@@ -2,7 +2,7 @@
   <div class="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-background to-muted/50 p-4">
     <!-- Logo 和标题 -->
     <div class="text-center mb-6 sm:mb-8 animate-fade-in">
-      <img src="@/assets/logo.svg" alt="OGame Logo" class="w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-4" />
+      <img :src="LOGO_URL" alt="OGame Vue TS" class="w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-4" />
       <h1 class="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
         {{ pkg.title }}
       </h1>
@@ -160,6 +160,7 @@
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue'
   import { useRouter } from 'vue-router'
+  import { LOGO_URL } from '@/config/assets'
   import { useGameStore } from '@/stores/gameStore'
   import { defaultServerUrl, useNetStore } from '@/stores/netStore'
   import { useI18n } from '@/composables/useI18n'

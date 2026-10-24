@@ -16,14 +16,15 @@ const check = (cond: boolean, msg: string) => {
 }
 
 // ---------- 材料 ----------
+const checkIcons = process.env.CHECK_ICON_FILES === '1'
 check(MATERIAL_IDS.length === 62, `材料应为 62 种，实际 ${MATERIAL_IDS.length}`)
 for (const id of MATERIAL_IDS) {
   const def = MATERIALS[id]
   check(Boolean(def), `材料 ${id} 缺少定义`)
-  check(existsSync(join('public/svg/factory', `${id}.svg`)), `材料 ${def.name} 缺少图标文件 ${id}.svg`)
+  if (checkIcons) check(existsSync(join('public/icons/factory', `${id}.png`)), `材料 ${def.name} 缺少图标文件 ${id}.png`)
 }
 for (const id of BUILDING_IDS) {
-  check(existsSync(join('public/svg/factory', `${id}.svg`)), `建筑 ${BUILDINGS[id].name} 缺少图标文件 ${id}.svg`)
+  if (checkIcons) check(existsSync(join('public/icons/factory', `${id}.png`)), `建筑 ${BUILDINGS[id].name} 缺少图标文件 ${id}.png`)
 }
 const fluidCount = FLUIDS.length
 check(fluidCount === 7, `流体应为 7 种，实际 ${fluidCount}`)

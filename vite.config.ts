@@ -25,7 +25,10 @@ export default defineConfig(async () => {
         background_color: '#000000',
         display: 'fullscreen',
         orientation: 'any',
-        icons: [{ src: 'logo.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }]
+        icons: [
+          { src: 'logo-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'logo-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }
+        ]
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,mp3,wav,json}'],

@@ -1,6 +1,6 @@
 <template>
   <span class="inline-flex items-center gap-1 whitespace-nowrap" :class="sizeClass">
-    <FactoryIcon :id="props.id" :size="props.size === 'md' ? 'md' : 'sm'" :class="TIER_COLOR[tier]" />
+    <FactoryIcon :id="props.id" :size="props.size === 'md' ? 'md' : 'sm'" />
     <span class="text-muted-foreground">{{ name }}</span>
     <span v-if="amount !== undefined" class="font-medium text-foreground tabular-nums">{{ format(amount) }}</span>
   </span>
@@ -10,7 +10,6 @@
   import { computed } from 'vue'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
   import { MATERIALS } from '@/config/factory/materials'
-  import { TIER_COLOR } from '@/config/factory/icons'
   import type { MaterialId } from '@/types/factory'
 
   const props = withDefaults(
@@ -24,7 +23,6 @@
   )
 
   const def = computed(() => MATERIALS[props.id])
-  const tier = computed(() => def.value.tier)
   const name = computed(() => (props.hideName ? '' : def.value.name))
 
   const sizeClass = computed(() => (props.size === 'xs' ? 'text-[11px]' : props.size === 'md' ? 'text-sm' : 'text-xs'))

@@ -13,7 +13,7 @@
           :title="t('online.mainMenu')"
           @click="router.push('/')"
         >
-          <img src="@/assets/logo.svg" class="w-10 group-data-[collapsible=icon]:w-8" />
+          <img :src="LOGO_URL" class="w-10 group-data-[collapsible=icon]:w-8" alt="OGame Vue TS" />
           <h1 class="text-xl font-bold ml-2 group-data-[collapsible=icon]:hidden">{{ pkg.title }}</h1>
         </button>
       </SidebarHeader>
@@ -384,6 +384,7 @@
     SidebarTrigger
   } from '@/components/ui/sidebar'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
+  import { LOGO_URL } from '@/config/assets'
   import { MATERIALS } from '@/config/factory/materials'
   import type { MaterialId } from '@/types/factory'
   import {
@@ -524,7 +525,7 @@
     if (settings.browser && 'Notification' in window && Notification.permission === 'granted') {
       const shouldSuppress = settings.suppressInFocus && document.hasFocus()
       if (!shouldSuppress) {
-        new Notification(title, { body, icon: '/favicon.ico' })
+        new Notification(title, { body, icon: LOGO_URL })
       }
     }
 
@@ -552,7 +553,7 @@
       if (settings.browser && 'Notification' in window && Notification.permission === 'granted') {
         const shouldSuppress = settings.suppressInFocus && document.hasFocus()
         if (!shouldSuppress) {
-          new Notification(title, { body, icon: '/favicon.ico' })
+          new Notification(title, { body, icon: LOGO_URL })
         }
       }
 
