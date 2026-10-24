@@ -18,6 +18,7 @@
 | `logo.png` | 512×512 | 侧边栏、首页 Logo |
 | `logo-192.png` | 192×192 | favicon、apple-touch-icon、PWA 小图标 |
 | `logo-512.png` | 512×512 | PWA 安装图标 |
+| `logo.svg` | 任意 | 可选；UI 和 favicon 会在 PNG 缺失时回退到它 |
 
 ## 2. 工厂图标（放在 `public/icons/factory/`）
 

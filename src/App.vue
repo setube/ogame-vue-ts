@@ -13,7 +13,7 @@
           :title="t('online.mainMenu')"
           @click="router.push('/')"
         >
-          <img :src="LOGO_URL" class="w-10 group-data-[collapsible=icon]:w-8" alt="OGame Vue TS" />
+          <BrandLogo class="w-10 group-data-[collapsible=icon]:w-8" />
           <h1 class="text-xl font-bold ml-2 group-data-[collapsible=icon]:hidden">{{ pkg.title }}</h1>
         </button>
       </SidebarHeader>
@@ -399,6 +399,7 @@
   } from '@/components/ui/alert-dialog'
   import HintToast from '@/components/notifications/HintToast.vue'
   import BackToTop from '@/components/common/BackToTop.vue'
+  import BrandLogo from '@/components/common/BrandLogo.vue'
   import FloatingPanel from '@/components/factory/FloatingPanel.vue'
   import FactoryOfflineContent from '@/components/factory/FactoryOfflineContent.vue'
   import FactoryEquipment from '@/components/factory/FactoryEquipment.vue'
