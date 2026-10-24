@@ -85,7 +85,7 @@
         <h3 class="text-sm font-medium">{{ group.name }}</h3>
         <span class="text-xs text-muted-foreground">{{ group.items.length }} 种</span>
       </div>
-      <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         <Card v-for="b in group.items" :key="b.id" :class="locked(b.id) ? 'opacity-70' : ''">
           <CardHeader class="pb-3">
             <div class="flex items-start justify-between gap-2">

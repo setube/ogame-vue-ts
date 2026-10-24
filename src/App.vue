@@ -151,12 +151,12 @@
           ref="header"
           class="fixed top-0 right-0 left-0 z-40 bg-card border-b px-4 sm:px-6 shadow-md"
           :class="[
-            sidebarOpen ? 'lg:left-[var(--sidebar-width)]' : 'lg:left-[var(--sidebar-width-icon)]',
+            sidebarOpen ? 'md:left-[var(--sidebar-width)]' : 'md:left-[var(--sidebar-width-icon)]',
             'py-3'
           ]"
         >
           <div class="flex items-center gap-2 sm:gap-3">
-            <SidebarTrigger class="lg:hidden" data-tutorial="mobile-menu" />
+            <SidebarTrigger class="h-9 w-9 shrink-0 [&_svg]:h-5 [&_svg]:w-5" data-tutorial="mobile-menu" />
             <ResourceBar :sidebar-open="sidebarOpen" class="min-w-0 flex-1" />
           </div>
         </header>
@@ -378,7 +378,7 @@
   const confirmDialogAction = ref<(() => void) | null>(null)
   // 侧边栏状态（不持久化，根据屏幕尺寸初始化）
   // PC端（≥1024px）默认打开，移动端默认关闭
-  const sidebarOpen = ref(window.innerWidth >= 1024)
+  const sidebarOpen = ref(window.innerWidth >= 768)
 
   // 游戏循环定时器
   const gameLoop = ref<ReturnType<typeof setInterval> | null>(null)

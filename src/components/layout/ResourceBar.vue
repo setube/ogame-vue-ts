@@ -60,7 +60,7 @@
       <div
         v-if="expanded"
         class="fixed left-0 right-0 z-50 border-b bg-card shadow-xl"
-        :class="sidebarOpen ? 'lg:left-[var(--sidebar-width)]' : 'lg:left-[var(--sidebar-width-icon)]'"
+        :class="sidebarOpen ? 'md:left-[var(--sidebar-width)]' : 'md:left-[var(--sidebar-width-icon)]'"
         style="top: 60px"
       >
           <div class="max-h-[calc(100vh-80px)] overflow-y-auto p-4 sm:p-5">
@@ -205,6 +205,13 @@
   const route = useRoute()
 
   const DEFAULT_PINS: MaterialId[] = ['ironPlate', 'copperPlate', 'steel', 'circuit']
+  const DEFAULT_FILL: MaterialId[] = [
+    'ironPlate', 'copperPlate', 'steel', 'circuit',
+    'ironOre', 'copperOre', 'coal', 'stone',
+    'crudeOil', 'water', 'stoneBrick', 'solidFuel',
+    'ironGear', 'pipe', 'plastic', 'sulfuricAcid',
+    'battery', 'rocketPart', 'advancedCircuit', 'processingUnit'
+  ]
   if (!Array.isArray(gameStore.resourceBarPinned)) gameStore.resourceBarPinned = [...DEFAULT_PINS]
 
   const expanded = ref(false)
@@ -213,11 +220,18 @@
   const { width } = useElementSize(barRef)
 
   const pinned = computed(() => gameStore.resourceBarPinned.filter(id => Boolean(MATERIALS[id])))
-  const source = computed(() => (pinned.value.length ? pinned.value : DEFAULT_PINS))
+  // 折叠栏先放玩家置顶，再用常用资源填满剩余空间；全部资源在展开面板里
+  const source = computed(() => {
+    const ids = [...pinned.value]
+    for (const id of DEFAULT_FILL) {
+      if (!ids.includes(id)) ids.push(id)
+    }
+    return ids
+  })
 
   const visibleCount = computed(() => {
     const available = Math.max(1, width.value || 640)
-    return Math.max(1, Math.min(12, Math.floor((available - 96) / 96)))
+    return Math.max(1, Math.min(20, Math.floor((available - 150) / 105)))
   })
   const visibleMaterials = computed(() => source.value.slice(0, visibleCount.value))
   const hiddenCount = computed(() => Math.max(0, source.value.length - visibleMaterials.value.length))

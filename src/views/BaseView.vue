@@ -1,5 +1,5 @@
 <template>
-  <div class="container mx-auto flex h-[calc(100svh-3.75rem)] flex-col overflow-hidden p-4 sm:p-6">
+  <div class="flex h-[calc(100svh-3.75rem)] w-full flex-col overflow-hidden p-3 sm:p-5">
     <!-- 六段式滑槽切换：生产 / 科技 / 前线 / 前哨 / 市场 / 发射 -->
     <div
       class="relative mb-4 grid h-9 w-full shrink-0 grid-cols-6 rounded-lg bg-muted p-[3px] text-muted-foreground sm:mb-6"
@@ -29,7 +29,7 @@
       </button>
     </div>
 
-    <div class="min-h-0 flex-1 overflow-y-auto pr-1">
+    <div class="min-h-0 w-full flex-1 overflow-y-auto px-1 pb-6">
       <KeepAlive>
         <component :is="activeComponent" :embedded="true" />
       </KeepAlive>
