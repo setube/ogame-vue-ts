@@ -100,6 +100,9 @@
               <span class="min-w-0 flex-1">{{ guidance.text }}</span>
               <Button variant="outline" size="sm" class="h-6 shrink-0 px-2 text-[10px]" @click="go('tech')">去科技</Button>
             </div>
+            <div v-if="currentQuest.id === '1-4'" class="rounded-md border border-primary/20 bg-primary/5 px-2 py-1.5 text-[11px] text-muted-foreground">
+              红色科技包就是自动化包：用装配机消耗铁齿轮 + 铜板生产，研究电力系统前需要先备好。
+            </div>
             <div>
               <div class="mb-1 flex justify-between gap-2 text-[11px] text-muted-foreground">
                 <span>主目标：{{ goalLabel(currentQuest.main) }}</span>
@@ -407,7 +410,7 @@
     const target = String(goal.target)
     switch (goal.type) {
       case 'produce':
-        return `${MATERIALS[target as MaterialId]?.name ?? target} ≥ ${goal.amount}/s`
+        return `${target === 'automationPack' ? '装配机生产红色科技包' : (MATERIALS[target as MaterialId]?.name ?? target)} ≥ ${goal.amount}/s`
       case 'building':
         return `${BUILDINGS[target as keyof typeof BUILDINGS]?.name ?? target} × ${goal.amount}`
       case 'buildingLevel':

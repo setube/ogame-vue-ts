@@ -36,6 +36,9 @@
         <span class="min-w-0 flex-1">{{ guidance.text }}</span>
         <Button variant="outline" size="sm" class="h-6 shrink-0 px-2 text-[10px]" @click="router.push({ path: '/base', query: { tab: 'tech' } })">去科技</Button>
       </div>
+      <div v-if="current.id === '1-4'" class="rounded-md border border-primary/20 bg-primary/5 px-2 py-1.5 text-[11px] text-muted-foreground">
+        红色科技包就是自动化包：用装配机消耗铁齿轮 + 铜板生产，研究电力系统前需要先备好。
+      </div>
       <div class="space-y-1.5">
         <div>
           <div class="mb-0.5 flex justify-between text-[11px] text-muted-foreground">
@@ -187,7 +190,7 @@
     const t = String(goal.target)
     switch (goal.type) {
       case 'produce':
-        return `${MATERIALS[t as keyof typeof MATERIALS]?.name ?? t} ≥ ${goal.amount}/s`
+        return `${t === 'automationPack' ? '装配机生产红色科技包' : (MATERIALS[t as keyof typeof MATERIALS]?.name ?? t)} ≥ ${goal.amount}/s`
       case 'building':
         return `${BUILDINGS[t as keyof typeof BUILDINGS]?.name ?? t} × ${goal.amount}`
       case 'buildingLevel':

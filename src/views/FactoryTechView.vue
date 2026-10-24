@@ -166,6 +166,8 @@
   import MaterialToken from '@/components/factory/MaterialToken.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { INFINITE_RESEARCH, LAYER_PACKS, TECH_MAP, TECHS } from '@/config/factory/techs'
+  import { MATERIALS } from '@/config/factory/materials'
+  import { materialToastIcon } from '@/utils/toastIcons'
   import type { InfiniteResearchId, MaterialId, TechId } from '@/types/factory'
 
   const props = defineProps<{ embedded?: boolean }>()
@@ -240,23 +242,42 @@
   }
 
   function start(techId: TechId) {
+    const tech = TECH_MAP[techId]
+    if (!tech) return
     if (totalLabSlots.value === 0) {
-      toast.error('需要先建造实验室', { description: '去生产页建造实验室后再开始研究。' })
+      toast.error('无法开始研究', { description: '需要先在基地生产页建造实验室。' })
       return
     }
     if (boundSlots.value >= totalLabSlots.value) {
-      toast.error('实验室槽位已满', { description: '取消一项研究或升级实验室后再试。' })
+      toast.error('无法开始研究', { description: `实验室 ${boundSlots.value}/${totalLabSlots.value} 槽已满，请取消一项研究或升级实验室。` })
       return
     }
+    const missingTech = tech.requires.filter(required => !store.factory.techs.includes(required))
+    if (missingTech.length) {
+      toast.error('前置科技未完成', {
+        description: `需要先完成：${missingTech.map(id => TECH_MAP[id]?.name ?? id).join('、')}`
+      })
+      return
+    }
+
+    const packs = layerPacks(tech.layer)
+    const missingPacks = packs.filter(pack => (store.factory.stock[pack] ?? 0) < 1)
+    if (missingPacks.length) {
+      toast.error('缺少研究科技包', {
+        description: `需要：${missingPacks.map(id => MATERIALS[id]?.name ?? id).join('、')} 各至少 1 个`,
+        icon: materialToastIcon(missingPacks[0]!)
+      })
+      return
+    }
+
     if (!store.startResearch(techId)) {
-      toast.error('无法开始研究', { description: '前置科技未完成，或实验室当前不可用。' })
+      toast.error('无法开始研究', { description: '实验室当前不可用，请检查实验室是否已启用。' })
       return
     }
-    toast.success(`已开始研究：${TECH_MAP[techId].name}`)
-    const layer = TECH_MAP[techId].layer
-    if (layerPacks(layer).some(pack => (store.factory.stock[pack] ?? 0) < 1)) {
-      toast.info('研究已开始，但科技包不足', { description: `请先生产 ${layerPacks(layer).map(id => id).join(' / ')}。` })
-    }
+    toast.success(`已开始研究：${tech.name}`, {
+      description: `正在消耗 ${packs.map(id => MATERIALS[id]?.name ?? id).join('、')}`,
+      icon: materialToastIcon(packs[0]!)
+    })
   }
 
   function cancel(techId: TechId) {
@@ -287,7 +308,19 @@
   }
 
   function buy(id: InfiniteResearchId) {
-    if (!store.buyInfinite(id)) toast.error('科技包不足')
-    else toast.success(`无限研究已升级：${INFINITE_RESEARCH.find(meta => meta.id === id)?.name ?? id}`)
+    const meta = INFINITE_RESEARCH.find(entry => entry.id === id)
+    if (!meta) return
+    const cost = costOf(meta)
+    const missing = ALL_PACKS.filter(pack => (store.factory.stock[pack] ?? 0) < cost)
+    if (missing.length) {
+      toast.error('科技包不足', {
+        description: `还缺：${missing.map(pack => `${MATERIALS[pack]?.name ?? pack} ×${cost}`).join('、')}`,
+        icon: materialToastIcon(missing[0]!)
+      })
+      return
+    }
+    if (store.buyInfinite(id)) {
+      toast.success(`无限研究已升级：${meta.name}`, { icon: materialToastIcon('productionPack') })
+    }
   }
 </script>
