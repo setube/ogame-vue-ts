@@ -12,7 +12,7 @@
     >
       <slot />
 
-      <TooltipArrow class="bg-foreground fill-foreground z-[90] size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[2px]" />
+      <TooltipArrow :class="cn('bg-foreground fill-foreground z-[90] size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[2px]', props.arrowClass)" />
     </TooltipContent>
   </TooltipPortal>
 </template>
@@ -28,12 +28,12 @@
     inheritAttrs: false
   })
 
-  const props = withDefaults(defineProps<TooltipContentProps & { class?: HTMLAttributes['class'] }>(), {
+  const props = withDefaults(defineProps<TooltipContentProps & { class?: HTMLAttributes['class']; arrowClass?: HTMLAttributes['class'] }>(), {
     sideOffset: 4
   })
 
   const emits = defineEmits<TooltipContentEmits>()
 
-  const delegatedProps = reactiveOmit(props, 'class')
+  const delegatedProps = reactiveOmit(props, 'class', 'arrowClass')
   const forwarded = useForwardPropsEmits(delegatedProps, emits)
 </script>

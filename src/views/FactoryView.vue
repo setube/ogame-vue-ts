@@ -135,7 +135,7 @@
               <MaterialToken v-for="(n, id) in b.baseCost" :key="id" :id="id as MaterialId" :amount="n" size="xs" />
             </div>
 
-            <TooltipProvider v-if="countOf(b.id) > 0">
+            <TooltipProvider v-if="countOf(b.id) > 0" :delay-duration="100">
               <div class="grid grid-cols-4 grid-rows-2 gap-1">
                 <template v-for="(inst, index) in instanceSlots(b.id)" :key="index">
                   <Tooltip v-if="inst">
@@ -149,15 +149,13 @@
                         <FactoryIcon :id="b.id" size="md" />
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent side="top" class="p-1.5">
+                    <TooltipContent side="top" class="border bg-background p-1.5 text-foreground shadow-md" arrow-class="bg-background fill-background">
                       <div class="grid grid-cols-8 gap-0.5">
-                        <FactoryIcon
-                          v-for="(icon, slotIndex) in slotIcons(inst)"
-                          :key="slotIndex"
-                          :id="icon"
-                          size="sm"
-                          :class="icon === 'placeholder' ? 'opacity-25' : ''"
-                        />
+                        <template v-for="(icon, slotIndex) in slotIcons(inst)" :key="slotIndex">
+                          <Ban v-if="icon === 'locked'" class="h-3.5 w-3.5 text-muted-foreground/35" />
+                          <Minus v-else-if="icon === 'empty'" class="h-3.5 w-3.5 text-muted-foreground/25" />
+                          <FactoryIcon v-else :id="icon" size="sm" />
+                        </template>
                       </div>
                     </TooltipContent>
                   </Tooltip>
@@ -181,7 +179,7 @@
 <script setup lang="ts">
   import { computed, onMounted, onUnmounted, ref } from 'vue'
   import { toast } from 'vue-sonner'
-  import { Activity, Factory, FlaskConical, LayoutTemplate, ListOrdered, Lock, Plus, Search, Warehouse, Zap } from 'lucide-vue-next'
+  import { Activity, Ban, Factory, FlaskConical, LayoutTemplate, ListOrdered, Lock, Minus, Plus, Search, Warehouse, Zap } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -280,8 +278,9 @@
 
   function slotIcons(inst: BuildingInstance): string[] {
     return Array.from({ length: 16 }, (_, index) => {
+      if (index >= inst.slots.length) return 'locked'
       const slot = inst.slots[index]
-      if (!slot?.recipeId) return 'placeholder'
+      if (!slot?.recipeId) return 'empty'
       if (inst.type === 'mine' || inst.type === 'waterPump' || inst.type === 'oilWell') return slot.recipeId
       const recipe = RECIPE_MAP[slot.recipeId]
       if (!recipe) return 'placeholder'

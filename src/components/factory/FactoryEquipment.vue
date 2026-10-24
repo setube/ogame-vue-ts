@@ -48,7 +48,7 @@
             :title="`${metaOf(item.equipmentId).name}（点击卸下）`"
             @click="unequip(item.id)"
           >
-            {{ metaOf(item.equipmentId).name }}
+            <FactoryIcon :id="EQUIPMENT_ICON[item.equipmentId]" size="md" />
           </div>
         </div>
       </div>
@@ -63,9 +63,12 @@
           :key="item.id"
           class="flex items-center justify-between gap-2 rounded-md border p-2"
         >
-          <div class="min-w-0">
-            <div class="truncate text-xs font-medium">{{ item.meta.name }} ×{{ item.count }}</div>
-            <div class="truncate text-[10px] text-muted-foreground">{{ item.meta.description }}</div>
+          <div class="flex min-w-0 items-center gap-2">
+            <FactoryIcon :id="EQUIPMENT_ICON[item.id]" size="lg" />
+            <div class="min-w-0">
+              <div class="truncate text-xs font-medium">{{ item.meta.name }} ×{{ item.count }}</div>
+              <div class="truncate text-[10px] text-muted-foreground">{{ item.meta.description }}</div>
+            </div>
           </div>
           <Button size="sm" variant="outline" :disabled="!item.canEquip" @click="equip(item.id)">
             装备
@@ -89,8 +92,9 @@
   import { Backpack } from 'lucide-vue-next'
   import { Button } from '@/components/ui/button'
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+  import FactoryIcon from '@/components/factory/FactoryIcon.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
-  import { EQUIPMENT_IDS, EQUIPMENT_META, SUIT_GRID } from '@/config/factory/equipment'
+  import { EQUIPMENT_ICON, EQUIPMENT_IDS, EQUIPMENT_META, SUIT_GRID } from '@/config/factory/equipment'
   import { equipmentEffects, findFreePosition } from '@/logic/factory/equipment'
   import type { EquipmentId } from '@/types/factory'
 

@@ -80,6 +80,16 @@
 | `Warehouse.png` | 仓库 | | `Logistics_tower.png` | 物流塔 |
 | `Rocket_silo.png` | 火箭发射井 | | `Vent_valve.png` | 排空阀 |
 
+### 装备（5）
+
+| 文件名 | 中文名 |
+|---|---|
+| `Portable_solar_panel.png` | 太阳能板（个人） |
+| `Personal_battery.png` | 电池（个人） |
+| `Exoskeleton.png` | 外骨骼 |
+| `Personal_robot.png` | 个人机器人（待补） |
+| `Portable_fission_reactor.png` | 便携核反应堆 |
+
 ## 3. 校验
 
 把所有文件放到对应目录后执行：

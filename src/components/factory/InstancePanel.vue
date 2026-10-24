@@ -35,9 +35,9 @@
           <FactoryIcon id="coal" size="md" />
         </Button>
         <Button
-          variant="ghost"
+          variant="outline"
           size="icon"
-          :class="instance.enabled ? 'text-red-500 hover:bg-red-500/10 hover:text-red-500' : 'text-blue-500 hover:bg-blue-500/10 hover:text-blue-500'"
+          :class="instance.enabled ? 'text-red-500 hover:text-red-500' : 'text-blue-500 hover:text-blue-500'"
           :title="instance.enabled ? '停用建筑' : '启用建筑'"
           @click="store.toggleBuilding(instance.id)"
         >
@@ -47,10 +47,9 @@
         <Button
           variant="outline"
           size="icon"
-          class="text-blue-500 hover:text-blue-500"
-          :disabled="instance.level >= MAX_LEVEL"
-          title="升级建筑"
-          @click="upgradeOpen = true"
+          :class="canUpgrade ? 'text-blue-500 hover:text-blue-500' : 'text-muted-foreground/40'"
+          :title="canUpgrade ? '升级建筑' : '升级条件不足'"
+          @click="onUpgrade"
         >
           <ArrowUpCircle class="h-4 w-4" />
         </Button>
@@ -132,7 +131,7 @@
                     {{ slot.recipeId ? recipeName(slot.recipeId) : '选择配方' }}
                   </span>
                   <span v-if="slot.recipeId" class="max-w-full truncate text-[10px] text-muted-foreground">
-                    产出 {{ MATERIALS[outputOf(slot.recipeId)].name }}
+                    产出 {{ outputName(slot.recipeId) }}
                   </span>
                 </Button>
               </PopoverTrigger>
@@ -192,24 +191,6 @@
         </div>
       </div>
 
-      <!-- 升级确认 -->
-      <Dialog v-model:open="upgradeOpen">
-        <DialogContent class="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle class="flex items-center gap-2"><ArrowUpCircle class="h-5 w-5 text-primary" />升级 {{ def.name }}</DialogTitle>
-            <DialogDescription>Lv {{ instance.level }} → Lv {{ Math.min(instance.level + 1, MAX_LEVEL) }}</DialogDescription>
-          </DialogHeader>
-          <div class="flex flex-wrap items-center gap-2 rounded-md border p-3">
-            <span class="text-xs text-muted-foreground">升级消耗</span>
-            <MaterialToken v-for="(n, id) in upgradeCost(def.id, instance.level + 1)" :key="id" :id="id as MaterialId" :amount="n" size="sm" />
-          </div>
-          <DialogFooter class="flex justify-end gap-2">
-            <Button variant="outline" size="icon" title="取消" @click="upgradeOpen = false"><X class="h-4 w-4" /></Button>
-            <Button size="icon" title="确认升级" :disabled="instance.level >= MAX_LEVEL" @click="confirmUpgrade"><Check class="h-4 w-4" /></Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       <!-- 拆除确认 -->
       <Dialog v-model:open="demolishOpen">
         <DialogContent class="sm:max-w-md">
@@ -233,19 +214,18 @@
 
 <script setup lang="ts">
   import { computed, ref } from 'vue'
-  import { AlertTriangle, ArrowUpCircle, Check, Lock, Minus, Plus, Power, PowerOff, Trash2, X, Zap } from 'lucide-vue-next'
+  import { AlertTriangle, ArrowUpCircle, Lock, Minus, Plus, Power, PowerOff, Trash2, X, Zap } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, ScrollableDialogContent } from '@/components/ui/dialog'
   import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
   import { Progress } from '@/components/ui/progress'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
-  import MaterialToken from '@/components/factory/MaterialToken.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { BUILDINGS } from '@/config/factory/buildings'
   import { MATERIALS, MINEABLE } from '@/config/factory/materials'
   import { RECIPES, RECIPE_MAP } from '@/config/factory/recipes'
-  import { EQUIPMENT_ICON } from '@/config/factory/equipment'
+  import { EQUIPMENT_ICON, EQUIPMENT_META } from '@/config/factory/equipment'
   import { MAX_LEVEL } from '@/config/factory/balance'
   import { isRecipeUnlocked, upgradeCost } from '@/logic/factory/engine'
   import { toast } from 'vue-sonner'
@@ -255,12 +235,15 @@
   const emit = defineEmits<{ 'update:open': [boolean] }>()
 
   const store = useFactoryStore()
-  const upgradeOpen = ref(false)
   const demolishOpen = ref(false)
 
   const instance = computed(() => store.factory.buildings.find(b => b.id === props.instanceId) ?? null)
   const def = computed(() => BUILDINGS[(instance.value?.type ?? 'mine') as BuildingId])
   const isMiner = computed(() => Boolean(def.value.yieldPerSlot))
+  const upgradeTargetCost = computed(() =>
+    instance.value ? upgradeCost(def.value.id, Math.min(instance.value.level + 1, MAX_LEVEL)) : {}
+  )
+  const canUpgrade = computed(() => Boolean(instance.value) && instance.value!.level < MAX_LEVEL && affordable(upgradeTargetCost.value))
   const hasNuclear = computed(() => store.factory.techs.includes('nuclear'))
   const oreOptions = computed<MaterialId[]>(() => {
     if (def.value.id === 'waterPump') return ['water']
@@ -312,10 +295,17 @@
     return RECIPE_MAP[recipeId]?.name ?? recipeId
   }
 
-  function outputOf(recipeId: string): MaterialId {
+  function outputOf(recipeId: string): string {
     const recipe = RECIPE_MAP[recipeId]
-    if (recipe?.equipmentOutput) return EQUIPMENT_ICON[recipe.equipmentOutput] ?? 'ironPlate'
+    if (recipe?.equipmentOutput) return EQUIPMENT_ICON[recipe.equipmentOutput] ?? 'placeholder'
     return (Object.keys(recipe?.outputs ?? {})[0] as MaterialId | undefined) ?? 'ironPlate'
+  }
+
+  function outputName(recipeId: string): string {
+    const recipe = RECIPE_MAP[recipeId]
+    if (recipe?.equipmentOutput) return EQUIPMENT_META[recipe.equipmentOutput]?.name ?? recipe.equipmentOutput
+    const id = outputOf(recipeId)
+    return MATERIALS[id as MaterialId]?.name ?? id
   }
 
   function progressOf(slot: Slot): number {
@@ -332,13 +322,29 @@
     store.setSlot(instance.value.id, index, recipeId)
   }
 
-  function confirmUpgrade() {
-    if (!instance.value) return
-    if (store.upgrade(instance.value.id)) {
-      toast.success(`已升级：${def.value.name} Lv${Math.min(instance.value.level, MAX_LEVEL)}`)
-      upgradeOpen.value = false
+  function affordable(cost: Partial<Record<MaterialId, number>>): boolean {
+    return Object.entries(cost).every(([id, amount]) => (store.factory.stock[id as MaterialId] ?? 0) >= amount)
+  }
+
+  function onUpgrade() {
+    const current = instance.value
+    if (!current) return
+    if (current.level >= MAX_LEVEL) {
+      toast.error('已达最高等级', { description: `${def.value.name} 最高为 Lv${MAX_LEVEL}` })
+      return
+    }
+    const cost = upgradeCost(def.value.id, current.level + 1)
+    const missing = Object.entries(cost)
+      .filter(([id, amount]) => (store.factory.stock[id as MaterialId] ?? 0) < amount)
+      .map(([id, amount]) => `${MATERIALS[id as MaterialId]?.name ?? id} 还缺 ${amount - (store.factory.stock[id as MaterialId] ?? 0)}`)
+    if (missing.length) {
+      toast.error('升级材料不足', { description: missing.join('、') })
+      return
+    }
+    if (store.upgrade(current.id)) {
+      toast.success(`已升级：${def.value.name} Lv${current.level}`)
     } else {
-      toast.error('升级失败：材料不足或已达最高等级')
+      toast.error('升级失败')
     }
   }
 
