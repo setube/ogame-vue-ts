@@ -1,5 +1,5 @@
 import type { MaterialId, PlanetFactory } from '@/types/factory'
-import { AMMO, DEFENSE_BASE_SECONDS, DISTURBANCE_ENERGY_WEIGHT, DISTURBANCE_LEVEL_WEIGHT, DISTURBANCE_MAX_LEVEL, DISTURBANCE_PRODUCTION_WEIGHT, DISTURBANCE_THRESHOLD, ORE_PRESETS, OVERLOAD_AMMO, OVERLOAD_DPS, WALL_SECONDS_PER_LEVEL, WAVE_BASE_HP, WAVE_DISTURBANCE_FACTOR, WAVE_ELITE_EVERY, WAVE_ELITE_HP, WAVE_ELITE_WRECK, WAVE_EXPONENT, WAVE_FLOOD_EVERY, WAVE_FLOOD_HP, WAVE_FLOOD_WRECK, WAVE_MAX } from '@/config/factory/balance'
+import { AMMO, DEFENSE_BASE_SECONDS, DISTURBANCE_ENERGY_WEIGHT, DISTURBANCE_LEVEL_WEIGHT, DISTURBANCE_MAX_LEVEL, DISTURBANCE_PRODUCTION_WEIGHT, DISTURBANCE_THRESHOLD, ORE_PRESETS, OVERLOAD_AMMO, OVERLOAD_DPS, TURRET_LEVEL_DAMAGE_BONUS, WALL_SECONDS_PER_LEVEL, WAVE_BASE_HP, WAVE_DISTURBANCE_FACTOR, WAVE_ELITE_EVERY, WAVE_ELITE_HP, WAVE_ELITE_WRECK, WAVE_EXPONENT, WAVE_FLOOD_EVERY, WAVE_FLOOD_HP, WAVE_FLOOD_WRECK, WAVE_MAX } from '@/config/factory/balance'
 
 export type OrePresetKey = keyof typeof ORE_PRESETS
 
@@ -65,18 +65,25 @@ export function defenseLine(state: PlanetFactory): number {
 interface TurretLoadout {
   /** 各弹种等级合计 */
   levels: Record<string, number>
+  /** 等级带来的平均伤害倍率 */
+  damageMultiplier: number
 }
 
 /** 炮塔弹种分配：每个炮塔按等级取可用弹种中 DPS 最高者，弹药不足时逐级降级 */
 export function turretLoadout(state: PlanetFactory): TurretLoadout {
-  const out: TurretLoadout = { levels: {} }
+  const out: TurretLoadout = { levels: {}, damageMultiplier: 1 }
+  let levelWeight = 0
+  let damageWeight = 0
   for (const b of state.buildings) {
     if (b.type !== 'turret' || !b.enabled) continue
     const usable = AMMO.filter(a => b.level >= a.minLevel)
     if (!usable.length) continue
     const pick = usable.find(a => (state.stock[a.id] ?? 0) > 0) ?? usable[0]!
     out.levels[pick.id] = (out.levels[pick.id] ?? 0) + b.level
+    levelWeight += b.level
+    damageWeight += b.level * (1 + Math.max(0, b.level - 1) * TURRET_LEVEL_DAMAGE_BONUS)
   }
+  if (levelWeight > 0) out.damageMultiplier = damageWeight / levelWeight
   return out
 }
 
@@ -129,7 +136,7 @@ export function stepBattle(state: PlanetFactory, battle: ActiveBattle, dt = 1): 
     battle.ammoUsed[ammo.id] = (battle.ammoUsed[ammo.id] ?? 0) + used
     const actualLevel = used / (ammo.rate * dt)
     const boost = battle.overload ? OVERLOAD_DPS : 1
-    dps += actualLevel * ammo.dps * boost * techBoost
+    dps += actualLevel * ammo.dps * boost * techBoost * loadout.damageMultiplier
     fired = true
   }
 

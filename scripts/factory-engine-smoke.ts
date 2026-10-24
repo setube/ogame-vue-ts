@@ -242,7 +242,7 @@ console.log('工厂引擎冒烟通过：自举链路、电力满足率、研究�
 
 // ---------- 5. 波次：炮塔输出与首通掉落 ----------
 {
-  const { createBattle, stepBattle, baseDrops, rewardFactor, waveHp, maxWave, disturbanceLevel } = await import('@/logic/factory/waves')
+  const { createBattle, stepBattle, baseDrops, rewardFactor, waveHp, maxWave, disturbanceLevel, turretLoadout } = await import('@/logic/factory/waves')
   const state = createFactoryState('standard')
   state.techs.push('basicMilitary')
   state.stock.ironPlate = 1000
@@ -250,6 +250,7 @@ console.log('工厂引擎冒烟通过：自举链路、电力满足率、研究�
   const turret = addBuilding(state, 'turret', 4)!
   assert.ok(turret, '炮塔应当可以建造')
   state.stock.magazine = 1000
+  assert.ok(turretLoadout(state).damageMultiplier > 1, '炮塔等级应提供额外伤害倍率')
 
   const hp1 = waveHp(1, 1, 1)
   assert.equal(hp1, 3240, `第 1 波基础 HP 应为 3240，实际 ${hp1}`)

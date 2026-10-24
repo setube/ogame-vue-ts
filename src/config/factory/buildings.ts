@@ -162,7 +162,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   turret: {
     id: 'turret',
     name: '炮塔',
-    description: '消耗弹药输出伤害，等级决定可用弹种',
+    description: '消耗弹药输出伤害，等级决定可用弹种并提高伤害',
     baseCost: { ironPlate: 20, copperPlate: 10 },
     categories: [],
     dpsPerLevel: 30,

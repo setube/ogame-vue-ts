@@ -99,6 +99,8 @@ export const AMMO: AmmoDef[] = [
 ]
 
 export const TURRET_POWER_PER_LEVEL = 50
+/** 炮塔每级额外伤害加成（Lv1 为 1x，每升 1 级 +5%） */
+export const TURRET_LEVEL_DAMAGE_BONUS = 0.05
 export const OVERLOAD_DPS = 1.5
 export const OVERLOAD_AMMO = 2.0
 
