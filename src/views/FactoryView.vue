@@ -196,7 +196,7 @@
   import FactoryToolDialog from '@/components/factory/FactoryToolDialog.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { BUILDINGS, BUILDING_GROUP } from '@/config/factory/buildings'
-  import { EQUIPMENT_ICON } from '@/config/factory/equipment'
+  import { EQUIPMENT_ICON, SUIT_ICON } from '@/config/factory/equipment'
   import { PAYLOAD_ICON } from '@/config/factory/payloads'
   import { RECIPE_MAP } from '@/config/factory/recipes'
   import { TECH_MAP } from '@/config/factory/techs'
@@ -288,6 +288,7 @@
       if (!recipe) return 'placeholder'
       if (recipe.equipmentOutput) return EQUIPMENT_ICON[recipe.equipmentOutput] ?? 'placeholder'
       if (recipe.payloadOutput) return PAYLOAD_ICON[recipe.payloadOutput] ?? 'placeholder'
+      if (recipe.suitOutput) return SUIT_ICON[recipe.suitOutput] ?? 'placeholder'
       return Object.keys(recipe.outputs)[0] ?? 'placeholder'
     })
   }

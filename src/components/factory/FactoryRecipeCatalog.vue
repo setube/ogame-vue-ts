@@ -86,6 +86,7 @@
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
   import { RECIPES, RECIPE_MAP } from '@/config/factory/recipes'
   import { EQUIPMENT_ICON } from '@/config/factory/equipment'
+  import { SUIT_ICON } from '@/config/factory/equipment'
   import { PAYLOAD_ICON } from '@/config/factory/payloads'
   import { TECH_MAP } from '@/config/factory/techs'
   import { isRecipeUnlocked } from '@/logic/factory/engine'
@@ -127,6 +128,7 @@
     const recipe = RECIPE_MAP[id]
     if (recipe?.equipmentOutput) return EQUIPMENT_ICON[recipe.equipmentOutput] ?? 'placeholder'
     if (recipe?.payloadOutput) return PAYLOAD_ICON[recipe.payloadOutput] ?? 'placeholder'
+    if (recipe?.suitOutput) return SUIT_ICON[recipe.suitOutput] ?? 'placeholder'
     return (Object.keys(recipe?.outputs ?? {})[0] as MaterialId | undefined) ?? 'ironPlate'
   }
 

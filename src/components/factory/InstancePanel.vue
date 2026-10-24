@@ -225,7 +225,7 @@
   import { BUILDINGS } from '@/config/factory/buildings'
   import { MATERIALS, MINEABLE } from '@/config/factory/materials'
   import { RECIPES, RECIPE_MAP } from '@/config/factory/recipes'
-  import { EQUIPMENT_ICON, EQUIPMENT_META } from '@/config/factory/equipment'
+  import { EQUIPMENT_ICON, EQUIPMENT_META, SUIT_ICON } from '@/config/factory/equipment'
   import { PAYLOAD_ICON, PAYLOAD_NAME } from '@/config/factory/payloads'
   import { MAX_LEVEL } from '@/config/factory/balance'
   import { isRecipeUnlocked, upgradeCost } from '@/logic/factory/engine'
@@ -300,6 +300,7 @@
     const recipe = RECIPE_MAP[recipeId]
     if (recipe?.equipmentOutput) return EQUIPMENT_ICON[recipe.equipmentOutput] ?? 'placeholder'
     if (recipe?.payloadOutput) return PAYLOAD_ICON[recipe.payloadOutput] ?? 'placeholder'
+    if (recipe?.suitOutput) return SUIT_ICON[recipe.suitOutput] ?? 'placeholder'
     return (Object.keys(recipe?.outputs ?? {})[0] as MaterialId | undefined) ?? 'ironPlate'
   }
 
@@ -307,6 +308,7 @@
     const recipe = RECIPE_MAP[recipeId]
     if (recipe?.equipmentOutput) return EQUIPMENT_META[recipe.equipmentOutput]?.name ?? recipe.equipmentOutput
     if (recipe?.payloadOutput) return PAYLOAD_NAME[recipe.payloadOutput] ?? recipe.payloadOutput
+    if (recipe?.suitOutput) return recipe.suitOutput === 'reinforced' ? '强化工程服' : recipe.suitOutput === 'modular' ? '模块化工程服' : '基础工程服'
     const id = outputOf(recipeId)
     return MATERIALS[id as MaterialId]?.name ?? id
   }
