@@ -60,9 +60,30 @@
 
       <!-- 采掘建筑：图标选择产出 -->
       <div v-if="isMiner" class="space-y-3">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-sm font-medium">{{ def.id === 'waterPump' ? '产出选择' : '矿种分配' }}</div>
-          <div class="text-xs text-muted-foreground">{{ usedSlots }} / {{ instance.slots.length }} 槽</div>
+          <div class="flex flex-wrap items-center gap-1">
+            <Button variant="outline" size="sm" class="h-7 gap-1 px-2 text-[10px]" title="清空本建筑全部槽位" @click="quickClear">
+              <Eraser class="h-3 w-3" />清空
+            </Button>
+            <Button variant="outline" size="sm" class="h-7 gap-1 px-2 text-[10px]" title="把所有槽位同步为先配置的槽位" @click="quickSync">
+              <Copy class="h-3 w-3" />同步首槽
+            </Button>
+            <Button variant="outline" size="sm" class="h-7 gap-1 px-2 text-[10px]" title="用已配置槽位补齐空槽" @click="quickFill">
+              <PaintBucket class="h-3 w-3" />补齐空槽
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              class="h-7 gap-1 px-2 text-[10px]"
+              :disabled="!lastPick"
+              title="把上次选择的产出应用到全部槽位"
+              @click="quickApplyLast"
+            >
+              <Wand2 class="h-3 w-3" />应用上次
+            </Button>
+            <span class="ml-1 text-xs text-muted-foreground">{{ usedSlots }} / {{ instance.slots.length }} 槽</span>
+          </div>
         </div>
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <div v-for="(slot, index) in instance.slots" :key="index" class="rounded-lg border bg-muted/20 p-2">
@@ -112,9 +133,30 @@
 
       <!-- 生产建筑：每个槽用图标选择配方 -->
       <div v-else-if="def.categories.length" class="space-y-3">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-sm font-medium">生产槽位</div>
-          <div class="text-xs text-muted-foreground">{{ usedSlots }} / {{ instance.slots.length }} 槽</div>
+          <div class="flex flex-wrap items-center gap-1">
+            <Button variant="outline" size="sm" class="h-7 gap-1 px-2 text-[10px]" title="清空本建筑全部槽位" @click="quickClear">
+              <Eraser class="h-3 w-3" />清空
+            </Button>
+            <Button variant="outline" size="sm" class="h-7 gap-1 px-2 text-[10px]" title="把所有槽位同步为先配置的槽位" @click="quickSync">
+              <Copy class="h-3 w-3" />同步首槽
+            </Button>
+            <Button variant="outline" size="sm" class="h-7 gap-1 px-2 text-[10px]" title="用已配置槽位补齐空槽" @click="quickFill">
+              <PaintBucket class="h-3 w-3" />补齐空槽
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              class="h-7 gap-1 px-2 text-[10px]"
+              :disabled="!lastPick"
+              title="把上次选择的配方应用到全部槽位"
+              @click="quickApplyLast"
+            >
+              <Wand2 class="h-3 w-3" />应用上次
+            </Button>
+            <span class="ml-1 text-xs text-muted-foreground">{{ usedSlots }} / {{ instance.slots.length }} 槽</span>
+          </div>
         </div>
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <div v-for="(slot, index) in instance.slots" :key="index" class="rounded-lg border bg-muted/20 p-2">
@@ -213,8 +255,8 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
-  import { AlertTriangle, ArrowUpCircle, Lock, Minus, Plus, Power, PowerOff, Trash2, X, Zap } from 'lucide-vue-next'
+  import { computed, ref, watch } from 'vue'
+  import { AlertTriangle, ArrowUpCircle, Copy, Eraser, Lock, Minus, PaintBucket, Plus, Power, PowerOff, Trash2, Wand2, X, Zap } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, ScrollableDialogContent } from '@/components/ui/dialog'
@@ -237,6 +279,8 @@
 
   const store = useFactoryStore()
   const demolishOpen = ref(false)
+  const lastOre = ref<MaterialId | null>(null)
+  const lastRecipe = ref<string | null>(null)
 
   const instance = computed(() => store.factory.buildings.find(b => b.id === props.instanceId) ?? null)
   const def = computed(() => BUILDINGS[(instance.value?.type ?? 'mine') as BuildingId])
@@ -245,6 +289,14 @@
     instance.value ? upgradeCost(def.value.id, Math.min(instance.value.level + 1, MAX_LEVEL)) : {}
   )
   const canUpgrade = computed(() => Boolean(instance.value) && instance.value!.level < MAX_LEVEL && affordable(upgradeTargetCost.value))
+  const lastPick = computed(() => (isMiner.value ? lastOre.value : lastRecipe.value))
+  watch(
+    () => props.instanceId,
+    () => {
+      lastOre.value = null
+      lastRecipe.value = null
+    }
+  )
   const hasNuclear = computed(() => store.factory.techs.includes('nuclear'))
   const oreOptions = computed<MaterialId[]>(() => {
     if (def.value.id === 'waterPump') return ['water']
@@ -321,12 +373,74 @@
 
   function onOre(index: number, ore: string) {
     if (!instance.value) return
-    store.assignOre(instance.value.id, index, ore === 'none' ? null : (ore as MaterialId))
+    const value = ore === 'none' ? null : (ore as MaterialId)
+    store.assignOre(instance.value.id, index, value)
+    if (value) lastOre.value = value
   }
 
   function onRecipe(index: number, recipeId: string | null) {
     if (!instance.value) return
     store.setSlot(instance.value.id, index, recipeId)
+    if (recipeId) lastRecipe.value = recipeId
+  }
+
+  function firstConfiguredSlot(): string | null {
+    return instance.value?.slots.find(slot => slot.recipeId)?.recipeId ?? null
+  }
+
+  function applySourceToAll(source: string): number {
+    if (!instance.value) return 0
+    let changed = 0
+    instance.value.slots.forEach((slot, index) => {
+      if (slot.recipeId === source) return
+      if (isMiner.value) store.assignOre(instance.value!.id, index, source as MaterialId)
+      else store.setSlot(instance.value!.id, index, source)
+      changed++
+    })
+    return changed
+  }
+
+  function quickClear(): void {
+    if (!instance.value) return
+    instance.value.slots.forEach((_, index) => {
+      if (isMiner.value) store.assignOre(instance.value!.id, index, null)
+      else store.setSlot(instance.value!.id, index, null)
+    })
+    toast.success('已清空全部槽位')
+  }
+
+  function quickSync(): void {
+    const source = firstConfiguredSlot() ?? lastPick.value
+    if (!source) {
+      toast.info('请先配置任意一个槽位')
+      return
+    }
+    const changed = applySourceToAll(source)
+    toast.success(changed > 0 ? `已同步 ${changed} 个槽位` : '所有槽位已经是同一配置')
+  }
+
+  function quickFill(): void {
+    if (!instance.value) return
+    const source = firstConfiguredSlot() ?? lastPick.value
+    if (!source) {
+      toast.info('请先配置任意一个槽位')
+      return
+    }
+    let changed = 0
+    instance.value.slots.forEach((slot, index) => {
+      if (slot.recipeId) return
+      if (isMiner.value) store.assignOre(instance.value!.id, index, source as MaterialId)
+      else store.setSlot(instance.value!.id, index, source)
+      changed++
+    })
+    toast.success(changed > 0 ? `已补齐 ${changed} 个空槽` : '没有需要补齐的空槽')
+  }
+
+  function quickApplyLast(): void {
+    const source = lastPick.value
+    if (!source) return
+    const changed = applySourceToAll(source)
+    toast.success(changed > 0 ? `已应用上次选择到 ${changed} 个槽位` : '所有槽位已是该配置')
   }
 
   function affordable(cost: Partial<Record<MaterialId, number>>): boolean {
