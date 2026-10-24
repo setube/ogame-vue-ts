@@ -742,7 +742,8 @@ export function tickFactory(state: PlanetFactory, ctx: FactoryContext, dt = 1): 
         continue
       }
       const packs = packsForLayer(tech.layer)
-      const units = RESEARCH_UNITS_PER_SLOT * dt
+      const speedModules = inst.modules.filter(m => m === 'speed').length
+      const units = RESEARCH_UNITS_PER_SLOT * dt * (1 + speedModules * MODULE_SPEED_BONUS)
       const affordable = Math.min(...packs.map(p => Math.floor((state.stock[p] ?? 0) / units)))
       if (affordable < 1) {
         slot.status = 'starved'
