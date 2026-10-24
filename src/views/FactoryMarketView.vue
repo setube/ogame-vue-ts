@@ -42,7 +42,7 @@
     <div class="grid min-h-0 flex-1 gap-3 xl:grid-cols-[minmax(0,1fr)_360px]">
       <div class="flex min-h-0 min-w-0 flex-col">
         <!-- 材料行情 -->
-        <Card class="flex min-h-0 flex-1 flex-col">
+        <Card class="flex min-h-0 flex-1 flex-col gap-0">
           <CardHeader class="shrink-0 gap-3 pb-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <CardTitle class="flex items-center gap-2 text-base">
@@ -122,7 +122,7 @@
 
       <!-- 快速交易 + 订单中心 -->
       <aside class="flex min-h-0 flex-col gap-3">
-        <Card class="shrink-0 border-primary/20 p-0 shadow-lg">
+        <Card class="shrink-0 gap-0 border-primary/20 p-0 shadow-lg">
           <CardHeader class="p-3 pb-2">
             <CardTitle class="flex items-center gap-2 text-base"><Zap class="h-4 w-4 text-primary" />快速交易</CardTitle>
             <div v-if="selected" class="mt-1.5 flex items-center gap-2.5">

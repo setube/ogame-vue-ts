@@ -1,5 +1,5 @@
 <template>
-  <Card class="flex min-h-0 flex-1 flex-col p-0">
+  <Card class="flex min-h-0 flex-1 flex-col gap-0 p-0">
     <CardHeader class="shrink-0 p-3 pb-2">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <CardTitle class="text-base">订单中心</CardTitle>
