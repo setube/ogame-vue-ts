@@ -4,6 +4,7 @@ import type { ProductionWindow } from './diagnostics'
 import { CAMPAIGN_QUESTS } from '@/config/factory/campaign'
 import { BUILDINGS } from '@/config/factory/buildings'
 import { RECIPES } from '@/config/factory/recipes'
+import { MATERIALS } from '@/config/factory/materials'
 import { TECH_MAP } from '@/config/factory/techs'
 
 /** 工程服等级序 */
@@ -43,6 +44,10 @@ export interface CampaignAccount {
 
 export type QuestStatus = 'locked' | 'active' | 'ready' | 'claimed'
 
+function materialAmount(factory: PlanetFactory, id: MaterialId): number {
+  return MATERIALS[id]?.fluid ? (factory.fluids[id] ?? 0) : (factory.stock[id] ?? 0)
+}
+
 /** 单目标是否达成 */
 export function isGoalMet(goal: CampaignGoal, ctx: CampaignContext): boolean {
   const target = String(goal.target)
@@ -56,7 +61,7 @@ export function isGoalMet(goal: CampaignGoal, ctx: CampaignContext): boolean {
     case 'buildingTotal':
       return ctx.factory.buildings.length >= goal.amount
     case 'material':
-      return (ctx.factory.stock[target as MaterialId] ?? 0) >= goal.amount
+      return materialAmount(ctx.factory, target as MaterialId) >= goal.amount
     case 'payload':
       return (ctx.factory.payloads[target as PayloadId] ?? 0) >= goal.amount
     case 'ship':
@@ -126,7 +131,7 @@ export function goalProgress(goal: CampaignGoal, ctx: CampaignContext): { curren
       current = ctx.factory.buildings.length
       break
     case 'material':
-      current = ctx.factory.stock[target as MaterialId] ?? 0
+      current = materialAmount(ctx.factory, target as MaterialId)
       break
     case 'payload':
       current = ctx.factory.payloads[target as PayloadId] ?? 0

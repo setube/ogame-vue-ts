@@ -13,7 +13,7 @@
         <div class="min-w-0 leading-tight">
           <p class="hidden max-w-20 truncate text-[10px] text-muted-foreground sm:block">{{ MATERIALS[id].name }}</p>
           <p class="max-w-16 truncate text-[11px] font-medium tabular-nums sm:max-w-24 sm:text-xs">
-            {{ formatNumber(factoryStore.factory.stock[id] ?? 0) }}
+            {{ formatNumber(amountOf(id)) }}
           </p>
         </div>
       </button>
@@ -157,13 +157,13 @@
                     type="button"
                     class="flex min-w-0 items-center gap-1.5 rounded-md border p-1.5 text-left transition-colors hover:bg-muted/70"
                     :class="isPinned(id) ? 'border-primary/40 bg-primary/5' : 'border-border/60 bg-muted/20'"
-                    :title="`${MATERIALS[id].name}：${formatNumber(factoryStore.factory.stock[id] ?? 0)}`"
+                    :title="`${MATERIALS[id].name}：${formatNumber(amountOf(id))}`"
                     @click="togglePin(id)"
                   >
                     <FactoryIcon :id="id" size="md" />
                     <span class="min-w-0 flex-1">
                       <span class="block truncate text-[11px] font-medium">{{ MATERIALS[id].name }}</span>
-                      <span class="block truncate text-[10px] tabular-nums text-muted-foreground">{{ formatNumber(factoryStore.factory.stock[id] ?? 0) }}</span>
+                      <span class="block truncate text-[10px] tabular-nums text-muted-foreground">{{ formatNumber(amountOf(id)) }}</span>
                     </span>
                     <Star
                       class="h-3.5 w-3.5 shrink-0"
@@ -245,6 +245,9 @@
   const { width } = useElementSize(barRef)
 
   const pinned = computed(() => gameStore.resourceBarPinned.filter(id => Boolean(MATERIALS[id])))
+  function amountOf(id: MaterialId): number {
+    return MATERIALS[id]?.fluid ? (factoryStore.factory.fluids[id] ?? 0) : (factoryStore.factory.stock[id] ?? 0)
+  }
   // 折叠栏先放玩家置顶，再用常用资源填满剩余空间；全部资源在展开面板里
   const source = computed(() => {
     const ids = [...pinned.value]

@@ -52,6 +52,15 @@ assert.equal(ids.size, 130, '任务 id 应唯一')
   assert.ok(!isGoalMet({ type: 'produce', target: 'ironPlate', amount: 0.7 }, ctx), '0.63/s 不应满足 0.7/s')
 }
 
+// ---------- 流体材料目标读取 fluids，而不是固体 stock ----------
+{
+  const factory = createFactoryState('standard')
+  factory.fluids.heavyOil = 2000
+  const ctx = emptyCtx(factory)
+  assert.ok(isGoalMet({ type: 'material', target: 'heavyOil', amount: 2000 }, ctx), '重油任务应读取流体库存')
+  assert.equal(goalProgress({ type: 'material', target: 'heavyOil', amount: 2000 }, ctx).current, 2000, '重油任务进度应为 2000')
+}
+
 // ---------- 引导：1-4 通电前应先研究电力 ----------
 {
   const ctx = emptyCtx()
