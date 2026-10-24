@@ -39,6 +39,12 @@ export interface MarketOrder {
   expiresAt: number
 }
 
+/** 市场公开订单（不含玩家私有字段） */
+export interface PublicMarketOrder extends MarketOrder {
+  ownerName?: string
+  mine?: boolean
+}
+
 /** 成交记录 */
 export interface MarketLogEntry {
   time: number
@@ -61,6 +67,8 @@ export interface MarketState {
   minersGuildRep: number
   /** 玩家挂单 */
   orders: MarketOrder[]
+  /** 市场公开订单簿（联机时包含其他玩家） */
+  book?: PublicMarketOrder[]
   /** 下次撮合的世界时间（秒） */
   nextMatchAt: number
   /** 最近成交记录 */
@@ -79,7 +87,7 @@ function nextOrderId(now: number): string {
 }
 
 export function createMarketState(now = 0): MarketState {
-  return { credit: 0, minersGuildRep: 0, orders: [], nextMatchAt: now + MARKET_MATCH_INTERVAL, log: [] }
+  return { credit: 0, minersGuildRep: 0, orders: [], book: [], nextMatchAt: now + MARKET_MATCH_INTERVAL, log: [] }
 }
 
 function round2(n: number): number {

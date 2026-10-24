@@ -63,6 +63,12 @@ export const useFactoryStore = defineStore('factory', {
     market() {
       return accountOf().market
     },
+    /** 市场公开订单（联机时含其他玩家；单机回退到自己的挂单） */
+    marketBook() {
+      const market = accountOf().market
+      if (market.book && market.book.length > 0) return market.book
+      return market.orders.map(order => ({ ...order, mine: true, ownerName: '我' }))
+    },
     cycle() {
       return accountOf().cycle
     },

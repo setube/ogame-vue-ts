@@ -99,6 +99,27 @@
       </div>
     </div>
 
+    <!-- 市场公开挂单 -->
+    <div class="mb-2 flex items-center gap-2">
+      <span class="text-sm font-medium">市场挂单</span>
+      <span class="text-xs text-muted-foreground">{{ store.marketBook.length }} 笔 · 其他玩家也能看到</span>
+    </div>
+    <div v-if="!store.marketBook.length" class="mb-6 rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">
+      暂无公开挂单
+    </div>
+    <div v-else class="mb-6 grid gap-2 md:grid-cols-2">
+      <Card v-for="o in store.marketBook" :key="`${o.mine ? 'mine' : 'public'}-${o.id}`">
+        <CardContent class="flex flex-wrap items-center gap-2 p-3">
+          <FactoryIcon :id="o.material" size="sm" class="text-foreground" />
+          <span class="text-sm font-medium">{{ MATERIALS[o.material].name }}</span>
+          <Badge variant="outline" class="text-[10px]">{{ o.side === 'buy' ? '买入' : '卖出' }}</Badge>
+          <Badge v-if="o.mine" variant="secondary" class="text-[9px]">我的</Badge>
+          <span class="text-xs text-muted-foreground tabular-nums">×{{ formatNumber(o.amount) }} @ {{ o.price }}</span>
+          <span class="ml-auto text-[11px] text-muted-foreground">{{ o.ownerName }}</span>
+        </CardContent>
+      </Card>
+    </div>
+
     <!-- 我的挂单 -->
     <div class="mb-2 flex items-center gap-2">
       <span class="text-sm font-medium">我的挂单</span>

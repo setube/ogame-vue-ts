@@ -212,7 +212,32 @@
     'ironGear', 'pipe', 'plastic', 'sulfuricAcid',
     'battery', 'rocketPart', 'advancedCircuit', 'processingUnit'
   ]
-  if (!Array.isArray(gameStore.resourceBarPinned)) gameStore.resourceBarPinned = [...DEFAULT_PINS]
+  const PIN_STORAGE_KEY = 'ogame-vue-ts:resource-bar-pinned'
+
+  function readSavedPins(): MaterialId[] | null {
+    try {
+      const raw = localStorage.getItem(PIN_STORAGE_KEY)
+      if (!raw) return null
+      const value = JSON.parse(raw) as unknown
+      if (!Array.isArray(value)) return null
+      return value.filter((id): id is MaterialId => typeof id === 'string' && Boolean(MATERIALS[id as MaterialId]))
+    } catch {
+      return null
+    }
+  }
+
+  function persistPins(): void {
+    try {
+      localStorage.setItem(PIN_STORAGE_KEY, JSON.stringify(gameStore.resourceBarPinned))
+    } catch {
+      // 隐私模式或存储配额不可用时静默忽略
+    }
+  }
+
+  const savedPins = readSavedPins()
+  if (savedPins !== null) gameStore.resourceBarPinned = savedPins
+  else if (!Array.isArray(gameStore.resourceBarPinned)) gameStore.resourceBarPinned = [...DEFAULT_PINS]
+  watch(() => gameStore.resourceBarPinned, persistPins, { deep: true })
 
   const expanded = ref(false)
   const search = ref('')
@@ -261,6 +286,7 @@
     const index = gameStore.resourceBarPinned.indexOf(id)
     if (index >= 0) gameStore.resourceBarPinned.splice(index, 1)
     else gameStore.resourceBarPinned.push(id)
+    persistPins()
   }
 
   function movePin(index: number, delta: number): void {
@@ -272,10 +298,12 @@
     if (!current || !other) return
     list[index] = other
     list[target] = current
+    persistPins()
   }
 
   function resetPins(): void {
     gameStore.resourceBarPinned.splice(0, gameStore.resourceBarPinned.length, ...DEFAULT_PINS)
+    persistPins()
   }
 
   watch(

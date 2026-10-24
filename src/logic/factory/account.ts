@@ -50,6 +50,7 @@ export const normalizeFactoryAccount = (account: FactoryAccount): FactoryAccount
     account.market = createMarketState(account.lastTickAt ?? 0)
   }
   if (!Array.isArray(account.market.log)) account.market.log = []
+  if (!Array.isArray(account.market.book)) account.market.book = []
   if (!account.cycle || typeof account.cycle.cycle !== 'number') account.cycle = createCycleState()
   if (!Array.isArray(account.campaignClaimed)) account.campaignClaimed = []
   if (!Array.isArray(account.campaignReady)) account.campaignReady = []

@@ -60,6 +60,14 @@ export function syncGlobalMarketMirror(world: World): void {
       .filter(order => order.ownerId === player.id)
       .map(({ ownerId: _ownerId, ...order }) => order)
     player.factory.market.orders = own
+    player.factory.market.book = market.orders.map(order => {
+      const { ownerId, ...publicOrder } = order
+      return {
+        ...publicOrder,
+        ownerName: findPlayer(world, ownerId)?.name ?? '未知玩家',
+        mine: ownerId === player.id
+      }
+    })
     player.factory.market.nextMatchAt = market.nextMatchAt
     player.factory.market.global = true
   }
