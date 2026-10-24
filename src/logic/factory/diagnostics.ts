@@ -75,6 +75,13 @@ export class ProductionWindow {
     return total / Math.max(1, Math.min(this.span, this.totalSeconds))
   }
 
+  /** 当前全部配方实际产能快照，供服务端同步到客户端诊断面板 */
+  snapshotRates(): Record<string, number> {
+    const out: Record<string, number> = {}
+    for (const recipe of RECIPES) out[recipe.id] = Math.round(this.rateOf(recipe.id) * 1000) / 1000
+    return out
+  }
+
   /** 清空窗口（重置存档时调用） */
   reset() {
     this.entries = []

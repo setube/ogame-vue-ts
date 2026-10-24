@@ -18,7 +18,7 @@ import {
 } from '@/logic/factory/engine'
 import type { FactoryContext } from '@/logic/factory/engine'
 import { equipAccount, equipmentEffects, unequipAccount } from '@/logic/factory/equipment'
-import { createFactoryAccount } from '@/logic/factory/account'
+import { createFactoryAccount, tickFactoryAccount } from '@/logic/factory/account'
 import { applyTemplateAccount, bindTechAccount, cancelResearchAccount, saveTemplateAccount } from '@/logic/factory/actions'
 import { TECH_MAP } from '@/config/factory/techs'
 
@@ -147,6 +147,12 @@ function ctx(now = 0): FactoryContext {
   assert.ok((state.stock.ironOre ?? 0) > 0 || (state.stock.ironPlate ?? 0) > 0, '应当产出铁矿石或铁板')
   assert.ok((state.stock.ironGear ?? 0) > 0, '应当产出铁齿轮')
   assert.ok((state.stock.coal ?? 0) < coal, '燃煤模式应当消耗煤')
+
+  // 账户 tick 必须把实际产能写入 productionRates，供在线客户端诊断使用
+  const account = createFactoryAccount('standard')
+  account.factory = state
+  tickFactoryAccount(account, 60)
+  assert.ok((account.productionRates?.ironPlate ?? 0) > 0, '账户应记录实际铁板产能')
 }
 
 // ---------- 2. 电力：火电供能，矿井电驱更快 ----------

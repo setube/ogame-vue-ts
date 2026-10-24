@@ -33,6 +33,7 @@ export const createFactoryAccount = (preset: FactoryAccount['preset'] = 'standar
   cycle: createCycleState(),
   campaignClaimed: [],
   campaignReady: [],
+  productionRates: {},
   darkMatter: 0,
   achievements: [],
   achStats: createAchievementStats(),
@@ -65,6 +66,7 @@ export const normalizeFactoryAccount = (account: FactoryAccount): FactoryAccount
   if (!account.cycle || typeof account.cycle.cycle !== 'number') account.cycle = createCycleState()
   if (!Array.isArray(account.campaignClaimed)) account.campaignClaimed = []
   if (!Array.isArray(account.campaignReady)) account.campaignReady = []
+  if (!account.productionRates || typeof account.productionRates !== 'object') account.productionRates = {}
   if (typeof account.darkMatter !== 'number') account.darkMatter = 0
   if (!Array.isArray(account.achievements)) account.achievements = []
   if (!account.achStats || typeof account.achStats.salvagedWreck !== 'number') account.achStats = createAchievementStats()
@@ -204,6 +206,7 @@ export const syncCampaignReadyAccount = (account: FactoryAccount): void => {
     cycle: account.cycle.cycle,
     launchCount: account.cycle.launchCount,
     productionWindow: productionWindowOf(account),
+    productionRates: account.productionRates,
     readyQuests: new Set(account.campaignReady)
   }
   for (const quest of CAMPAIGN_QUESTS) {
@@ -220,7 +223,9 @@ export const tickFactoryAccount = (account: FactoryAccount, seconds: number): vo
   while (left > 0) {
     const step = Math.min(60, left)
     const report = tickFactory(account.factory, contextOf(account), step)
-    productionWindowOf(account).add(account.factory, report, step)
+    const window = productionWindowOf(account)
+    window.add(account.factory, report, step)
+    account.productionRates = window.snapshotRates()
     account.lastTickAt += step
     trackAchievementsAccount(account, report, step)
 
@@ -257,7 +262,10 @@ export const tickFactoryAccount = (account: FactoryAccount, seconds: number): vo
 }
 
 /** 便于测试/工具：清空生产诊断窗口 */
-export const resetFactoryWindow = (account: FactoryAccount): void => productionWindowOf(account).reset()
+export const resetFactoryWindow = (account: FactoryAccount): void => {
+  productionWindowOf(account).reset()
+  account.productionRates = {}
+}
 
 /** 提供给 UI 的类型便捷别名 */
 export type { PlanetFactory, MarketState, AchievementStats, FreeFleetEvent, MaterialId }

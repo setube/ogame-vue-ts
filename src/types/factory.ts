@@ -393,6 +393,8 @@ export interface FactoryAccount {
   campaignClaimed: string[]
   /** 已达成但尚未领取的任务 id（防止产能回落导致任务退回未完成） */
   campaignReady: string[]
+  /** 最近一次 tick 的配方实际产能（服务端同步给 UI 用于诊断） */
+  productionRates?: Record<string, number>
   /** 暗物质（账户字段，跨周目保留） */
   darkMatter: number
   /** 已解锁成就 id */
