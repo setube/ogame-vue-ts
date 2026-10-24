@@ -267,6 +267,8 @@ export function matchMarket(market: MarketState, factory: PlanetFactory, now: nu
     const sells = mine.filter(o => o.side === 'sell').sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))
     let bi = 0
     let si = 0
+    let filled = false
+    let lastPrice = 0
 
     while (bi < buys.length && si < sells.length) {
       const buy = buys[bi]!
@@ -311,8 +313,23 @@ export function matchMarket(market: MarketState, factory: PlanetFactory, now: nu
       pushLog(market, entry)
       buy.amount -= units
       sell.amount -= units
+      filled = true
+      lastPrice = tradePrice
       if (buy.amount <= 0) bi += 1
       if (sell.amount <= 0) si += 1
+    }
+
+    if (filled) {
+      for (const buy of buys) {
+        if (buy.amount <= 0 || buy.price < lastPrice) continue
+        buy.amount = 0
+        pushNotice(market, `买入 ${MATERIALS[material]?.name ?? material} 失败：已被先到的买家买走`, 'failed', now)
+      }
+      for (const sell of sells) {
+        if (sell.amount <= 0 || sell.price > lastPrice) continue
+        sell.amount = 0
+        pushNotice(market, `卖出 ${MATERIALS[material]?.name ?? material} 失败：已被先到的卖家卖出`, 'failed', now)
+      }
     }
   }
 

@@ -217,6 +217,8 @@ export function matchGlobalMarket(world: World, now: number): number {
     const sells = mine.filter(order => order.side === 'sell').sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id))
     let bi = 0
     let si = 0
+    let filled = false
+    let lastPrice = 0
     while (bi < buys.length && si < sells.length) {
       const buy = buys[bi]!
       const sell = sells[si]!
@@ -273,9 +275,26 @@ export function matchGlobalMarket(world: World, now: number): number {
       pushLog(seller, { time: now, material, side: 'sell', units, price: tradePrice, fee, counterparty: 'player' })
       buy.amount -= units
       sell.amount -= units
+      filled = true
+      lastPrice = tradePrice
       fills += 1
       if (buy.amount <= 0) bi += 1
       if (sell.amount <= 0) si += 1
+    }
+
+    if (filled) {
+      for (const buy of buys) {
+        if (buy.amount <= 0 || buy.price < lastPrice) continue
+        const buyer = findPlayer(world, buy.ownerId)
+        if (buyer) pushNotice(buyer, `买入 ${MATERIALS[material]?.name ?? material} 失败：已被先到的买家买走`, 'failed', now)
+        buy.amount = 0
+      }
+      for (const sell of sells) {
+        if (sell.amount <= 0 || sell.price > lastPrice) continue
+        const seller = findPlayer(world, sell.ownerId)
+        if (seller) pushNotice(seller, `卖出 ${MATERIALS[material]?.name ?? material} 失败：已被先到的卖家卖出`, 'failed', now)
+        sell.amount = 0
+      }
     }
   }
 
