@@ -68,6 +68,8 @@
 
   const open = ref(props.bare || props.defaultOpen)
   const filter = ref<'all' | SlotStatus>('all')
+  // 产能窗口是普通对象，不参与 Vue 响应式；用该 tick 驱动 2 秒刷新
+  const refreshTick = ref(0)
 
   const STATUS_LABEL: Record<SlotStatus, string> = {
     running: '正常',
@@ -78,7 +80,10 @@
     idle: '无槽位'
   }
 
-  const rows = computed(() => recipeDiagnostics(store.factory, productionWindowOf(store.account)))
+  const rows = computed(() => {
+    void refreshTick.value
+    return recipeDiagnostics(store.factory, productionWindowOf(store.account))
+  })
   const visible = computed(() => rows.value.filter(r => filter.value === 'all' || r.status === filter.value))
 
   const counts = computed(() => {
@@ -104,7 +109,10 @@
 
   let timer: ReturnType<typeof setInterval> | null = null
   onMounted(() => {
-    timer = setInterval(refresh, 2000)
+    timer = setInterval(() => {
+      refreshTick.value += 1
+      refresh()
+    }, 2000)
   })
   onUnmounted(() => {
     if (timer) clearInterval(timer)
