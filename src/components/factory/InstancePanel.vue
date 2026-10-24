@@ -301,6 +301,7 @@
     if (recipe?.equipmentOutput) return EQUIPMENT_ICON[recipe.equipmentOutput] ?? 'placeholder'
     if (recipe?.payloadOutput) return PAYLOAD_ICON[recipe.payloadOutput] ?? 'placeholder'
     if (recipe?.suitOutput) return SUIT_ICON[recipe.suitOutput] ?? 'placeholder'
+    if (recipe?.randomOutput?.pool.length) return recipe.randomOutput.pool[0]!
     return (Object.keys(recipe?.outputs ?? {})[0] as MaterialId | undefined) ?? 'ironPlate'
   }
 
@@ -309,6 +310,7 @@
     if (recipe?.equipmentOutput) return EQUIPMENT_META[recipe.equipmentOutput]?.name ?? recipe.equipmentOutput
     if (recipe?.payloadOutput) return PAYLOAD_NAME[recipe.payloadOutput] ?? recipe.payloadOutput
     if (recipe?.suitOutput) return recipe.suitOutput === 'reinforced' ? '强化工程服' : recipe.suitOutput === 'modular' ? '模块化工程服' : '基础工程服'
+    if (recipe?.randomOutput?.pool.length) return `随机矿石（${recipe.randomOutput.pool.map(id => MATERIALS[id]?.name ?? id).join(' / ')}）`
     const id = outputOf(recipeId)
     return MATERIALS[id as MaterialId]?.name ?? id
   }

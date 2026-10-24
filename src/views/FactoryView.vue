@@ -289,6 +289,7 @@
       if (recipe.equipmentOutput) return EQUIPMENT_ICON[recipe.equipmentOutput] ?? 'placeholder'
       if (recipe.payloadOutput) return PAYLOAD_ICON[recipe.payloadOutput] ?? 'placeholder'
       if (recipe.suitOutput) return SUIT_ICON[recipe.suitOutput] ?? 'placeholder'
+      if (recipe.randomOutput?.pool.length) return recipe.randomOutput.pool[0]!
       return Object.keys(recipe.outputs)[0] ?? 'placeholder'
     })
   }
