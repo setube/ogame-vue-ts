@@ -57,8 +57,8 @@ export const TECHS: TechDef[] = [
     layer: 3,
     cost: 620,
     requires: ['plasticTech', 'sulfurTech'],
-    unlocks: ['高级炼油、重油裂解、轻油裂解、固体燃料、润滑油'],
-    unlockRecipes: ['advancedRefining', 'heavyCracking', 'lightCracking', 'solidFuel', 'lubricant']
+    unlocks: ['高级炼油、重油裂解、轻油裂解、三种固体燃料、煤液化、润滑油'],
+    unlockRecipes: ['advancedRefining', 'heavyCracking', 'lightCracking', 'solidFuel', 'solidFuelHeavy', 'solidFuelGas', 'coalLiquefaction', 'lubricant']
   },
   { id: 'batteryTech', name: '电池', index: 23, layer: 3, cost: 640, requires: ['sulfurTech'], unlocks: ['电池、蓄电器'], unlockBuildings: ['accumulatorBank'], unlockRecipes: ['battery', 'accumulator', 'personalBattery'] },
   { id: 'ventValve', name: '排空阀', index: 24, layer: 3, cost: 600, requires: ['refining'], unlocks: ['排空阀'], unlockBuildings: ['ventValve'] },

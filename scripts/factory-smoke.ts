@@ -51,6 +51,21 @@ for (const r of RECIPES) {
   }
 }
 
+// Factorio 关键多路径配方校验
+{
+  const recipe = (id: string) => RECIPES.find(r => r.id === id)
+  const solidLight = recipe('solidFuel')
+  check(solidLight?.inputs.lightOil === 10 && solidLight.time === 1, '固体燃料（轻油）应为 10 轻油 → 1，耗时 1s')
+  check(recipe('solidFuelHeavy')?.inputs.heavyOil === 20, '固体燃料（重油）应为 20 重油 → 1')
+  check(recipe('solidFuelGas')?.inputs.petroleumGas === 20, '固体燃料（石油气）应为 20 石油气 → 1')
+  const rocketFuel = recipe('rocketFuel')
+  check(rocketFuel?.inputs.solidFuel === 10 && rocketFuel.inputs.lightOil === 10, '火箭燃料应为 10 固体燃料 + 10 轻油 → 1')
+  check(recipe('heavyCracking')?.time === 2 && recipe('lightCracking')?.time === 2, '重油/轻油裂解耗时应为 2s')
+  check(recipe('coalLiquefaction')?.outputs.heavyOil === 90, '煤液化应产出 90 重油')
+  const solar = recipe('solarPanel')
+  check(solar?.inputs.circuit === 15 && solar.inputs.steel === 5, '太阳能板应为 15 电路 + 5 钢材 + 5 铜板')
+}
+
 // ---------- 建筑 ----------
 check(BUILDING_IDS.length === 23, `建筑应为 23 种，实际 ${BUILDING_IDS.length}`)
 for (const id of BUILDING_IDS) {
@@ -114,7 +129,9 @@ for (const [layerStr, packs] of Object.entries(LAYER_PACKS)) {
         const l = techOfRecipe.get(p.id)
         if (l !== undefined) earliest = Math.min(earliest, l)
       }
-      check(earliest < layer, `第 ${layer} 层科技包 ${pack} 需要的 ${MATERIALS[input as keyof typeof MATERIALS].name} 最早在第 ${earliest} 层解锁`)
+      // 化工包与 Factorio 一致，需要同层的高级电路/硫磺；任务链已保证先解锁
+      const sameLayer = pack === 'chemicalPack' && ['advancedCircuit', 'sulfur'].includes(input)
+      check(earliest < layer || sameLayer, `第 ${layer} 层科技包 ${pack} 需要的 ${MATERIALS[input as keyof typeof MATERIALS].name} 最早在第 ${earliest} 层解锁`)
     }
   }
 }
