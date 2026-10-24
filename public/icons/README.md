@@ -7,7 +7,7 @@
 - 位图先出一张 1024×1024 的母图，再缩放到 512×512；
 - 透明背景，不要带文字、边框或背景板；
 - SVG 不限尺寸，但请保持 1:1 画布和透明背景；
-- 文件名必须严格使用下表的 id。
+- 文件名必须严格使用下表文件名（首字母大写、下划线分词）
 
 ## 1. 应用图标（放在 `public/` 根目录）
 
@@ -15,69 +15,70 @@
 
 | 文件名 | 尺寸 | 用途 |
 |---|---|---|
-| `logo.png` | 512×512 | 侧边栏、首页 Logo |
-| `logo-192.png` | 192×192 | favicon、apple-touch-icon、PWA 小图标 |
-| `logo-512.png` | 512×512 | PWA 安装图标 |
-| `logo.svg` | 任意 | 可选；UI 和 favicon 会在 PNG 缺失时回退到它 |
+| `Logo.png` | 512×512 | 侧边栏、首页 Logo |
+| `Logo_192.png` | 192×192 | favicon、apple-touch-icon、PWA 小图标 |
+| `Logo_512.png` | 512×512 | PWA 安装图标 |
+| `Logo.svg` | 任意 | 可选；UI 和 favicon 会在 PNG 缺失时回退到它 |
 
 ## 2. 工厂图标（放在 `public/icons/factory/`）
 
 - 位图尺寸：**512×512**
 - 文件名必须与下表 id **完全一致**（区分大小写），扩展名可用 png/svg/webp/jpg/jpeg/avif/gif
-- 缺失的文件会回退到 `placeholder.png`；placeholder 也支持上述混合格式
+- 缺失的文件会回退到 `Placeholder.png`；Placeholder 也支持上述混合格式
+- 仍兼容旧的 camelCase 文件名（如 `ironOre.png`），但新文件统一使用上表命名
 - 同一个 id 不要同时放多种格式，避免不确定的优先级
 
 ### 材料（62）
 
 | 文件名 | 中文名 | | 文件名 | 中文名 |
 |---|---|---|---|---|
-| `ironOre.png` | 铁矿石 | | `copperOre.png` | 铜矿石 |
-| `coal.png` | 煤 | | `stone.png` | 石矿 |
-| `crudeOil.png` | 原油 | | `water.png` | 水 |
-| `ironPlate.png` | 铁板 | | `copperPlate.png` | 铜板 |
-| `steel.png` | 钢材 | | `stoneBrick.png` | 石砖 |
-| `solidFuel.png` | 固体燃料 | | `ironGear.png` | 铁齿轮 |
-| `copperCable.png` | 铜线 | | `circuit.png` | 电路板 |
-| `pipe.png` | 管道 | | `ironStick.png` | 铁棍 |
-| `petroleumGas.png` | 石油气 | | `heavyOil.png` | 重油 |
-| `lightOil.png` | 轻油 | | `plastic.png` | 塑料 |
-| `sulfur.png` | 硫磺 | | `sulfuricAcid.png` | 硫酸 |
-| `advancedCircuit.png` | 高级电路 | | `processingUnit.png` | 处理单元 |
-| `engineUnit.png` | 引擎单元 | | `electricEngine.png` | 电引擎单元 |
-| `battery.png` | 电池 | | `explosives.png` | 爆炸物 |
-| `lubricant.png` | 润滑油 | | `speedModule.png` | 速度模块 |
-| `productivityModule.png` | 产能模块 | | `efficiencyModule.png` | 效率模块 |
-| `lowDensityStructure.png` | 低密度结构 | | `rocketFuel.png` | 火箭燃料 |
-| `rocketControlUnit.png` | 火箭控制单元 | | `rocketPart.png` | 火箭部件 |
-| `solarPanel.png` | 太阳能板 | | `accumulator.png` | 蓄电器 |
-| `nuclearFuelCell.png` | 核燃料棒 | | `uraniumOre.png` | 铀矿石 |
-| `uranium238.png` | 铀-238 | | `uranium235.png` | 铀-235 |
-| `automationPack.png` | 自动化包 | | `logisticPack.png` | 物流包 |
-| `chemicalPack.png` | 化工包 | | `militaryPack.png` | 军事包 |
-| `productionPack.png` | 生产包 | | `utilityPack.png` | 效能包 |
-| `magazine.png` | 机枪弹匣 | | `piercingMagazine.png` | 穿甲弹匣 |
-| `artilleryShell.png` | 炮弹 | | `wallSegment.png` | 城墙段 |
-| `hullFrame.png` | 舰体框架 | | `thrusterAssembly.png` | 推进器组件 |
-| `weaponAssembly.png` | 武器组件 | | `shieldAssembly.png` | 护盾组件 |
-| `rustAlloy.png` | 锈蚀合金 | | `neuralCord.png` | 神经索 |
-| `damagedBlueprint.png` | 破损蓝图 | | `cycleShard.png` | 循环残片 |
-| `rustCore.png` | 锈群核心 | | `rustWreck.png` | 锈群残骸 |
+| `Iron_ore.png` | 铁矿石 | | `Copper_ore.png` | 铜矿石 |
+| `Coal.png` | 煤 | | `Stone.png` | 石矿 |
+| `Crude_oil.png` | 原油 | | `Water.png` | 水 |
+| `Iron_plate.png` | 铁板 | | `Copper_plate.png` | 铜板 |
+| `Steel.png` | 钢材 | | `Stone_brick.png` | 石砖 |
+| `Solid_fuel.png` | 固体燃料 | | `Iron_gear.png` | 铁齿轮 |
+| `Copper_cable.png` | 铜线 | | `Circuit.png` | 电路板 |
+| `Pipe.png` | 管道 | | `Iron_stick.png` | 铁棍 |
+| `Petroleum_gas.png` | 石油气 | | `Heavy_oil.png` | 重油 |
+| `Light_oil.png` | 轻油 | | `Plastic.png` | 塑料 |
+| `Sulfur.png` | 硫磺 | | `Sulfuric_acid.png` | 硫酸 |
+| `Advanced_circuit.png` | 高级电路 | | `Processing_unit.png` | 处理单元 |
+| `Engine_unit.png` | 引擎单元 | | `Electric_engine.png` | 电引擎单元 |
+| `Battery.png` | 电池 | | `Explosives.png` | 爆炸物 |
+| `Lubricant.png` | 润滑油 | | `Speed_module.png` | 速度模块 |
+| `Productivity_module.png` | 产能模块 | | `Efficiency_module.png` | 效率模块 |
+| `Low_density_structure.png` | 低密度结构 | | `Rocket_fuel.png` | 火箭燃料 |
+| `Rocket_control_unit.png` | 火箭控制单元 | | `Rocket_part.png` | 火箭部件 |
+| `Solar_panel.png` | 太阳能板 | | `Accumulator.png` | 蓄电器 |
+| `Nuclear_fuel_cell.png` | 核燃料棒 | | `Uranium_ore.png` | 铀矿石 |
+| `Uranium238.png` | 铀-238 | | `Uranium235.png` | 铀-235 |
+| `Automation_pack.png` | 自动化包 | | `Logistic_pack.png` | 物流包 |
+| `Chemical_pack.png` | 化工包 | | `Military_pack.png` | 军事包 |
+| `Production_pack.png` | 生产包 | | `Utility_pack.png` | 效能包 |
+| `Magazine.png` | 机枪弹匣 | | `Piercing_magazine.png` | 穿甲弹匣 |
+| `Artillery_shell.png` | 炮弹 | | `Wall_segment.png` | 城墙段 |
+| `Hull_frame.png` | 舰体框架 | | `Thruster_assembly.png` | 推进器组件 |
+| `Weapon_assembly.png` | 武器组件 | | `Shield_assembly.png` | 护盾组件 |
+| `Rust_alloy.png` | 锈蚀合金 | | `Neural_cord.png` | 神经索 |
+| `Damaged_blueprint.png` | 破损蓝图 | | `Cycle_shard.png` | 循环残片 |
+| `Rust_core.png` | 锈群核心 | | `Rust_wreck.png` | 锈群残骸 |
 
 ### 建筑（22）
 
 | 文件名 | 中文名 | | 文件名 | 中文名 |
 |---|---|---|---|---|
-| `mine.png` | 矿井 | | `waterPump.png` | 抽水站 |
-| `oilWell.png` | 油井 | | `stoneFurnace.png` | 石炉 |
-| `electricFurnace.png` | 电炉 | | `assembler.png` | 装配机 |
-| `chemicalPlant.png` | 化工厂 | | `oilRefinery.png` | 炼油厂 |
-| `centrifuge.png` | 离心机 | | `salvager.png` | 拆解机 |
-| `boiler.png` | 火力发电厂 | | `solarArray.png` | 太阳能阵列 |
-| `accumulatorBank.png` | 蓄电器 | | `nuclearReactor.png` | 核反应堆 |
-| `lab.png` | 实验室 | | `turret.png` | 炮塔 |
-| `wall.png` | 城墙 | | `radar.png` | 雷达 |
-| `warehouse.png` | 仓库 | | `logisticsTower.png` | 物流塔 |
-| `rocketSilo.png` | 火箭发射井 | | `ventValve.png` | 排空阀 |
+| `Mine.png` | 矿井 | | `Water_pump.png` | 抽水站 |
+| `Oil_well.png` | 油井 | | `Stone_furnace.png` | 石炉 |
+| `Electric_furnace.png` | 电炉 | | `Assembler.png` | 装配机 |
+| `Chemical_plant.png` | 化工厂 | | `Oil_refinery.png` | 炼油厂 |
+| `Centrifuge.png` | 离心机 | | `Salvager.png` | 拆解机 |
+| `Boiler.png` | 火力发电厂 | | `Solar_array.png` | 太阳能阵列 |
+| `Accumulator_bank.png` | 蓄电器 | | `Nuclear_reactor.png` | 核反应堆 |
+| `Lab.png` | 实验室 | | `Turret.png` | 炮塔 |
+| `Wall.png` | 城墙 | | `Radar.png` | 雷达 |
+| `Warehouse.png` | 仓库 | | `Logistics_tower.png` | 物流塔 |
+| `Rocket_silo.png` | 火箭发射井 | | `Vent_valve.png` | 排空阀 |
 
 ## 3. 校验
 

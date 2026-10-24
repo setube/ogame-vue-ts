@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/logo.png" alt="OGame Vue TS Logo" width="128" height="128" />
+<img src="public/Logo.png" alt="OGame Vue TS Logo" width="128" height="128" />
 
 # OGame Vue TS
 

@@ -35,12 +35,28 @@ export const ICON_EXTENSIONS = ['png', 'svg', 'webp', 'jpg', 'jpeg', 'avif', 'gi
 const BASE = import.meta.env.BASE_URL
 const ICON_DIR = `${BASE}icons/factory/`
 
-/** 取得一组候选地址：先找该 id 的各个格式，最后回退到 placeholder 的各个格式 */
-export function iconCandidates(id: string): string[] {
+/**
+ * 把内部 camelCase id 转成投放文件名：
+ * ironOre -> Iron_ore，water -> Water，rocketSilo -> Rocket_silo
+ */
+export function iconFileName(id: string): string {
   const base = ICON_IDS.has(id) ? id : 'placeholder'
+  return base
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .split('_')
+    .map((part, index) => (index === 0 ? part.charAt(0).toUpperCase() + part.slice(1).toLowerCase() : part.toLowerCase()))
+    .join('_')
+}
+
+/** 取得一组候选地址：先找该 id 的各个格式，最后回退到 Placeholder 的各个格式 */
+export function iconCandidates(id: string): string[] {
+  const base = iconFileName(id)
   const urls = ICON_EXTENSIONS.map(ext => `${ICON_DIR}${base}.${ext}`)
-  if (base !== 'placeholder') {
-    urls.push(...ICON_EXTENSIONS.map(ext => `${ICON_DIR}placeholder.${ext}`))
+  // 兼容旧的 camelCase 文件名，例如 ironOre.png
+  if (ICON_IDS.has(id)) urls.push(...ICON_EXTENSIONS.map(ext => `${ICON_DIR}${id}.${ext}`))
+  if (base !== 'Placeholder') {
+    const placeholder = iconFileName('placeholder')
+    urls.push(...ICON_EXTENSIONS.map(ext => `${ICON_DIR}${placeholder}.${ext}`))
   }
   return urls
 }

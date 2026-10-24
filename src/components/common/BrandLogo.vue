@@ -9,7 +9,10 @@
   withDefaults(defineProps<{ alt?: string }>(), { alt: 'OGame Vue TS' })
 
   const base = import.meta.env.BASE_URL
-  const candidates = [`${base}logo.png`, `${base}logo.svg`, `${base}logo.webp`, `${base}logo.jpg`, `${base}logo.jpeg`]
+  const candidates = [
+    `${base}Logo.png`, `${base}Logo.svg`, `${base}Logo.webp`, `${base}Logo.jpg`, `${base}Logo.jpeg`,
+    `${base}logo.png`, `${base}logo.svg`, `${base}logo.webp`, `${base}logo.jpg`, `${base}logo.jpeg`
+  ]
   const index = ref(0)
   const failed = ref(false)
   const src = computed(() => candidates[index.value] ?? candidates[0])

@@ -26,9 +26,9 @@ export default defineConfig(async () => {
         display: 'fullscreen',
         orientation: 'any',
         icons: [
-          { src: 'logo-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: 'logo-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: 'logo.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }
+          { src: 'Logo_192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'Logo_512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'Logo.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }
         ]
       },
       workbox: {
