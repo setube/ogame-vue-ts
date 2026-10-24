@@ -6,6 +6,7 @@ import { BUILDINGS } from '@/config/factory/buildings'
 import { RECIPES } from '@/config/factory/recipes'
 import { MATERIALS } from '@/config/factory/materials'
 import { TECH_MAP } from '@/config/factory/techs'
+import { SHIP_COSTS } from '@/config/factory/balance'
 
 /** 工程服等级序 */
 const SUIT_ORDER: SuitTier[] = ['basic', 'reinforced', 'modular']
@@ -111,6 +112,19 @@ export function questGuidance(quest: CampaignQuest, ctx: CampaignContext): { tec
     } else if (goal.type === 'produce') {
       const recipe = RECIPES.find(entry => Object.keys(entry.outputs).includes(target) && entry.unlockedBy)
       techId = recipe?.unlockedBy as TechId | undefined
+    } else if (goal.type === 'outpost') {
+      if ((ctx.ships['殖民船'] ?? 0) < 1) techId = 'engineEngineering'
+    } else if (goal.type === 'ship') {
+      const shipDef = SHIP_COSTS[target]
+      if (shipDef) {
+        const partIds = ['hullFrame', 'thrusterAssembly', 'weaponAssembly', 'shieldAssembly'] as const
+        const neededPart = partIds.find((_, index) => {
+          const amount = [shipDef.hull, shipDef.thruster, shipDef.weapon, shipDef.shield][index] ?? 0
+          return amount > 0
+        })
+        const recipe = neededPart ? RECIPES.find(entry => entry.id === neededPart) : undefined
+        techId = recipe?.unlockedBy as TechId | undefined
+      }
     }
 
     if (!techId || ctx.factory.techs.includes(techId)) continue

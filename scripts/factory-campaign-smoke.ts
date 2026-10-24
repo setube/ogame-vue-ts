@@ -69,6 +69,14 @@ assert.equal(ids.size, 130, '任务 id 应唯一')
   assert.equal(goalProgress({ type: 'produce', target: 'petroleumGas', amount: 10 }, ctx).current, 12, '石油气任务进度应为 12/s')
 }
 
+// ---------- 3-19 前哨目标：不应再被大型货船需求卡死 ----------
+{
+  const ctx = { ...emptyCtx(), outposts: 1, ships: {} }
+  assert.ok(isQuestComplete(QUEST_MAP['3-19']!, ctx), '拥有前哨后 3-19 应完成')
+  const progress = goalProgress(QUEST_MAP['3-19']!.main, ctx)
+  assert.equal(progress.current, 1, '前哨进度应为 1')
+}
+
 // ---------- 引导：1-4 通电前应先研究电力 ----------
 {
   const ctx = emptyCtx()

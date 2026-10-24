@@ -13,7 +13,6 @@ const buildingLevel = (target: BuildingId, amount: number): CampaignGoal => ({ t
 const buildingTotal = (amount: number): CampaignGoal => ({ type: 'buildingTotal', amount })
 const material = (target: MaterialId, amount: number): CampaignGoal => ({ type: 'material', target, amount })
 const payload = (target: PayloadId, amount: number): CampaignGoal => ({ type: 'payload', target, amount })
-const ship = (target: string, amount: number): CampaignGoal => ({ type: 'ship', target, amount })
 const research = (target: TechId): CampaignGoal => ({ type: 'research', target, amount: 1 })
 const wave = (n: number): CampaignGoal => ({ type: 'wave', target: n, amount: 1 })
 const outpost = (amount: number): CampaignGoal => ({ type: 'outpost', amount })
@@ -90,7 +89,7 @@ const QUESTS: CampaignQuest[] = [
   q('3-16', 3, '爆炸物', produce('explosives', 1), [material('coal', 1000)], { unlockRecipes: ['artilleryShell'] }),
   q('3-17', 3, '炮弹', produce('artilleryShell', 0.3), [produce('explosives', 1)], mats({ artilleryShell: 200 })),
   q('3-18', 3, '第五波', wave(5), [buildingLevel('turret', 4)], mats({ rustAlloy: 40 })),
-  q('3-19', 3, '第一座前哨', outpost(1), [ship('大型货船', 4)], shipReward({ 大型货船: 2 })),
+  q('3-19', 3, '第一座前哨', outpost(1), [], shipReward({ 大型货船: 2 })),
   q('3-20', 3, '运输线', routeCapacity(5000), [outpost(1)], level({ logisticsTower: 1 })),
 
   // ============ 第 4 章 · 钢铁与锈群（18） ============
