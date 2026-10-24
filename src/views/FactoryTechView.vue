@@ -6,7 +6,7 @@
         <h2 class="flex items-center gap-2 text-lg font-semibold">
           <FlaskConical class="h-5 w-5 text-primary" />科技研发
         </h2>
-        <p class="mt-0.5 text-xs text-muted-foreground">实验室槽位绑定科技，消耗对应科技包推进研究。</p>
+        <p class="mt-0.5 text-xs text-muted-foreground">每座实验室提供 1 个研究槽位；实验室等级与速度模块提升研究速度。</p>
       </div>
       <div class="flex flex-wrap gap-2">
         <Badge variant="outline" class="gap-1"><FlaskConical class="h-3.5 w-3.5" />实验室 {{ boundSlots }} / {{ totalLabSlots }}</Badge>
@@ -287,7 +287,7 @@
       return
     }
     if (boundSlots.value >= totalLabSlots.value) {
-      toast.error('无法开始研究', { description: `实验室 ${boundSlots.value}/${totalLabSlots.value} 槽已满，请取消一项研究或升级实验室。` })
+      toast.error('无法开始研究', { description: `实验室 ${boundSlots.value}/${totalLabSlots.value} 槽已满，请取消一项研究或增建实验室。` })
       return
     }
     const missingTech = tech.requires.filter(required => !store.factory.techs.includes(required))

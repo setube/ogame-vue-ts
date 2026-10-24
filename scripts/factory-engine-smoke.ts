@@ -116,10 +116,10 @@ function ctx(now = 0): FactoryContext {
 
 // ---------- 0.8 实验室速度模块应加速研究（科技包充足时） ----------
 {
-  const makeAccount = (speedModules: number) => {
+  const makeAccount = (speedModules: number, level = 4) => {
     const account = createFactoryAccount('standard')
-    const lab = grantBuilding(account.factory, 'lab', 4)
-    assert.ok(lab, '应能创建 Lv4 实验室')
+    const lab = grantBuilding(account.factory, 'lab', level)
+    assert.ok(lab, `应能创建 Lv${level} 实验室`)
     const instance = account.factory.buildings.find(building => building.type === 'lab')!
     for (let i = 0; i < speedModules; i++) instance.modules.push('speed')
     assert.ok(bindTechAccount(account, instance.id, 0, 'power'), '应能绑定研究')
@@ -127,8 +127,10 @@ function ctx(now = 0): FactoryContext {
     tickFactoryAccount(account, 10)
     return account.factory.researchProgress.power ?? 0
   }
+  const low = makeAccount(0, 1)
   const normal = makeAccount(0)
   const boosted = makeAccount(1)
+  assert.ok(normal > low, '实验室等级应提升研究速度')
   assert.ok(boosted > normal, '科技包充足时速度模块应提高研究速度')
 }
 

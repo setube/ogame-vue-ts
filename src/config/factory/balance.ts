@@ -49,6 +49,8 @@ export const MODULE_EFFICIENCY_SAVING = 0.3
 
 /** 研究 */
 export const RESEARCH_UNITS_PER_SLOT = 1
+/** 实验室每级提升的研究速度（Lv1 为 1x，每升 1 级 +15%） */
+export const LAB_RESEARCH_SPEED_PER_LEVEL = 0.15
 
 /** 离线结算 */
 export const OFFLINE_MAX_HOURS = 12

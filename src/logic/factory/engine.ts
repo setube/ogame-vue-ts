@@ -27,6 +27,7 @@ import {
   ORE_PRESETS,
   INITIAL_INFINITE,
   INITIAL_STOCK,
+  LAB_RESEARCH_SPEED_PER_LEVEL,
   RESEARCH_UNITS_PER_SLOT,
   DEFAULT_STORAGE,
   NIGHT_SECONDS,
@@ -110,6 +111,11 @@ export function normalizeFactoryState(state: PlanetFactory): PlanetFactory {
   const buildings = (state.buildings ?? []).map(instance => {
     const def = BUILDINGS[instance.type]
     if (!def) return instance
+    if (instance.type === 'lab' && instance.slots.length !== 1) {
+      // 旧版实验室按等级生成多个槽位；新规则下一座实验室只有 1 个槽位
+      const kept = instance.slots.find(slot => slot.techId) ?? instance.slots[0] ?? emptySlot()
+      instance = { ...instance, slots: [kept] }
+    }
     if (!def.canElectrify && def.coalPerSlot) return { ...instance, coalMode: true }
     if (!def.canElectrify) return { ...instance, coalMode: undefined }
     return instance
@@ -155,8 +161,17 @@ export function totalLevel(state: PlanetFactory, type: BuildingId): number {
   return state.buildings.filter(b => b.type === type && b.enabled).reduce((a, b) => a + b.level, 0)
 }
 
-export function slotsOf(level: number): number {
+export function slotsOf(level: number, type?: BuildingId): number {
+  // 实验室：实例数量决定并行槽位，等级只影响研究速度
+  if (type === 'lab') return 1
   return Math.max(1, Math.min(MAX_LEVEL, level))
+}
+
+/** 实验室单槽研究速度倍率（等级 + 速度模块） */
+export function labResearchSpeed(inst: BuildingInstance): number {
+  const levelBonus = 1 + Math.max(0, inst.level - 1) * LAB_RESEARCH_SPEED_PER_LEVEL
+  const moduleBonus = 1 + inst.modules.filter(m => m === 'speed').length * MODULE_SPEED_BONUS
+  return levelBonus * moduleBonus
 }
 
 export function newCost(type: BuildingId): Partial<Record<MaterialId, number>> {
@@ -223,7 +238,7 @@ export function addBuilding(state: PlanetFactory, type: BuildingId, level = 1): 
   const cost = level <= 1 ? newCost(type) : upgradeCost(type, level)
   if (!canAfford(state, cost)) return null
   pay(state, cost)
-  const slots = Array.from({ length: slotsOf(level) }, emptySlot)
+  const slots = Array.from({ length: slotsOf(level, type) }, emptySlot)
   const instance: BuildingInstance = {
     id: nextId(),
     type,
@@ -240,7 +255,7 @@ export function addBuilding(state: PlanetFactory, type: BuildingId, level = 1): 
 /** 免费追加一座建筑实例（任务奖励用，不扣成本，受全星球实例数上限约束） */
 export function grantBuilding(state: PlanetFactory, type: BuildingId, level = 1): boolean {
   if (state.buildings.length >= MAX_INSTANCES) return false
-  const slots = Array.from({ length: slotsOf(level) }, emptySlot)
+  const slots = Array.from({ length: slotsOf(level, type) }, emptySlot)
   state.buildings.push({
     id: nextId(),
     type,
@@ -262,7 +277,7 @@ export function upgradeBuildingFree(state: PlanetFactory, type: BuildingId, leve
     return
   }
   target.level = Math.min(MAX_LEVEL, target.level + levels)
-  while (target.slots.length < slotsOf(target.level)) target.slots.push(emptySlot())
+  while (target.type !== 'lab' && target.slots.length < slotsOf(target.level, target.type)) target.slots.push(emptySlot())
 }
 
 /** 配方是否已解锁：默认解锁、科技解锁或任务解锁 */
@@ -282,7 +297,9 @@ export function upgradeBuilding(state: PlanetFactory, instanceId: string): boole
   if (!canAfford(state, delta)) return false
   pay(state, delta)
   inst.level += 1
-  while (inst.slots.length < slotsOf(inst.level)) inst.slots.push(emptySlot())
+  if (inst.type !== 'lab') {
+    while (inst.slots.length < slotsOf(inst.level, inst.type)) inst.slots.push(emptySlot())
+  }
   return true
 }
 
@@ -742,8 +759,7 @@ export function tickFactory(state: PlanetFactory, ctx: FactoryContext, dt = 1): 
         continue
       }
       const packs = packsForLayer(tech.layer)
-      const speedModules = inst.modules.filter(m => m === 'speed').length
-      const units = RESEARCH_UNITS_PER_SLOT * dt * (1 + speedModules * MODULE_SPEED_BONUS)
+      const units = RESEARCH_UNITS_PER_SLOT * dt * labResearchSpeed(inst)
       const affordable = Math.min(...packs.map(p => Math.floor((state.stock[p] ?? 0) / units)))
       if (affordable < 1) {
         slot.status = 'starved'

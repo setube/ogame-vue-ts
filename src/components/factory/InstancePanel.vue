@@ -7,6 +7,9 @@
             <FactoryIcon :id="instance.type" size="md" class="text-foreground" />
             {{ def.name }}
             <Badge variant="secondary">Lv {{ instance.level }}</Badge>
+            <Badge v-if="instance.type === 'lab'" variant="outline" class="text-[10px] font-normal">
+              研究速度 ×{{ labSpeed.toFixed(2) }}
+            </Badge>
             <Badge v-if="instance.level < MAX_LEVEL" variant="outline" class="gap-1 py-1 text-[10px] font-normal">
               <span>升级所需:</span>
               <span v-for="(n, id) in upgradeTargetCost" :key="id" class="inline-flex items-center gap-0.5">
@@ -283,7 +286,7 @@
   import { EQUIPMENT_ICON, EQUIPMENT_META, SUIT_ICON } from '@/config/factory/equipment'
   import { PAYLOAD_ICON, PAYLOAD_NAME } from '@/config/factory/payloads'
   import { MAX_LEVEL } from '@/config/factory/balance'
-  import { isRecipeUnlocked, upgradeDeltaCost } from '@/logic/factory/engine'
+  import { isRecipeUnlocked, labResearchSpeed, upgradeDeltaCost } from '@/logic/factory/engine'
   import { toast } from 'vue-sonner'
   import type { BuildingId, MaterialId, ModuleType, RecipeCategory, Slot, SlotStatus } from '@/types/factory'
 
@@ -302,6 +305,9 @@
   const isFluidSlot = computed(() => isMiner.value || isVent.value)
   const upgradeTargetCost = computed(() =>
     instance.value ? upgradeDeltaCost(def.value.id, instance.value.level) : {}
+  )
+  const labSpeed = computed(() =>
+    instance.value?.type === 'lab' ? labResearchSpeed(instance.value) : 1
   )
   const canUpgrade = computed(() => Boolean(instance.value) && instance.value!.level < MAX_LEVEL && affordable(upgradeTargetCost.value))
   const lastPick = computed(() => (isFluidSlot.value ? lastOre.value : lastRecipe.value))
