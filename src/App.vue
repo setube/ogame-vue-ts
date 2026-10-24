@@ -333,6 +333,7 @@
   import BrandLogo from '@/components/common/BrandLogo.vue'
   import FloatingPanel from '@/components/factory/FloatingPanel.vue'
   import { useFloatingPanel } from '@/composables/useFloatingPanel'
+  import { useAppUpdate } from '@/composables/useAppUpdate'
   import FactoryOfflineContent from '@/components/factory/FactoryOfflineContent.vue'
   import FactoryEquipment from '@/components/factory/FactoryEquipment.vue'
   import FactoryCampaign from '@/components/factory/FactoryCampaign.vue'
@@ -427,6 +428,7 @@
     { id: 'leaderboard' as const, label: '排行', icon: Trophy, badge: undefined }
   ])
   const { activeId: floatingPanelId } = useFloatingPanel()
+  const appUpdate = useAppUpdate()
   watch([floatingPanelId, progressTab], ([id, tab]) => {
     if (id === 'progress' && tab === 'achievements') gameStore.achievementSeen = factoryStore.achievements.length
   })
@@ -781,12 +783,15 @@
 
       // 启动游戏循环（联机模式下只更新时间戳，不推进世界）
       startGameLoop()
+      // 检测站点是否部署了新构建（版本号或构建时间变化）
+      appUpdate.start()
       // 启动科乐美秘籍监听
       konamiCleanup.value = setupKonamiCode()
     } catch (error) {
       console.error('Error during game initialization:', error)
       // 即使初始化失败，也尝试启动基本的游戏循环
       startGameLoop()
+      appUpdate.start()
     }
   })
 
@@ -794,6 +799,7 @@
   onUnmounted(() => {
     if (gameLoop.value) clearInterval(gameLoop.value)
     if (konamiCleanup.value) konamiCleanup.value()
+    appUpdate.stop()
     document.removeEventListener('visibilitychange', handleVisibilityChange)
   })
 </script>

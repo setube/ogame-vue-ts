@@ -329,7 +329,7 @@
   import { goalProgress, isGoalMet, questGuidance, questStatus, type QuestStatus } from '@/logic/factory/campaign'
   import { storageCap } from '@/logic/factory/engine'
   import { formatNumber } from '@/utils/format'
-  import type { CampaignGoal, CampaignQuest, MaterialId } from '@/types/factory'
+  import type { CampaignGoal, CampaignQuest, MaterialId, PayloadId } from '@/types/factory'
 
   const gameStore = useGameStore()
   const store = useFactoryStore()
@@ -406,31 +406,43 @@
     }
   }
 
+  const PAYLOAD_NAME: Record<PayloadId, string> = {
+    seedPod: '种子舱',
+    dataCore: '数据核心',
+    industrialSeed: '工业种子',
+    cargoPod: '物资舱',
+    starChart: '星图阵列'
+  }
+
   function goalLabel(goal: CampaignGoal): string {
     const target = String(goal.target)
     switch (goal.type) {
       case 'produce':
-        return `${target === 'automationPack' ? '装配机生产红色科技包' : (MATERIALS[target as MaterialId]?.name ?? target)} ≥ ${goal.amount}/s`
+        return `生产 ${target === 'automationPack' ? '红色科技包（装配机）' : (MATERIALS[target as MaterialId]?.name ?? target)} 产能 ≥ ${goal.amount}/s`
       case 'building':
-        return `${BUILDINGS[target as keyof typeof BUILDINGS]?.name ?? target} × ${goal.amount}`
+        return `建造 ${BUILDINGS[target as keyof typeof BUILDINGS]?.name ?? target} × ${goal.amount}`
       case 'buildingLevel':
-        return `${BUILDINGS[target as keyof typeof BUILDINGS]?.name ?? target} ≥ Lv${goal.amount}`
+        return `${BUILDINGS[target as keyof typeof BUILDINGS]?.name ?? target} 等级达到 Lv${goal.amount}`
       case 'buildingTotal':
-        return `建筑总数 ≥ ${goal.amount}`
+        return `建筑实例总数达到 ${goal.amount}`
       case 'material':
         return `持有 ${MATERIALS[target as MaterialId]?.name ?? target} ≥ ${goal.amount}`
+      case 'payload':
+        return `装载 ${PAYLOAD_NAME[target as PayloadId] ?? target} × ${goal.amount}`
+      case 'ship':
+        return `拥有 ${target} × ${goal.amount}`
       case 'research':
-        return `研究 ${TECH_MAP[target as keyof typeof TECH_MAP]?.name ?? target}`
+        return `完成「${TECH_MAP[target as keyof typeof TECH_MAP]?.name ?? target}」研究`
       case 'wave':
         return `通过第 ${goal.amount} 波`
       case 'outpost':
-        return `前哨 ≥ ${goal.amount}`
+        return `建立前哨 × ${goal.amount}`
       case 'routeCapacity':
-        return `前哨运力 ≥ ${goal.amount}`
+        return `航线总运力 ≥ ${goal.amount}`
       case 'cycle':
-        return `抵达第 ${goal.amount} 周目`
+        return `完成第 ${goal.amount} 周目`
       case 'launch':
-        return `累计发射 ≥ ${goal.amount}`
+        return `发射火箭 ≥ ${goal.amount}`
       default:
         return `${target} ≥ ${goal.amount}`
     }

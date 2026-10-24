@@ -150,7 +150,8 @@
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent side="top" class="border bg-background p-1.5 text-foreground shadow-md" arrow-class="bg-background fill-background">
-                      <div class="grid grid-cols-8 gap-0.5">
+                      <div v-if="inst.slots.length === 0" class="px-1 text-xs font-medium">Lv {{ inst.level }}</div>
+                      <div v-else class="grid grid-cols-8 gap-0.5">
                         <template v-for="(icon, slotIndex) in slotIcons(inst)" :key="slotIndex">
                           <Ban v-if="icon === 'locked'" class="h-3.5 w-3.5 text-muted-foreground/35" />
                           <Minus v-else-if="icon === 'empty'" class="h-3.5 w-3.5 text-muted-foreground/25" />

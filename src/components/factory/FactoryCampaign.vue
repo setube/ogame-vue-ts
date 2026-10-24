@@ -190,31 +190,31 @@
     const t = String(goal.target)
     switch (goal.type) {
       case 'produce':
-        return `${t === 'automationPack' ? '装配机生产红色科技包' : (MATERIALS[t as keyof typeof MATERIALS]?.name ?? t)} ≥ ${goal.amount}/s`
+        return `生产 ${t === 'automationPack' ? '红色科技包（装配机）' : (MATERIALS[t as keyof typeof MATERIALS]?.name ?? t)} 产能 ≥ ${goal.amount}/s`
       case 'building':
-        return `${BUILDINGS[t as keyof typeof BUILDINGS]?.name ?? t} × ${goal.amount}`
+        return `建造 ${BUILDINGS[t as keyof typeof BUILDINGS]?.name ?? t} × ${goal.amount}`
       case 'buildingLevel':
-        return `${BUILDINGS[t as keyof typeof BUILDINGS]?.name ?? t} ≥ ${goal.amount}`
+        return `${BUILDINGS[t as keyof typeof BUILDINGS]?.name ?? t} 等级达到 Lv${goal.amount}`
       case 'buildingTotal':
-        return `建筑总数 ≥ ${goal.amount}`
+        return `建筑实例总数达到 ${goal.amount}`
       case 'material':
-        return `${MATERIALS[t as keyof typeof MATERIALS]?.name ?? t} ≥ ${formatNum(goal.amount)}`
+        return `持有 ${MATERIALS[t as keyof typeof MATERIALS]?.name ?? t} ≥ ${formatNum(goal.amount)}`
       case 'payload':
-        return `${PAYLOAD_NAME[t as PayloadId] ?? t} ≥ ${goal.amount}`
+        return `装载 ${PAYLOAD_NAME[t as PayloadId] ?? t} × ${goal.amount}`
       case 'ship':
-        return `${t} ≥ ${goal.amount}`
+        return `拥有 ${t} × ${goal.amount}`
       case 'research':
-        return TECH_MAP[t as keyof typeof TECH_MAP]?.name ?? t
+        return `完成「${TECH_MAP[t as keyof typeof TECH_MAP]?.name ?? t}」研究`
       case 'wave':
-        return `第 ${t} 波`
+        return `通过第 ${goal.amount} 波`
       case 'outpost':
-        return `前哨 ≥ ${goal.amount}`
+        return `建立前哨 × ${goal.amount}`
       case 'routeCapacity':
-        return `航线运力 ≥ ${formatNum(goal.amount)}`
+        return `航线总运力 ≥ ${formatNum(goal.amount)}`
       case 'cycle':
-        return `周目 ≥ ${goal.amount}`
+        return `完成第 ${goal.amount} 周目`
       case 'launch':
-        return `发射火箭`
+        return `发射火箭 ≥ ${goal.amount}`
     }
   }
 

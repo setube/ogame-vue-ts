@@ -46,18 +46,14 @@
             <div
               v-for="pack in packStatus(row.techId)"
               :key="pack.id"
-              class="flex items-center gap-1 rounded bg-muted/50 px-1.5 py-1 text-[10px]"
-              :class="pack.stock < pack.rate ? 'text-destructive' : 'text-muted-foreground'"
+              class="flex items-center gap-1 rounded bg-muted/50 px-1.5 py-1 text-[10px] text-muted-foreground"
             >
               <FactoryIcon :id="pack.id" size="xs" />
               <span class="min-w-0 flex-1 truncate">{{ pack.name }}</span>
-              <span class="tabular-nums">{{ pack.stock }}</span>
-              <span class="text-[9px] opacity-70">/{{ pack.rate }}s</span>
+              <span class="tabular-nums">{{ pack.consumed }} / {{ pack.required }}</span>
             </div>
           </div>
-          <div v-if="packRemaining(row.techId) !== null" class="text-[10px]" :class="packRemaining(row.techId)! < 60 ? 'text-destructive' : 'text-muted-foreground'">
-            {{ packRemaining(row.techId)! < 60 ? '即将断料' : '预计可维持' }} {{ formatDuration(packRemaining(row.techId)!) }}
-          </div>
+          <div class="text-[10px] text-muted-foreground">已消耗 / 总需求</div>
         </CardContent>
       </Card>
     </div>
@@ -115,10 +111,10 @@
               <span class="text-[10px]">{{ tech.layer }} 层</span>
             </div>
             <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-muted-foreground">
-              <span>科技包/槽</span>
+              <span>科技包消耗</span>
               <span v-for="pack in layerPacks(tech.layer)" :key="pack" class="flex items-center gap-0.5">
                 <FactoryIcon :id="pack" size="xs" />
-                {{ MATERIALS[pack].name }} ×1/s
+                {{ MATERIALS[pack].name }} ×{{ tech.cost }}
               </span>
             </div>
             <div v-if="tech.requires.length" class="flex flex-wrap items-center gap-1.5 text-xs">
@@ -189,7 +185,6 @@
   import MaterialToken from '@/components/factory/MaterialToken.vue'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
-  import { RESEARCH_UNITS_PER_SLOT } from '@/config/factory/balance'
   import { INFINITE_RESEARCH, LAYER_PACKS, TECH_MAP, TECHS } from '@/config/factory/techs'
   import { MATERIALS } from '@/config/factory/materials'
   import { materialToastIcon } from '@/utils/toastIcons'
@@ -268,28 +263,13 @@
 
   function packStatus(techId: TechId) {
     const tech = TECH_MAP[techId]
-    const slots = Math.max(1, slotCountOf(techId))
-    const rate = slots * RESEARCH_UNITS_PER_SLOT
+    const progress = store.factory.researchProgress[techId] ?? 0
     return layerPacks(tech.layer).map(id => ({
       id,
       name: MATERIALS[id]?.name ?? id,
-      stock: store.factory.stock[id] ?? 0,
-      rate
+      consumed: Math.floor(progress),
+      required: tech.cost
     }))
-  }
-
-  function packRemaining(techId: TechId): number | null {
-    const packs = packStatus(techId)
-    const rates = packs.map(pack => pack.rate).filter(rate => rate > 0)
-    if (!rates.length) return null
-    const seconds = Math.min(...packs.map(pack => pack.stock / pack.rate))
-    return Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : null
-  }
-
-  function formatDuration(seconds: number): string {
-    if (seconds >= 3600) return `${Math.floor(seconds / 3600)}小时${Math.floor((seconds % 3600) / 60)}分`
-    if (seconds >= 60) return `${Math.floor(seconds / 60)}分${seconds % 60}秒`
-    return `${seconds}秒`
   }
 
   function start(techId: TechId) {
