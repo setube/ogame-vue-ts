@@ -22,8 +22,9 @@ import { equipAccount, equipmentEffects, unequipAccount } from '@/logic/factory/
 import { createFactoryAccount, tickFactoryAccount } from '@/logic/factory/account'
 import { applyTemplateAccount, bindTechAccount, cancelResearchAccount, saveTemplateAccount } from '@/logic/factory/actions'
 import { nextAutoWaveAccount } from '@/logic/factory/actions'
-import { buildShipBatchAccount, deleteOutpostAccount, dismantleShipAccount } from '@/logic/factory/actions'
+import { buildShipBatchAccount, deleteOutpostAccount, dismantleShipAccount, setPowerFuelAccount } from '@/logic/factory/actions'
 import { createOutpost } from '@/logic/factory/outposts'
+import { applyFactoryDelta, diffFactory } from '@/core/factoryDelta'
 import { TECH_MAP } from '@/config/factory/techs'
 import {
   darkMatterRatePerHour,
@@ -364,6 +365,20 @@ function ctx(now = 0): FactoryContext {
 // ---------- 2.10 前哨拆除返还 50% 与舰船批量建造/拆除 ----------
 {
   const account = createFactoryAccount('standard')
+  const boiler = grantBuilding(account.factory, 'boiler', 1)
+  assert.ok(boiler, '应能创建火电')
+  const boilerInstance = account.factory.buildings.find(b => b.type === 'boiler')!
+  const beforeFuelPatch = JSON.parse(JSON.stringify(account.factory)) as typeof account.factory
+  assert.equal(setPowerFuelAccount(account, boilerInstance.id, 'solidFuel'), true, '火电应能切换固体燃料')
+  assert.equal(boilerInstance.fuelType, 'solidFuel', '燃料应切换为固体燃料')
+  const fuelOps = diffFactory(beforeFuelPatch, account.factory)
+  assert.ok(fuelOps.some(op => op.p.endsWith('fuelType')), '燃料切换应生成联机增量')
+  const clientFactory = JSON.parse(JSON.stringify(beforeFuelPatch)) as typeof account.factory
+  applyFactoryDelta(clientFactory as unknown as Record<string, unknown>, { ops: fuelOps })
+  assert.equal(clientFactory.buildings.find(b => b.type === 'boiler')?.fuelType, 'solidFuel', '客户端应应用燃料增量')
+  assert.equal(setPowerFuelAccount(account, boilerInstance.id, 'coal'), true, '火电应能切回煤炭')
+  assert.equal(boilerInstance.fuelType, 'coal', '燃料应切回煤炭')
+
   const outpost = createOutpost('测试前哨', 'ironOre', 'standard')
   outpost.mineSlots = 2
   outpost.warehouseLevel = 1

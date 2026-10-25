@@ -128,6 +128,10 @@
               {{ fuel.label }}
             </button>
           </div>
+          <div class="mt-1 text-[10px]" :class="currentFuelStock <= 0 ? 'text-destructive' : 'text-muted-foreground'">
+            当前燃料：{{ currentFuelLabel }} · 库存 {{ formatNumber(currentFuelStock) }}
+            <span v-if="currentFuelStock <= 0"> — 请先补充燃料</span>
+          </div>
         </div>
 
         <div class="grid grid-cols-2 gap-2 text-[11px]">
@@ -400,11 +404,21 @@
       ? '核燃料棒'
       : powerFuelOptions.find(fuel => fuel.id === currentFuel.value)?.label ?? '煤炭'
   )
+  const currentFuelStock = computed(() => {
+    if (def.value.powerSlots === 'steamTurbine') return store.factory.stock.nuclearFuelCell ?? 0
+    if (currentFuel.value === 'petroleumGas') return store.factory.fluids.petroleumGas ?? 0
+    return store.factory.stock[currentFuel.value] ?? 0
+  })
   const fuelRateText = computed(() => {
     if (def.value.powerSlots === 'steamTurbine') return `${REACTOR_FUEL_PER_SECOND.toFixed(2)} 根/秒/台`
     const rate = currentFuel.value === 'petroleumGas' ? BOILER_GAS_PER_SECOND : currentFuel.value === 'solidFuel' ? BOILER_SOLID_FUEL_PER_SECOND : BOILER_COAL_PER_SECOND
     return `${rate.toFixed(3)} 单位/秒/台`
   })
+  function formatNumber(value: number): string {
+    if (value >= 10000) return `${(value / 10000).toFixed(1)}万`
+    if (Number.isInteger(value)) return String(value)
+    return value.toFixed(1)
+  }
   function formatPower(value: number): string {
     if (value >= 1000) return `${(value / 1000).toFixed(value >= 10000 ? 0 : 1)}MW`
     return `${Math.round(value)}kW`
@@ -423,7 +437,15 @@
   }
   function chooseFuel(fuel: PowerFuel): void {
     if (!instance.value) return
-    store.setPowerFuel(instance.value.id, fuel)
+    const ok = store.setPowerFuel(instance.value.id, fuel)
+    if (!ok) {
+      toast.error('燃料切换失败')
+      return
+    }
+    // 联机命令是异步回包的；先本地更新高亮，避免玩家误以为没有切换成功
+    instance.value.fuelType = fuel
+    const label = powerFuelOptions.find(option => option.id === fuel)?.label ?? fuel
+    toast.success(`火力发电厂已切换为：${label}`)
   }
   const isFluidSlot = computed(() => isMiner.value || isVent.value)
   const upgradeTargetCost = computed(() =>
