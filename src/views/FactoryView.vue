@@ -132,7 +132,10 @@
                 </Button>
               </div>
             </div>
-            <CardDescription class="text-xs">{{ b.description }}</CardDescription>
+            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <MaterialToken v-for="(n, id) in b.baseCost" :key="id" :id="id as MaterialId" :amount="n" size="xs" />
+            </div>
+            <CardDescription class="mt-2 text-xs">{{ b.description }}</CardDescription>
             <div v-if="countOf(b.id) > 0" class="mt-2 flex flex-wrap items-center gap-1">
               <Button
                 v-if="hasSlots(b.id)"
@@ -165,10 +168,6 @@
             </div>
           </CardHeader>
           <CardContent class="space-y-3">
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <MaterialToken v-for="(n, id) in b.baseCost" :key="id" :id="id as MaterialId" :amount="n" size="xs" />
-            </div>
-
             <TooltipProvider v-if="countOf(b.id) > 0" :delay-duration="100">
               <div class="grid grid-cols-4 grid-rows-8 gap-1">
                 <template v-for="(inst, index) in instanceSlots(b.id)" :key="index">

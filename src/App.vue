@@ -103,6 +103,39 @@
                   第 {{ gameDay }} 天 {{ gameClock }}
                 </span>
               </div>
+
+              <Popover>
+                <PopoverTrigger as-child>
+                  <button type="button" class="mt-1 flex w-full items-center justify-between gap-2 rounded-md border border-border/60 bg-background/50 px-2 py-1 text-left text-[11px] transition-colors hover:bg-background">
+                    <span class="flex items-center gap-1 text-muted-foreground"><Boxes class="h-3.5 w-3.5" />星球储量</span>
+                    <span class="tabular-nums" :class="coalReserve <= 0 ? 'text-destructive' : ''">煤 {{ formatNumber(coalReserve) }}</span>
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent class="w-72 p-3" side="right" align="start">
+                  <div class="mb-2 flex items-center justify-between">
+                    <span class="text-xs font-medium">星球资源总储量</span>
+                    <span class="text-[10px] text-muted-foreground">剩余 / 初始</span>
+                  </div>
+                  <div class="space-y-2">
+                    <div v-for="entry in planetReserves" :key="entry.id">
+                      <div class="mb-0.5 flex items-center justify-between text-[11px]">
+                        <span>{{ entry.name }}</span>
+                        <span class="tabular-nums" :class="entry.percent <= 0 ? 'text-destructive' : entry.percent < 20 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'">
+                          {{ formatNumber(entry.current) }} / {{ formatNumber(entry.max) }}
+                        </span>
+                      </div>
+                      <div class="h-1 overflow-hidden rounded-full bg-muted">
+                        <div
+                          class="h-full rounded-full"
+                          :class="entry.percent <= 0 ? 'bg-destructive' : entry.percent < 20 ? 'bg-amber-500' : 'bg-primary'"
+                          :style="{ width: `${Math.min(100, entry.percent)}%` }"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+
               <div class="mt-1 flex items-center justify-between">
                 <span class="text-xs text-muted-foreground">工厂建筑</span>
                 <span class="text-sm font-bold">{{ factoryStore.factory.buildings.length }}</span>
@@ -357,10 +390,14 @@
   import Sonner from '@/components/ui/sonner/Sonner.vue'
   import { BuildingType, TechnologyType } from '@/types/game'
   import { DAY_SECONDS, NIGHT_SECONDS } from '@/config/factory/balance'
+  import { MATERIALS } from '@/config/factory/materials'
+  import { formatNumber } from '@/utils/format'
+  import type { MaterialId } from '@/types/factory'
   import {
     Award,
     Backpack,
     BookOpen,
+    Boxes,
     Clock,
     ListChecks,
     Moon,
@@ -438,6 +475,22 @@
     const minutes = totalMinutes % 60
     return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
   })
+
+  const RESERVE_IDS: MaterialId[] = ['coal', 'ironOre', 'copperOre', 'stone', 'uraniumOre', 'crudeOil']
+  const planetReserves = computed(() =>
+    RESERVE_IDS.map(id => {
+      const current = factoryStore.factory.oreReserve?.[id] ?? 0
+      const max = factoryStore.factory.oreReserveMax?.[id] ?? current
+      return {
+        id,
+        name: MATERIALS[id]?.name ?? id,
+        current,
+        max,
+        percent: max > 0 ? (current / max) * 100 : 0
+      }
+    })
+  )
+  const coalReserve = computed(() => factoryStore.factory.oreReserve?.coal ?? 0)
   const campaignBadge = computed(() =>
     factoryStore.campaignReady.filter(id => !factoryStore.campaignClaimed.includes(id)).length
   )
