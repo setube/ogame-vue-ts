@@ -162,6 +162,8 @@ export function useDayNightTheme(isDark: Ref<boolean>) {
 
   const apply = () => {
     if (typeof document === 'undefined') return
+    const immersive = Boolean(gameStore.dayNightTheme && gameStore.player.backgroundEnabled)
+    document.documentElement.classList.toggle('immersive-ui', immersive)
     if (!gameStore.dayNightTheme) {
       clearOverrides()
       return
@@ -177,7 +179,18 @@ export function useDayNightTheme(isDark: Ref<boolean>) {
     }
   }
 
-  watch([() => gameStore.dayNightTheme, isDark, () => factoryStore.lastTickAt], apply, { immediate: true })
+  watch(
+    [() => gameStore.dayNightTheme, () => gameStore.player.backgroundEnabled, isDark, () => factoryStore.lastTickAt],
+    () => {
+      // 动态昼夜主题固定使用日间模式，避免深色背景再次叠一层夜景色
+      if (gameStore.dayNightTheme && isDark.value) isDark.value = false
+      apply()
+    },
+    { immediate: true }
+  )
   onMounted(apply)
-  onUnmounted(clearOverrides)
+  onUnmounted(() => {
+    clearOverrides()
+    document.documentElement.classList.remove('immersive-ui')
+  })
 }

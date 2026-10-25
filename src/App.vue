@@ -1,9 +1,16 @@
 <template>
+  <!-- 沉浸式昼夜场景：仅在动态主题 + 背景动画同时开启时显示 -->
+  <ScenicBackground v-if="immersive" :phase="factoryStore.lastTickAt" />
+
   <!-- 首页：无侧边栏/头部 -->
-  <RouterView v-if="isHomePage" />
+  <template v-if="isHomePage">
+    <div class="relative z-10">
+      <RouterView />
+    </div>
+  </template>
 
   <!-- 其他页面：完整布局（含侧边栏） -->
-  <SidebarProvider v-else :open="sidebarOpen" @update:open="handleSidebarOpenChange">
+  <SidebarProvider v-else :open="sidebarOpen" class="relative z-10" @update:open="handleSidebarOpenChange">
     <Sidebar collapsible="icon">
       <!-- 标志 -->
       <SidebarHeader class="border-b">
@@ -87,6 +94,38 @@
               </PopoverContent>
             </Popover>
 
+            <Popover>
+              <PopoverTrigger as-child>
+                <button type="button" class="flex w-full items-center justify-between gap-2 rounded-md border border-border/60 bg-background/50 px-2 py-1 text-left text-[11px] transition-colors hover:bg-background">
+                  <span class="flex items-center gap-1 text-muted-foreground"><Boxes class="h-3.5 w-3.5" />星球储量</span>
+                  <span class="tabular-nums" :class="coalReserve <= 0 ? 'text-destructive' : ''">煤 {{ formatNumber(coalReserve) }}</span>
+                </button>
+              </PopoverTrigger>
+              <PopoverContent class="w-72 p-3" side="right" align="start">
+                <div class="mb-2 flex items-center justify-between">
+                  <span class="text-xs font-medium">星球资源总储量</span>
+                  <span class="text-[10px] text-muted-foreground">剩余 / 初始</span>
+                </div>
+                <div class="space-y-2">
+                  <div v-for="entry in planetReserves" :key="entry.id">
+                    <div class="mb-0.5 flex items-center justify-between text-[11px]">
+                      <span>{{ entry.name }}</span>
+                      <span class="tabular-nums" :class="entry.percent <= 0 ? 'text-destructive' : entry.percent < 20 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'">
+                        {{ formatNumber(entry.current) }} / {{ formatNumber(entry.max) }}
+                      </span>
+                    </div>
+                    <div class="h-1 overflow-hidden rounded-full bg-muted">
+                      <div
+                        class="h-full rounded-full"
+                        :class="entry.percent <= 0 ? 'bg-destructive' : entry.percent < 20 ? 'bg-amber-500' : 'bg-primary'"
+                        :style="{ width: `${Math.min(100, entry.percent)}%` }"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
+
             <!-- 工厂周目信息 -->
             <div class="bg-muted/50 rounded-lg p-2">
               <div class="flex items-center justify-between">
@@ -103,38 +142,6 @@
                   第 {{ gameDay }} 天 {{ gameClock }}
                 </span>
               </div>
-
-              <Popover>
-                <PopoverTrigger as-child>
-                  <button type="button" class="mt-1 flex w-full items-center justify-between gap-2 rounded-md border border-border/60 bg-background/50 px-2 py-1 text-left text-[11px] transition-colors hover:bg-background">
-                    <span class="flex items-center gap-1 text-muted-foreground"><Boxes class="h-3.5 w-3.5" />星球储量</span>
-                    <span class="tabular-nums" :class="coalReserve <= 0 ? 'text-destructive' : ''">煤 {{ formatNumber(coalReserve) }}</span>
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent class="w-72 p-3" side="right" align="start">
-                  <div class="mb-2 flex items-center justify-between">
-                    <span class="text-xs font-medium">星球资源总储量</span>
-                    <span class="text-[10px] text-muted-foreground">剩余 / 初始</span>
-                  </div>
-                  <div class="space-y-2">
-                    <div v-for="entry in planetReserves" :key="entry.id">
-                      <div class="mb-0.5 flex items-center justify-between text-[11px]">
-                        <span>{{ entry.name }}</span>
-                        <span class="tabular-nums" :class="entry.percent <= 0 ? 'text-destructive' : entry.percent < 20 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'">
-                          {{ formatNumber(entry.current) }} / {{ formatNumber(entry.max) }}
-                        </span>
-                      </div>
-                      <div class="h-1 overflow-hidden rounded-full bg-muted">
-                        <div
-                          class="h-full rounded-full"
-                          :class="entry.percent <= 0 ? 'bg-destructive' : entry.percent < 20 ? 'bg-amber-500' : 'bg-primary'"
-                          :style="{ width: `${Math.min(100, entry.percent)}%` }"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </PopoverContent>
-              </Popover>
 
               <div class="mt-1 flex items-center justify-between">
                 <span class="text-xs text-muted-foreground">工厂建筑</span>
@@ -167,10 +174,15 @@
         <SidebarMenu>
           <!-- 夜间模式切换 -->
           <SidebarMenuItem>
-            <SidebarMenuButton @click="isDark = !isDark" :tooltip="isDark ? t('sidebar.lightMode') : t('sidebar.darkMode')">
+            <SidebarMenuButton
+              :disabled="gameStore.dayNightTheme"
+              :tooltip="gameStore.dayNightTheme ? '昼夜动态主题开启时固定为日间模式' : isDark ? t('sidebar.lightMode') : t('sidebar.darkMode')"
+              :class="gameStore.dayNightTheme ? 'opacity-40' : ''"
+              @click="!gameStore.dayNightTheme && (isDark = !isDark)"
+            >
               <Sun v-if="isDark" />
               <Moon v-else />
-              <span>{{ isDark ? t('sidebar.lightMode') : t('sidebar.darkMode') }}</span>
+              <span>{{ gameStore.dayNightTheme ? '日间模式已锁定' : isDark ? t('sidebar.lightMode') : t('sidebar.darkMode') }}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
 
@@ -208,8 +220,8 @@
         <main class="flex-1">
           <Transition name="page" mode="out-in">
             <div :key="$route.fullPath" class="h-full">
-              <!-- 背景动画开启时 -->
-              <template v-if="gameStore.player.backgroundEnabled">
+              <!-- 背景动画开启时（沉浸式场景由全局 ScenicBackground 提供） -->
+              <template v-if="gameStore.player.backgroundEnabled && !immersive">
                 <StarsBackground v-if="isDark" :factor="0.05" :speed="50" star-color="#fff" class="h-full">
                   <div class="relative z-10 h-full">
                     <RouterView />
@@ -225,7 +237,7 @@
                 </div>
               </template>
 
-              <!-- 背景动画关闭时 -->
+              <!-- 背景动画关闭或沉浸式：内容直接覆盖在场景/背景之上 -->
               <div v-else class="h-full">
                 <RouterView />
               </div>
@@ -384,6 +396,7 @@
   import FactoryAchievements from '@/components/factory/FactoryAchievements.vue'
   import FactoryLeaderboard from '@/components/factory/FactoryLeaderboard.vue'
   import FactoryRecipeCatalog from '@/components/factory/FactoryRecipeCatalog.vue'
+  import ScenicBackground from '@/components/layout/ScenicBackground.vue'
   import { ACHIEVEMENT_MAP } from '@/config/factory/achievements'
   import { componentToastIcon } from '@/utils/toastIcons'
   import ChatPanel from '@/components/chat/ChatPanel.vue'
@@ -466,6 +479,7 @@
   const planet = computed(() => gameStore.currentPlanet)
 
   const offlinePending = computed(() => (factoryStore.offlineSeconds ?? 0) > 0)
+  const immersive = computed(() => Boolean(gameStore.dayNightTheme && gameStore.player.backgroundEnabled))
   const gameDay = computed(() => Math.floor(factoryStore.lastTickAt / DAY_SECONDS) + 1)
   const isNightTime = computed(() => factoryStore.lastTickAt % DAY_SECONDS >= DAY_SECONDS - NIGHT_SECONDS)
   const gameClock = computed(() => {

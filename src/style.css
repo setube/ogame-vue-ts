@@ -137,7 +137,7 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* 滚动条样式 */
+  /* 滚动条样�?*/
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
@@ -156,7 +156,7 @@
   }
 }
 
-/* 自定义动画 */
+/* 自定义动�?*/
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -173,7 +173,7 @@
   animation: fade-in 0.3s ease-out;
 }
 
-/* 侧边栏导航按钮悬停效果 */
+/* 侧边栏导航按钮悬停效�?*/
 aside nav a {
   transition: all 0.2s ease;
 }
@@ -199,7 +199,7 @@ aside nav a:hover button {
   animation: pulse-resource 2s ease-in-out infinite;
 }
 
-/* Popover 和 Tooltip 样式修复 - 使用硬编码颜色 */
+/* Popover �?Tooltip 样式修复 - 使用硬编码颜�?*/
 .popover-content-custom {
   background-color: oklch(0.15 0.02 264.695) !important;
   color: oklch(0.984 0.003 247.858) !important;
@@ -223,7 +223,7 @@ aside nav a:hover button {
   color: oklch(0.95 0.008 85) !important;
 }
 
-/* 修复 Edge-to-Edge 模式下 Portal 容器的定位问题 */
+/* 修复 Edge-to-Edge 模式�?Portal 容器的定位问�?*/
 [data-reka-portal],
 [data-radix-portal] {
   position: fixed !important;
@@ -241,9 +241,69 @@ aside nav a:hover button {
   pointer-events: auto;
 }
 
-/* 星系沉浸页：锁定页面滚动，避免穿透 */
+/* 星系沉浸页：锁定页面滚动，避免穿�?*/
 html.galaxy-immersive,
 html.galaxy-immersive body {
   overflow: hidden !important;
   overscroll-behavior: none;
+}
+/* ����ʽ��ҹ���⣺������ҹ�����뱳������ͬʱ���� */
+html.immersive-ui,
+html.immersive-ui body,
+html.immersive-ui #app {
+  background: transparent !important;
+}
+
+html.immersive-ui .home-page {
+  background: transparent !important;
+}
+
+html.immersive-ui .galaxy-view {
+  background: transparent !important;
+}
+
+html.immersive-ui .bg-sidebar {
+  background-color: color-mix(in oklab, var(--sidebar) 78%, transparent) !important;
+  backdrop-filter: blur(22px) saturate(1.15);
+}
+
+html.immersive-ui header.bg-card {
+  background-color: color-mix(in oklab, var(--card) 72%, transparent) !important;
+  backdrop-filter: blur(20px) saturate(1.15);
+}
+
+html.immersive-ui .bg-card {
+  background-color: color-mix(in oklab, var(--card) 82%, transparent) !important;
+  backdrop-filter: blur(16px) saturate(1.12);
+}
+
+html.immersive-ui .bg-popover {
+  background-color: color-mix(in oklab, var(--popover) 90%, transparent) !important;
+  backdrop-filter: blur(22px) saturate(1.15);
+}
+
+html.immersive-ui .bg-muted {
+  background-color: color-mix(in oklab, var(--muted) 65%, transparent) !important;
+}
+
+html.immersive-ui [role="dialog"] {
+  background-color: color-mix(in oklab, var(--background) 90%, transparent) !important;
+  backdrop-filter: blur(26px) saturate(1.1);
+}
+
+html.immersive-ui input,
+html.immersive-ui textarea,
+html.immersive-ui select {
+  background-color: color-mix(in oklab, var(--background) 68%, transparent) !important;
+  backdrop-filter: blur(10px);
+}
+
+html.immersive-ui .shadow-2xl,
+html.immersive-ui .shadow-xl,
+html.immersive-ui .shadow-lg {
+  box-shadow: 0 18px 55px rgba(8, 14, 32, 0.24) !important;
+}
+
+html.immersive-ui main.bg-background {
+  background-color: transparent !important;
 }

@@ -19,6 +19,8 @@ export const useTheme = () => {
       const savedTheme = gameStore.isDark as Theme
       isDark.value = savedTheme === 'dark'
     }
+    // 昼夜动态主题固定为日间模式，避免用户上次的夜间模式残留
+    if (gameStore.dayNightTheme) isDark.value = false
     applyTheme()
   })
 

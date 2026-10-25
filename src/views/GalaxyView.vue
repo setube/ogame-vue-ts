@@ -1,5 +1,5 @@
 <template>
-  <div class="fixed inset-0 z-[45] overflow-hidden bg-background" @contextmenu.prevent="closeFocus">
+  <div class="galaxy-view fixed inset-0 z-[45] overflow-hidden bg-background" @contextmenu.prevent="closeFocus">
     <Galaxy25DMap
       ref="mapRef"
       :view="mapView"

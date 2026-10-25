@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-background to-muted/50 p-4">
+  <div class="home-page min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-background to-muted/50 p-4">
     <!-- Logo 和标题 -->
     <div class="text-center mb-6 sm:mb-8 animate-fade-in">
       <BrandLogo class="w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-4" />

@@ -157,18 +157,6 @@
             <option v-for="option in powerPriorityOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
           </select>
         </div>
-
-        <!-- 实验性昼夜主题 -->
-        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border rounded-lg gap-3">
-          <div class="space-y-1 flex-1">
-            <h3 class="flex items-center gap-2 font-medium">
-              昼夜动态主题
-              <Badge variant="outline" class="text-[9px] font-normal">实验性</Badge>
-            </h3>
-            <p class="text-sm text-muted-foreground">根据游戏内白天/夜晚缓慢调整整个界面的背景、文字与边框配色。</p>
-          </div>
-          <Switch :checked="gameStore.dayNightTheme" @update:checked="(value: boolean) => (gameStore.dayNightTheme = value)" />
-        </div>
       </CardContent>
     </Card>
 
@@ -305,10 +293,25 @@
         <!-- 背景动画 -->
         <div class="flex items-center justify-between p-4 border rounded-lg">
           <div class="space-y-1">
-            <h3 class="font-medium">{{ t('settings.backgroundAnimation') }}</h3>
-            <p class="text-sm text-muted-foreground">{{ t('settings.backgroundAnimationDesc') }}</p>
+            <h3 class="flex items-center gap-2 font-medium">
+              {{ t('settings.backgroundAnimation') }}
+              <Badge variant="outline" class="text-[9px] font-normal">实验性</Badge>
+            </h3>
+            <p class="text-sm text-muted-foreground">开启后显示星空/粒子背景；与昼夜动态主题同时开启时，联动为日升日落、星空月夜与银河。</p>
           </div>
           <Switch :checked="gameStore.player.backgroundEnabled ?? false" @update:checked="updateBackgroundSetting" />
+        </div>
+
+        <!-- 实验性昼夜主题 -->
+        <div class="flex flex-col gap-3 p-4 border rounded-lg sm:flex-row sm:items-center sm:justify-between">
+          <div class="space-y-1 flex-1">
+            <h3 class="flex items-center gap-2 font-medium">
+              昼夜动态主题
+              <Badge variant="outline" class="text-[9px] font-normal">实验性</Badge>
+            </h3>
+            <p class="text-sm text-muted-foreground">从 UI 层面平滑切换昼夜主题；开启后固定为日间模式，并禁用普通日间/夜间切换。</p>
+          </div>
+          <Switch :checked="gameStore.dayNightTheme" @update:checked="updateDayNightTheme" />
         </div>
       </CardContent>
     </Card>
@@ -380,6 +383,7 @@
   import { useGameStore } from '@/stores/gameStore'
   import { useNetStore } from '@/stores/netStore'
   import { useFactoryStore } from '@/stores/factoryStore'
+  import { useTheme } from '@/composables/useTheme'
   import type { PowerSourceKey } from '@/types/factory'
   import { Badge } from '@/components/ui/badge'
   import { useI18n } from '@/composables/useI18n'
@@ -430,6 +434,7 @@
   const gameStore = useGameStore()
   const netStore = useNetStore()
   const factoryStore = useFactoryStore()
+  const { isDark } = useTheme()
   const router = useRouter()
 
   const fileInputRef = ref<HTMLInputElement>()
@@ -709,6 +714,14 @@
     const value = (event.target as HTMLSelectElement).value
     const option = powerPriorityOptions.find(item => item.value === value)
     if (option) factoryStore.setPowerPriority(option.order)
+  }
+
+  const updateDayNightTheme = (value: boolean) => {
+    gameStore.dayNightTheme = value
+    if (value) {
+      isDark.value = false
+      gameStore.isDark = 'light'
+    }
   }
 
   // 确认操作
