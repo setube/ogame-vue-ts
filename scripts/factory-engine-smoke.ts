@@ -23,6 +23,13 @@ import { createFactoryAccount, tickFactoryAccount } from '@/logic/factory/accoun
 import { applyTemplateAccount, bindTechAccount, cancelResearchAccount, saveTemplateAccount } from '@/logic/factory/actions'
 import { nextAutoWaveAccount } from '@/logic/factory/actions'
 import { TECH_MAP } from '@/config/factory/techs'
+import {
+  darkMatterRatePerHour,
+  fleetCombatPower,
+  shipCargoCapacity,
+  solarSatellitePower,
+  spyScanCooldownMultiplier
+} from '@/logic/factory/ships'
 
 function ctx(now = 0): FactoryContext {
   return { now, preset: 'standard', techs: [], infinite: { mining: 0, smelting: 0, logistics: 0, weapon: 0 } }
@@ -316,6 +323,31 @@ function ctx(now = 0): FactoryContext {
   state.stock.coal = 1000
   tickFactory(state, ctx(1))
   assert.ok((state.researchProgress.automation ?? 0) > 0, '有电后实验室应推进研究')
+}
+
+// ---------- 2.8 太阳能卫星计入光电 ----------
+{
+  const state = createFactoryState('standard')
+  const mine = addBuilding(state, 'mine')!
+  setOreSlot(state, mine.id, 0, 'ironOre')
+  const satelliteCtx = ctx(0)
+  satelliteCtx.satellitePower = 90
+  tickFactory(state, satelliteCtx)
+  assert.equal(state.powerStats?.solar.installed, 90, '太阳能卫星应计入光电装机')
+  assert.equal(state.powerStats?.solar.available, 90, '白天太阳能卫星应可发电')
+  const nightCtx = ctx(DAY_SECONDS - NIGHT_SECONDS)
+  nightCtx.satellitePower = 90
+  tickFactory(state, nightCtx)
+  assert.equal(state.powerStats?.solar.available, 0, '夜间太阳能卫星不应发电')
+}
+
+// ---------- 2.9 舰船功能数值 ----------
+{
+  assert.equal(shipCargoCapacity({ 小型货船: 1, 大型货船: 1, 回收船: 1 }), 3900, '所有货舱舰船都应计入运力')
+  assert.equal(solarSatellitePower({ 太阳能卫星: 3 }), 30, '太阳能卫星应每颗提供 10kW')
+  assert.equal(darkMatterRatePerHour({ 暗物质采集船: 2 }), 2, '暗物质采集船应每小时产 1 暗物质')
+  assert.equal(spyScanCooldownMultiplier({ 间谍卫星: 3 }), 0.85, '间谍卫星应缩短扫描冷却')
+  assert.equal(fleetCombatPower({ 轻型战斗机: 2, 死星: 1 }), 30, '战斗舰应计入舰队战斗力')
 }
 
 // ---------- 3. 研究：实验室消耗科技包推进科技 ----------

@@ -12,6 +12,7 @@ import { CAMPAIGN_QUESTS } from '@/config/factory/campaign'
 import { ACHIEVEMENT_MAP } from '@/config/factory/achievements'
 import { WAVE_COOLDOWN_MINUTES } from '@/config/factory/balance'
 import { addRep, REP_BONUS_DIVISOR, type FactionId, type FreeFleetEvent } from './factions'
+import { darkMatterRatePerHour, solarSatellitePower } from './ships'
 import type { MaterialId } from '@/types/factory'
 
 /**
@@ -92,7 +93,8 @@ const contextOf = (account: FactoryAccount) => ({
   now: account.lastTickAt,
   preset: account.preset,
   techs: account.factory.techs,
-  infinite: account.factory.infiniteResearch
+  infinite: account.factory.infiniteResearch,
+  satellitePower: solarSatellitePower(account.ships)
 })
 
 /** 读取派系声望 */
@@ -252,6 +254,9 @@ export const tickFactoryAccount = (account: FactoryAccount, seconds: number): vo
         account.factory.stock[op.ore] = Math.min(cap, (account.factory.stock[op.ore] ?? 0) + result.shipped)
       }
     }
+
+    const darkMatterRate = darkMatterRatePerHour(account.ships)
+    if (darkMatterRate > 0) account.darkMatter += (darkMatterRate * step) / 3600
 
     if (!account.market.global && account.lastTickAt >= account.market.nextMatchAt) {
       expireOrders(account.market, account.factory, account.lastTickAt)

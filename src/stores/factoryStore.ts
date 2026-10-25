@@ -17,6 +17,7 @@ import {
   tickFactoryAccount
 } from '@/logic/factory/account'
 import { previewHpAccount, waveCapAccount, waveCooldownLeftAccount, nextAutoWaveAccount } from '@/logic/factory/actions'
+import { shipCargoCapacity } from '@/logic/factory/ships'
 import { dispatchCommand } from '@/core/runtime'
 
 /**
@@ -270,8 +271,7 @@ export const useFactoryStore = defineStore('factory', {
 
     /** 可用货舱容量（只读） */
     totalCargo(): number {
-      const account = accountOf()
-      return (account.ships['小型货船'] ?? 0) * 600 + (account.ships['大型货船'] ?? 0) * 2500
+      return shipCargoCapacity(accountOf().ships)
     },
 
     assignCargo(id: string, cargo: number) {

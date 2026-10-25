@@ -65,6 +65,8 @@ export interface FactoryContext {
   techs: TechId[]
   /** 无限研究等级 */
   infinite: Record<InfiniteResearchId, number>
+  /** 太阳能卫星提供的光电装机（kW），由账户层传入 */
+  satellitePower?: number
 }
 
 export interface TickReport {
@@ -508,6 +510,9 @@ export function fluidThroughput(state: PlanetFactory): number {
 /** 电力：燃料/水结算后的各来源装机与可用功率 */
 function powerSources(state: PlanetFactory, ctx: FactoryContext, dt: number) {
   const stats = emptyPowerStats()
+  const satellitePower = Math.max(0, ctx.satellitePower ?? 0)
+  stats.solar.installed += satellitePower
+  if (ctx.now % DAY_SECONDS < DAY_SECONDS - NIGHT_SECONDS) stats.solar.available += satellitePower
   for (const b of state.buildings) {
     if (!b.enabled) continue
     const def = BUILDINGS[b.type]

@@ -186,5 +186,13 @@ export const CYCLE_RARE_ORE_FACTOR = 0.1
 export const TRANSPORT_SPEED = 1000
 export const OUTPOST_MAX_BUILDINGS = 32
 
+/** 太阳能卫星：每颗提供给母星光电的功率（kW） */
+export const SOLAR_SATELLITE_POWER = 10
+/** 暗物质采集船：每小时暗物质产量 */
+export const DARK_MATTER_PER_HARVESTER_PER_HOUR = 1
+/** 间谍卫星：每颗降低星图扫描冷却的比例，最低保留 40% */
+export const SPY_SATELLITE_SCAN_BONUS = 0.05
+export const SPY_SATELLITE_SCAN_FLOOR = 0.4
+
 /** 无限研究初始等级 */
 export const INITIAL_INFINITE: Record<InfiniteResearchId, number> = { mining: 0, smelting: 0, logistics: 0, weapon: 0 }

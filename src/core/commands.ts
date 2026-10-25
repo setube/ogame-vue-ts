@@ -24,6 +24,7 @@ import type { BuildingId, EquipmentId, InfiniteResearchId, LaunchSelection, Mate
 import type { OrderSide } from '@/logic/factory/market'
 import type { FreeFleetEventType } from '@/logic/factory/factions'
 import * as factoryActions from '@/logic/factory/actions'
+import { spyScanCooldownMultiplier } from '@/logic/factory/ships'
 import * as globalMarket from '@/logic/factory/globalMarket'
 
 /** 星图扫描：同一恒星系的冷却时间 */
@@ -189,7 +190,8 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
       if (!Number.isFinite(hops)) return fail('errors.scanOutOfRange')
 
       const existing = player.discoveredSystems?.[target.id]
-      if (existing && now - existing.at < GALAXY_SCAN_COOLDOWN_MS) return fail('errors.scanCooldown')
+      const scanCooldown = GALAXY_SCAN_COOLDOWN_MS * spyScanCooldownMultiplier(player.factory.ships)
+      if (existing && now - existing.at < scanCooldown) return fail('errors.scanCooldown')
 
       const scans = (existing?.scans ?? 0) + 1
       player.discoveredSystems = {

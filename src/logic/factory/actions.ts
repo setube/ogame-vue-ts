@@ -24,6 +24,7 @@ import {
   storageCap,
   upgradeBuilding
 } from './engine'
+import { shipCargoCapacity } from './ships'
 import { BUILDINGS, SHIP_COSTS, INFINITE_RESEARCH, TECH_MAP, RECIPE_MAP } from '@/config/factory'
 import { createOutpost, MAX_OUTPOSTS } from './outposts'
 import {
@@ -93,7 +94,17 @@ export const colonizeAccount = (account: FactoryAccount, name: string, ore: Mate
   if ((account.ships['殖民船'] ?? 0) < 1) return false
   account.ships['殖民船'] = (account.ships['殖民船'] ?? 0) - 1
   account.outposts.push(createOutpost(name, ore, account.preset))
+  clampOutpostCargo(account)
   return true
+}
+
+/** 殖民船消耗后重新压紧各前哨的运力分配，避免总分配超过舰队货舱 */
+const clampOutpostCargo = (account: FactoryAccount): void => {
+  let remaining = shipCargoCapacity(account.ships)
+  for (const op of account.outposts) {
+    op.cargo = Math.max(0, Math.min(op.cargo, remaining))
+    remaining -= op.cargo
+  }
 }
 
 export const buildOutpostMineAccount = (account: FactoryAccount, id: string, levels = 1): boolean => {
@@ -137,7 +148,7 @@ export const assignCargoAccount = (account: FactoryAccount, id: string, cargo: n
   const op = account.outposts.find(o => o.id === id)
   if (!op) return false
   const used = account.outposts.filter(o => o.id !== id).reduce((a, o) => a + o.cargo, 0)
-  const totalCargo = (account.ships['小型货船'] ?? 0) * 600 + (account.ships['大型货船'] ?? 0) * 2500
+  const totalCargo = shipCargoCapacity(account.ships)
   op.cargo = Math.max(0, Math.min(cargo, totalCargo - used))
   return true
 }

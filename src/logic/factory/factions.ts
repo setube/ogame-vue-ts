@@ -105,7 +105,7 @@ export function createEvent(type: FreeFleetEventType, now: number): FreeFleetEve
 }
 
 /** 战斗舰集合（领取劫掠/商队需有舰队） */
-export const COMBAT_SHIPS = ['轻型战斗机', '重型战斗机', '巡洋舰', '战列舰', '战列巡洋舰', '轰炸机', '驱逐舰']
+export const COMBAT_SHIPS = ['轻型战斗机', '重型战斗机', '巡洋舰', '战列舰', '战列巡洋舰', '轰炸机', '驱逐舰', '死星']
 
 /** 是否有战斗舰 */
 export function hasCombatShip(ships: Record<string, number>): boolean {

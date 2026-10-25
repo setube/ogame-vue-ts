@@ -38,11 +38,31 @@ export function createOutpost(name: string, ore: MaterialId, preset: OrePresetKe
   }
 }
 
+export const OUTPOST_BASE_POWER = 300
+export const OUTPOST_MINE_POWER = 100
+export const OUTPOST_SOLAR_POWER = 200
+
+/** 前哨可用电力（kW） */
+export function outpostPower(o: Outpost): number {
+  return OUTPOST_BASE_POWER + o.solarLevel * OUTPOST_SOLAR_POWER
+}
+
+/** 前哨矿井用电需求（kW） */
+export function outpostPowerDemand(o: Outpost): number {
+  return o.mineSlots * OUTPOST_MINE_POWER
+}
+
+/** 前哨供电满足率，0~1 */
+export function outpostPowerRatio(o: Outpost): number {
+  const demand = outpostPowerDemand(o)
+  return demand <= 0 ? 1 : Math.max(0, Math.min(1, outpostPower(o) / demand))
+}
+
 export function outpostYieldRate(o: Outpost): number {
   if (o.mineSlots <= 0) return 0
   const ratio = o.reserveMax > 0 ? o.reserve / o.reserveMax : 1
   const efficiency = ratio > 0.4 ? 1 : ratio > 0.2 ? 0.5 : 0.2
-  return MINE_YIELD_PER_SLOT * o.mineSlots * efficiency
+  return MINE_YIELD_PER_SLOT * o.mineSlots * efficiency * outpostPowerRatio(o)
 }
 
 /** 每分钟运回量 */

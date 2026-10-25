@@ -1,100 +1,178 @@
 <template>
-  <div :class="props.embedded ? '' : 'container mx-auto p-4 sm:p-6'">
-    <!-- 舰船 -->
-    <div class="mb-2 flex items-center gap-2">
-      <h3 class="text-sm font-medium">舰船池</h3>
-      <span class="text-xs text-muted-foreground">总货舱 {{ store.totalCargo() }} · 分配 {{ assignedCargo }}</span>
+  <div :class="props.embedded ? 'space-y-4' : 'container mx-auto space-y-4 p-4 sm:p-6'">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h2 class="text-xl font-bold">前哨站</h2>
+        <p class="text-xs text-muted-foreground">建立采矿殖民地，配置运输航线，并从这里打造你的舰队。</p>
+      </div>
+      <Badge variant="outline" class="w-fit text-[10px]">前哨 {{ store.outposts.length }} / {{ MAX_OUTPOSTS }}</Badge>
     </div>
-    <div class="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-      <Card v-for="(def, name) in SHIP_COSTS" :key="name" :class="!def.hull && !def.weapon ? '' : ''">
-        <CardContent class="space-y-2 p-3">
-          <div class="flex items-center justify-between">
-            <span class="text-sm font-medium">{{ name }}</span>
-            <Badge variant="secondary" class="text-[10px]">{{ store.ships[name] ?? 0 }}</Badge>
+
+    <div class="grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <Card><CardContent class="flex items-center gap-3 p-3">
+        <div class="rounded-md bg-primary/10 p-2 text-primary"><Route class="h-4 w-4" /></div>
+        <div class="min-w-0"><div class="text-[10px] text-muted-foreground">总运输容量</div><div class="truncate text-sm font-semibold tabular-nums">{{ formatNumber(totalCargo) }}</div></div>
+      </CardContent></Card>
+      <Card><CardContent class="flex items-center gap-3 p-3">
+        <div class="rounded-md bg-primary/10 p-2 text-primary"><Pickaxe class="h-4 w-4" /></div>
+        <div class="min-w-0"><div class="text-[10px] text-muted-foreground">前哨总产出</div><div class="truncate text-sm font-semibold tabular-nums">{{ totalYield.toFixed(1) }}/s</div></div>
+      </CardContent></Card>
+      <Card><CardContent class="flex items-center gap-3 p-3">
+        <div class="rounded-md bg-amber-500/10 p-2 text-amber-600 dark:text-amber-400"><Sun class="h-4 w-4" /></div>
+        <div class="min-w-0"><div class="text-[10px] text-muted-foreground">太阳能卫星供电</div><div class="truncate text-sm font-semibold tabular-nums">{{ formatPower(solarPower) }}</div></div>
+      </CardContent></Card>
+      <Card><CardContent class="flex items-center gap-3 p-3">
+        <div class="rounded-md bg-sky-500/10 p-2 text-sky-600 dark:text-sky-400"><Swords class="h-4 w-4" /></div>
+        <div class="min-w-0"><div class="text-[10px] text-muted-foreground">舰队战斗力</div><div class="truncate text-sm font-semibold tabular-nums">{{ formatNumber(combatPower) }}</div></div>
+      </CardContent></Card>
+    </div>
+
+    <Card>
+      <CardHeader class="pb-2">
+        <CardTitle class="flex items-center gap-2 text-sm"><Flag class="h-4 w-4 text-primary" />建立前哨</CardTitle>
+        <CardDescription class="text-xs">消耗一艘殖民船，在选定的矿种上建立新的采矿前哨。</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div class="grid gap-2 md:grid-cols-[1fr_12rem_auto]">
+          <Input v-model="newName" class="h-9" placeholder="前哨名称" />
+          <Select v-model="newOre">
+            <SelectTrigger class="h-9 w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="ore in OUTPOST_ORES" :key="ore" :value="ore">{{ MATERIALS[ore].name }}</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button class="h-9 gap-1" :disabled="!canColonize" @click="onColonize"><Plus class="h-4 w-4" />建立前哨</Button>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+          <Badge :variant="colonyShips > 0 ? 'secondary' : 'destructive'" class="text-[10px]">殖民船 ×{{ colonyShips }}</Badge>
+          <span>前哨上限 {{ store.outposts.length }} / {{ MAX_OUTPOSTS }}</span>
+          <span v-if="colonyShips <= 0" class="text-destructive">需要先在下方建造一艘殖民船</span>
+        </div>
+      </CardContent>
+    </Card>
+
+    <div>
+      <h3 class="text-sm font-semibold">采矿前哨</h3>
+      <p class="text-[11px] text-muted-foreground">升级矿井、仓库和太阳能，让矿区稳定供电并高效运回。</p>
+    </div>
+
+    <div v-if="!store.outposts.length" class="rounded-lg border border-dashed p-8 text-center text-xs text-muted-foreground">
+      还没有前哨。建造殖民船后，在上方选择矿种建立第一座前哨。
+    </div>
+
+    <div v-else class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <Card v-for="op in store.outposts" :key="op.id">
+        <CardHeader class="pb-2">
+          <CardTitle class="flex items-center justify-between gap-2 text-sm">
+            <span class="flex min-w-0 items-center gap-1.5"><FactoryIcon :id="op.ore" size="md" class="text-foreground" /><span class="truncate">{{ op.name }}</span></span>
+            <Badge variant="outline" class="shrink-0 text-[10px]">{{ MATERIALS[op.ore].name }}</Badge>
+          </CardTitle>
+          <CardDescription class="flex items-center justify-between gap-2 text-[11px]">
+            <span>矿脉 {{ formatNumber(op.reserve) }} / {{ formatNumber(op.reserveMax) }}</span>
+            <span class="tabular-nums">{{ reservePercent(op).toFixed(0) }}%</span>
+          </CardDescription>
+          <Progress :model-value="reservePercent(op)" class="mt-1 h-1.5" />
+        </CardHeader>
+        <CardContent class="space-y-3">
+          <div class="grid grid-cols-3 gap-1.5 text-center text-[10px]">
+            <div class="rounded-md border bg-muted/20 p-1.5"><div class="text-muted-foreground">产出</div><div class="font-semibold tabular-nums">{{ outpostYieldRate(op).toFixed(1) }}/s</div></div>
+            <div class="rounded-md border bg-muted/20 p-1.5"><div class="text-muted-foreground">待运</div><div class="font-semibold tabular-nums">{{ formatNumber(op.stock) }}</div></div>
+            <div class="rounded-md border bg-muted/20 p-1.5"><div class="text-muted-foreground">运回</div><div class="font-semibold tabular-nums">{{ (transportRatePerMinute(op) / 60).toFixed(1) }}/s</div></div>
           </div>
-          <div class="flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
-            <span v-if="def.hull">舰体 {{ def.hull }}</span>
-            <span v-if="def.thruster">推进 {{ def.thruster }}</span>
-            <span v-if="def.weapon">武器 {{ def.weapon }}</span>
-            <span v-if="def.shield">护盾 {{ def.shield }}</span>
-            <span v-if="def.cargo" class="text-primary">货舱 {{ def.cargo }}</span>
+
+          <div class="rounded-md border p-2">
+            <div class="mb-1 flex items-center justify-between text-[10px]">
+              <span class="flex items-center gap-1 font-medium"><Zap class="h-3 w-3 text-amber-500" />前哨供电</span>
+              <span :class="outpostPowerRatio(op) < 1 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'">
+                {{ Math.round(outpostPowerRatio(op) * 100) }}% · {{ formatNumber(outpostPower(op)) }}/{{ formatNumber(outpostPowerDemand(op)) }} kW
+              </span>
+            </div>
+            <Progress :model-value="outpostPowerRatio(op) * 100" class="h-1.5" />
+            <div class="mt-1 text-[10px] text-muted-foreground">矿井 {{ op.mineSlots }} 槽 · 仓库 Lv{{ op.warehouseLevel }} · 太阳能 Lv{{ op.solarLevel }}</div>
           </div>
-          <Button size="sm" class="w-full" :disabled="!affordShip(def)" @click="onBuildShip(name)">建造</Button>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 rounded-md border px-2 py-1.5">
+              <div class="min-w-0"><div class="text-[11px] font-medium">矿井 +1</div><div class="text-[10px] text-muted-foreground">增加 1 个采矿槽 · 需要 100kW</div></div>
+              <div class="flex shrink-0 items-center gap-1.5">
+                <MaterialToken id="ironPlate" :amount="20" size="xs" /><MaterialToken id="stone" :amount="10" size="xs" />
+                <Button size="sm" class="h-7 px-2 text-[10px]" :disabled="!canAfford({ ironPlate: 20, stone: 10 })" @click="upgradeMine(op)">升级</Button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 rounded-md border px-2 py-1.5">
+              <div class="min-w-0"><div class="text-[11px] font-medium">仓库 +1</div><div class="text-[10px] text-muted-foreground">容量 +5,000 · 当前 {{ formatNumber(outpostStockCap(op)) }}</div></div>
+              <div class="flex shrink-0 items-center gap-1.5">
+                <MaterialToken id="ironPlate" :amount="50" size="xs" /><MaterialToken id="stoneBrick" :amount="20" size="xs" />
+                <Button size="sm" class="h-7 px-2 text-[10px]" :disabled="!canAfford({ ironPlate: 50, stoneBrick: 20 })" @click="upgradeWarehouse(op)">升级</Button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 rounded-md border px-2 py-1.5">
+              <div class="min-w-0"><div class="text-[11px] font-medium">太阳能 +1</div><div class="text-[10px] text-muted-foreground">前哨供电 +200kW</div></div>
+              <div class="flex shrink-0 items-center gap-1.5">
+                <MaterialToken id="solarPanel" :amount="10" size="xs" />
+                <Button size="sm" class="h-7 px-2 text-[10px]" :disabled="!canAfford({ solarPanel: 10 })" @click="upgradeSolar(op)">升级</Button>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-md border p-2">
+            <div class="mb-1 flex items-center justify-between text-[10px]"><span class="font-medium">运输运力分配</span><span class="text-muted-foreground">可用 {{ formatNumber(availableCargo(op)) }}</span></div>
+            <div class="flex items-center gap-1.5">
+              <Input :model-value="String(op.cargo)" type="number" min="0" :max="availableCargo(op) + op.cargo" class="h-8 text-xs" @change="onCargoInput(op.id, $event)" />
+              <Button variant="outline" size="sm" class="h-8 shrink-0 text-[10px]" @click="maxCargo(op)">最大</Button>
+            </div>
+            <div class="mt-1 text-[10px] text-muted-foreground">单程 {{ formatNumber(op.distance) }} · 运回 {{ transportRatePerMinute(op).toFixed(1) }}/分</div>
+          </div>
         </CardContent>
       </Card>
     </div>
 
-    <!-- 前哨 -->
-    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
-        <h3 class="text-sm font-medium">采矿前哨</h3>
-        <span class="text-xs text-muted-foreground">{{ store.outposts.length }} / {{ MAX_OUTPOSTS }}</span>
+    <div class="flex flex-wrap items-end justify-between gap-2 pt-1">
+      <div>
+        <h3 class="text-sm font-semibold">舰船船坞</h3>
+        <p class="text-[11px] text-muted-foreground">所有舰船都有实际用途：战斗、运输、殖民或特种支援。</p>
       </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <Input v-model="newName" class="h-8 w-32" placeholder="前哨名称" />
-        <Select v-model="newOre">
-          <SelectTrigger class="h-8 w-28"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="ore in OUTPOST_ORES" :key="ore" :value="ore">{{ MATERIALS[ore].name }}</SelectItem>
-          </SelectContent>
-        </Select>
-        <Button size="sm" :disabled="store.outposts.length >= MAX_OUTPOSTS" @click="onColonize">殖民</Button>
+      <div class="flex flex-wrap gap-1">
+        <Button v-for="filter in shipFilters" :key="filter.id" size="sm" :variant="shipFilter === filter.id ? 'secondary' : 'ghost'" class="h-7 gap-1 px-2 text-[10px]" @click="shipFilter = filter.id">
+          <component :is="filter.icon" class="h-3 w-3" />{{ filter.label }}
+        </Button>
       </div>
     </div>
-    <div v-if="!store.outposts.length" class="rounded-md border border-dashed p-6 text-center text-xs text-muted-foreground">
-      先建造一艘殖民船，再派遣建立前哨
+
+    <div class="rounded-lg border bg-muted/20 p-3">
+      <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
+        <span class="flex items-center gap-1"><Package class="h-3.5 w-3.5 text-primary" />运力 {{ formatNumber(totalCargo) }}</span>
+        <span class="flex items-center gap-1"><Sun class="h-3.5 w-3.5 text-amber-500" />光电 +{{ formatPower(solarPower) }}</span>
+        <span class="flex items-center gap-1"><Sparkles class="h-3.5 w-3.5 text-sky-500" />暗物质 +{{ darkMatterRate.toFixed(2) }}/小时</span>
+        <span class="flex items-center gap-1"><Eye class="h-3.5 w-3.5 text-sky-500" />扫描冷却 ×{{ spyCooldown.toFixed(2) }}</span>
+        <span class="flex items-center gap-1"><Swords class="h-3.5 w-3.5 text-primary" />战斗力 {{ formatNumber(combatPower) }}</span>
+      </div>
     </div>
+
     <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-      <Card v-for="op in store.outposts" :key="op.id">
-        <CardHeader class="pb-2">
-          <CardTitle class="flex items-center justify-between text-sm">
-            <span class="flex items-center gap-1.5">
-              <FactoryIcon :id="op.ore" size="md" class="text-foreground" />{{ op.name }}
-            </span>
-            <Badge variant="outline" class="text-[10px]">{{ MATERIALS[op.ore].name }}</Badge>
-          </CardTitle>
-          <CardDescription class="text-xs">
-            矿脉 {{ formatNumber(op.reserve) }} / {{ formatNumber(op.reserveMax) }}
-          </CardDescription>
-        </CardHeader>
-        <CardContent class="space-y-3">
-          <div class="grid grid-cols-3 gap-2 text-center text-xs">
-            <div class="rounded-md border p-2">
-              <div class="text-muted-foreground">产量</div>
-              <div class="font-medium tabular-nums">{{ yieldRate(op).toFixed(1) }}/s</div>
+      <Card v-for="ship in filteredShips" :key="ship.name">
+        <CardContent class="space-y-2.5 p-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex min-w-0 items-center gap-2">
+              <div class="rounded-md bg-primary/10 p-1.5 text-primary"><component :is="ship.icon" class="h-4 w-4" /></div>
+              <div class="min-w-0"><div class="truncate text-sm font-semibold">{{ ship.name }}</div><div class="text-[10px] text-muted-foreground">{{ ship.meta.roleLabel }}</div></div>
             </div>
-            <div class="rounded-md border p-2">
-              <div class="text-muted-foreground">待运</div>
-              <div class="font-medium tabular-nums">{{ formatNumber(op.stock) }}</div>
-            </div>
-            <div class="rounded-md border p-2">
-              <div class="text-muted-foreground">运回</div>
-              <div class="font-medium tabular-nums">{{ (transportRate(op) / 60).toFixed(1) }}/s</div>
-            </div>
+            <Badge variant="secondary" class="shrink-0 text-[10px]">×{{ shipCount(ship.name) }}</Badge>
           </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs text-muted-foreground">矿井 {{ op.mineSlots }} 槽</span>
-            <span class="text-xs text-muted-foreground">仓库 Lv{{ op.warehouseLevel }}</span>
-            <span class="text-xs text-muted-foreground">太阳能 Lv{{ op.solarLevel }}</span>
+          <p class="text-[11px] leading-snug text-muted-foreground">{{ ship.meta.description }}</p>
+          <div class="rounded-md bg-primary/5 px-2 py-1 text-[10px] font-medium text-primary">{{ ship.meta.effect }}</div>
+          <div class="flex flex-wrap gap-1">
+            <Badge v-if="ship.def.weapon" variant="outline" class="text-[9px]">武器 {{ ship.def.weapon }}</Badge>
+            <Badge v-if="ship.def.shield" variant="outline" class="text-[9px]">护盾 {{ ship.def.shield }}</Badge>
+            <Badge v-if="ship.def.hull" variant="outline" class="text-[9px]">船体 {{ ship.def.hull }}</Badge>
+            <Badge v-if="ship.def.thruster" variant="outline" class="text-[9px]">推进 {{ ship.def.thruster }}</Badge>
+            <Badge v-if="ship.def.cargo" variant="outline" class="text-[9px] text-primary">货舱 {{ ship.def.cargo }}</Badge>
           </div>
-
-          <div class="flex flex-wrap gap-1.5">
-            <Button size="sm" variant="outline" @click="store.buildOutpostMine(op.id)">矿井 +1</Button>
-            <Button size="sm" variant="outline" @click="store.buildOutpostWarehouse(op.id)">仓库 +1</Button>
-            <Button size="sm" variant="outline" @click="store.buildOutpostSolar(op.id)">太阳能 +1</Button>
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1 border-t pt-2">
+            <MaterialToken v-for="part in shipCosts(ship.def)" :key="part.id" :id="part.id" :amount="part.amount" size="xs" />
+            <span v-if="!shipCosts(ship.def).length" class="text-[10px] text-muted-foreground">无组件成本</span>
           </div>
-
-          <div class="flex items-center gap-2">
-            <span class="w-16 shrink-0 text-xs text-muted-foreground">运力分配</span>
-            <Input
-              :model-value="String(op.cargo)"
-              type="number"
-              min="0"
-              class="h-8"
-              @change="onCargoInput(op.id, $event)"
-            />
-          </div>
+          <Button size="sm" class="w-full" :disabled="!affordShip(ship.def)" @click="onBuildShip(ship.name)"><Plus class="mr-1 h-3.5 w-3.5" />建造</Button>
         </CardContent>
       </Card>
     </div>
@@ -102,66 +180,121 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
+  import { computed, ref, type Component } from 'vue'
   import { toast } from 'vue-sonner'
+  import { Crosshair, Eye, Flag, Orbit, Package, Pickaxe, Plus, Route, Satellite, Sparkles, Sun, Swords, Zap } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
   import { Input } from '@/components/ui/input'
+  import { Progress } from '@/components/ui/progress'
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
+  import MaterialToken from '@/components/factory/MaterialToken.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { MATERIALS } from '@/config/factory/materials'
-  import { MAX_OUTPOSTS, SHIP_COSTS } from '@/config/factory/balance'
-  import { OUTPOST_ORES, outpostYieldRate, transportRatePerMinute, type Outpost } from '@/logic/factory/outposts'
+  import { MAX_OUTPOSTS, SHIP_COSTS, type ShipCostDef } from '@/config/factory/balance'
+  import { SHIP_NAMES, shipMeta, type ShipRole } from '@/config/factory/ships'
+  import { OUTPOST_ORES, outpostPower, outpostPowerDemand, outpostPowerRatio, outpostStockCap, outpostYieldRate, transportRatePerMinute, type Outpost } from '@/logic/factory/outposts'
+  import { darkMatterRatePerHour, fleetCombatPower, solarSatellitePower, spyScanCooldownMultiplier } from '@/logic/factory/ships'
   import type { MaterialId } from '@/types/factory'
 
   const props = defineProps<{ embedded?: boolean }>()
   const store = useFactoryStore()
-
   const newName = ref('前哨')
   const newOre = ref<MaterialId>(OUTPOST_ORES[0]!)
+  const shipFilter = ref<'all' | ShipRole>('all')
 
-  const assignedCargo = computed(() => store.outposts.reduce((a, o) => a + o.cargo, 0))
+  const shipFilters: { id: 'all' | ShipRole; label: string; icon: Component }[] = [
+    { id: 'all', label: '全部', icon: Route },
+    { id: 'combat', label: '战斗', icon: Swords },
+    { id: 'cargo', label: '运输', icon: Package },
+    { id: 'colony', label: '殖民', icon: Flag },
+    { id: 'utility', label: '特种', icon: Sparkles },
+    { id: 'flagship', label: '旗舰', icon: Orbit }
+  ]
 
-  function affordShip(def: (typeof SHIP_COSTS)[string]): boolean {
-    const parts: Partial<Record<MaterialId, number>> = {
-      hullFrame: def.hull,
-      thrusterAssembly: def.thruster,
-      weaponAssembly: def.weapon,
-      shieldAssembly: def.shield
-    }
-    return Object.entries(parts).every(([k, v]) => (store.factory.stock[k as MaterialId] ?? 0) >= (v as number))
+  const totalCargo = computed(() => store.totalCargo())
+  const colonyShips = computed(() => store.ships['殖民船'] ?? 0)
+  const canColonize = computed(() => colonyShips.value > 0 && store.outposts.length < MAX_OUTPOSTS)
+  const totalYield = computed(() => store.outposts.reduce((sum, op) => sum + outpostYieldRate(op), 0))
+  const solarPower = computed(() => solarSatellitePower(store.ships))
+  const darkMatterRate = computed(() => darkMatterRatePerHour(store.ships))
+  const spyCooldown = computed(() => spyScanCooldownMultiplier(store.ships))
+  const combatPower = computed(() => fleetCombatPower(store.ships))
+
+  const ships = computed(() => SHIP_NAMES.map(name => ({ name, def: SHIP_COSTS[name]!, meta: shipMeta(name), icon: shipIcon(name) })))
+  const filteredShips = computed(() => shipFilter.value === 'all' ? ships.value : ships.value.filter(ship => ship.meta.role === shipFilter.value))
+
+  function shipIcon(name: string): Component {
+    if (name === '殖民船') return Flag
+    if (name === '间谍卫星') return Eye
+    if (name === '太阳能卫星') return Sun
+    if (name === '暗物质采集船') return Sparkles
+    if (name === '死星') return Orbit
+    if (name === '小型货船' || name === '大型货船' || name === '回收船') return Package
+    if (name === '轰炸机') return Crosshair
+    if (name === '驱逐舰') return Satellite
+    return Swords
   }
 
-  function onBuildShip(name: string) {
-    if (!store.buildShip(name)) toast.error('零件不足')
-  }
-
-  function onColonize() {
-    if (!store.colonize(newName.value.trim() || '前哨', newOre.value)) {
-      toast.error(store.outposts.length >= MAX_OUTPOSTS ? '前哨数量已达上限' : '需要一艘殖民船')
-    }
-  }
-
-  function onCargo(id: string, value: number) {
-    store.assignCargo(id, Number.isFinite(value) ? value : 0)
-  }
-
-  function onCargoInput(id: string, event: unknown) {
-    onCargo(id, Number((event as Event).target ? ((event as Event).target as HTMLInputElement).value : 0))
-  }
-
-  function yieldRate(op: Outpost): number {
-    return outpostYieldRate(op)
-  }
-
-  function transportRate(op: Outpost): number {
-    return transportRatePerMinute(op)
-  }
+  function shipCount(name: string): number { return store.ships[name] ?? 0 }
 
   function formatNumber(n: number): string {
-    if (n >= 10000) return `${(n / 10000).toFixed(1)}万`
-    return String(Math.round(n))
+    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`
+    if (n >= 10_000) return `${(n / 10_000).toFixed(1)}万`
+    if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
+    return Math.round(n).toString()
+  }
+
+  function formatPower(kw: number): string { return kw >= 1000 ? `${(kw / 1000).toFixed(1)}MW` : `${Math.round(kw)}kW` }
+
+  function reservePercent(op: Outpost): number { return op.reserveMax > 0 ? Math.max(0, Math.min(100, (op.reserve / op.reserveMax) * 100)) : 0 }
+
+  function availableCargo(op: Outpost): number {
+    const used = store.outposts.filter(o => o.id !== op.id).reduce((sum, o) => sum + o.cargo, 0)
+    return Math.max(0, totalCargo.value - used)
+  }
+
+  function canAfford(cost: Partial<Record<MaterialId, number>>): boolean {
+    return Object.entries(cost).every(([id, amount]) => (store.factory.stock[id as MaterialId] ?? 0) >= (amount as number))
+  }
+
+  function upgradeMine(op: Outpost): void { if (store.buildOutpostMine(op.id)) toast.success(`${op.name}：矿井 +1`); else toast.error('铁板或石头不足') }
+  function upgradeWarehouse(op: Outpost): void { if (store.buildOutpostWarehouse(op.id)) toast.success(`${op.name}：仓库 +1`); else toast.error('铁板或石砖不足') }
+  function upgradeSolar(op: Outpost): void { if (store.buildOutpostSolar(op.id)) toast.success(`${op.name}：太阳能 +1`); else toast.error('太阳能板不足') }
+
+  function onCargoInput(id: string, event: Event): void {
+    store.assignCargo(id, Number((event.target as HTMLInputElement).value) || 0)
+  }
+
+  function maxCargo(op: Outpost): void { store.assignCargo(op.id, availableCargo(op)) }
+
+  function onColonize(): void {
+    const name = newName.value.trim() || '前哨'
+    if (!store.colonize(name, newOre.value)) {
+      toast.error(store.outposts.length >= MAX_OUTPOSTS ? '前哨数量已达上限' : '需要一艘殖民船')
+      return
+    }
+    toast.success(`已建立前哨：${name}`)
+    newName.value = '前哨'
+  }
+
+  function shipCosts(def: ShipCostDef): Array<{ id: MaterialId; amount: number }> {
+    const parts: Array<{ id: MaterialId; amount: number }> = []
+    if (def.hull > 0) parts.push({ id: 'hullFrame', amount: def.hull })
+    if (def.thruster > 0) parts.push({ id: 'thrusterAssembly', amount: def.thruster })
+    if (def.weapon > 0) parts.push({ id: 'weaponAssembly', amount: def.weapon })
+    if (def.shield > 0) parts.push({ id: 'shieldAssembly', amount: def.shield })
+    return parts
+  }
+
+  function affordShip(def: ShipCostDef): boolean {
+    return shipCosts(def).every(part => (store.factory.stock[part.id] ?? 0) >= part.amount)
+  }
+
+  function onBuildShip(name: string): void {
+    if (store.buildShip(name)) toast.success(`已建造：${name}`)
+    else toast.error('舰船组件不足')
   }
 </script>
