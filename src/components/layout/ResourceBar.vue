@@ -5,13 +5,17 @@
         <button
           v-if="isPowerPin(id)"
           type="button"
-          class="flex shrink-0 items-center gap-1 rounded-md border border-border/60 bg-muted/30 px-1.5 py-1 text-left transition-colors hover:bg-muted/70 sm:px-2"
+          class="flex shrink-0 items-center gap-1 rounded-md border border-border/60 bg-muted/30 px-1.5 py-1 text-left transition-colors hover:bg-muted/70 sm:gap-1.5 sm:px-2"
           :title="`${powerItem(id).label}：已用 ${formatPower(powerItem(id).used)} / 装机 ${formatPower(powerItem(id).installed)}`"
           @click="expanded = true"
         >
-          <Zap class="h-3.5 w-3.5" :class="powerItem(id).color" />
-          <span class="hidden text-[10px] text-muted-foreground sm:inline">{{ powerItem(id).label }}</span>
-          <span class="text-[11px] font-medium tabular-nums">{{ formatPower(powerItem(id).used) }}/{{ formatPower(powerItem(id).installed) }}</span>
+          <Zap class="h-4 w-4 shrink-0" :class="powerItem(id).color" />
+          <div class="min-w-0 leading-tight">
+            <p class="hidden max-w-20 truncate text-[10px] text-muted-foreground sm:block">{{ powerItem(id).label }}</p>
+            <p class="max-w-16 truncate text-[11px] font-medium tabular-nums sm:max-w-24 sm:text-xs">
+              {{ formatPower(powerItem(id).used) }}/{{ formatPower(powerItem(id).installed) }}
+            </p>
+          </div>
         </button>
         <button
           v-else
