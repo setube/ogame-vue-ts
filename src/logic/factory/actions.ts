@@ -71,13 +71,19 @@ export const grantMaterialsAccount = (account: FactoryAccount, materials: Partia
 }
 
 export const buildShipAccount = (account: FactoryAccount, name: string): boolean => {
+  return buildShipBatchAccount(account, name, 1)
+}
+
+/** 批量建造舰船：一次性校验并扣除全部组件 */
+export const buildShipBatchAccount = (account: FactoryAccount, name: string, count = 1): boolean => {
   const def = SHIP_COSTS[name]
-  if (!def) return false
+  const amount = Math.floor(count)
+  if (!def || amount < 1) return false
   const parts: Partial<Record<MaterialId, number>> = {
-    hullFrame: def.hull,
-    thrusterAssembly: def.thruster,
-    weaponAssembly: def.weapon,
-    shieldAssembly: def.shield
+    hullFrame: def.hull * amount,
+    thrusterAssembly: def.thruster * amount,
+    weaponAssembly: def.weapon * amount,
+    shieldAssembly: def.shield * amount
   }
   for (const [k, v] of Object.entries(parts)) {
     if ((account.factory.stock[k as MaterialId] ?? 0) < (v as number)) return false
@@ -85,7 +91,31 @@ export const buildShipAccount = (account: FactoryAccount, name: string): boolean
   for (const [k, v] of Object.entries(parts)) {
     account.factory.stock[k as MaterialId] = (account.factory.stock[k as MaterialId] ?? 0) - (v as number)
   }
-  account.ships[name] = (account.ships[name] ?? 0) + 1
+  account.ships[name] = (account.ships[name] ?? 0) + amount
+  return true
+}
+
+/** 拆除舰船，返还 50% 组件 */
+export const dismantleShipAccount = (account: FactoryAccount, name: string, count = 1): boolean => {
+  const def = SHIP_COSTS[name]
+  if (!def) return false
+  const have = account.ships[name] ?? 0
+  const amount = Math.min(Math.floor(count), have)
+  if (amount < 1) return false
+  account.ships[name] = have - amount
+  if (account.ships[name] <= 0) delete account.ships[name]
+  const cap = storageCap(account.factory)
+  const refund: Partial<Record<MaterialId, number>> = {
+    hullFrame: Math.floor(def.hull * amount * 0.5),
+    thrusterAssembly: Math.floor(def.thruster * amount * 0.5),
+    weaponAssembly: Math.floor(def.weapon * amount * 0.5),
+    shieldAssembly: Math.floor(def.shield * amount * 0.5)
+  }
+  for (const [k, v] of Object.entries(refund)) {
+    if ((v as number) <= 0) continue
+    const id = k as MaterialId
+    account.factory.stock[id] = Math.min(cap, (account.factory.stock[id] ?? 0) + (v as number))
+  }
   return true
 }
 
@@ -144,10 +174,26 @@ export const buildOutpostSolarAccount = (account: FactoryAccount, id: string): b
   return true
 }
 
-/** 拆除前哨；已投入的建材不返还，释放前哨名额与运力 */
+/** 前哨建造投入的 50% 返还 */
+export const outpostRefund = (op: { mineSlots: number; warehouseLevel: number; solarLevel: number }): Partial<Record<MaterialId, number>> => {
+  return {
+    ironPlate: Math.floor(op.mineSlots * 20 * 0.5 + op.warehouseLevel * 50 * 0.5),
+    stone: Math.floor(op.mineSlots * 10 * 0.5),
+    stoneBrick: Math.floor(op.warehouseLevel * 20 * 0.5),
+    solarPanel: Math.floor(op.solarLevel * 10 * 0.5)
+  }
+}
+
 export const deleteOutpostAccount = (account: FactoryAccount, id: string): boolean => {
   const index = account.outposts.findIndex(o => o.id === id)
   if (index < 0) return false
+  const op = account.outposts[index]!
+  const cap = storageCap(account.factory)
+  for (const [k, v] of Object.entries(outpostRefund(op))) {
+    if ((v as number) <= 0) continue
+    const material = k as MaterialId
+    account.factory.stock[material] = Math.min(cap, (account.factory.stock[material] ?? 0) + (v as number))
+  }
   account.outposts.splice(index, 1)
   clampOutpostCargo(account)
   return true

@@ -22,11 +22,14 @@ import { equipAccount, equipmentEffects, unequipAccount } from '@/logic/factory/
 import { createFactoryAccount, tickFactoryAccount } from '@/logic/factory/account'
 import { applyTemplateAccount, bindTechAccount, cancelResearchAccount, saveTemplateAccount } from '@/logic/factory/actions'
 import { nextAutoWaveAccount } from '@/logic/factory/actions'
+import { buildShipBatchAccount, deleteOutpostAccount, dismantleShipAccount } from '@/logic/factory/actions'
+import { createOutpost } from '@/logic/factory/outposts'
 import { TECH_MAP } from '@/config/factory/techs'
 import {
   darkMatterRatePerHour,
   fleetCombatPower,
   shipCargoCapacity,
+  solarSatelliteMultiplier,
   solarSatellitePower,
   spyScanCooldownMultiplier
 } from '@/logic/factory/ships'
@@ -345,6 +348,8 @@ function ctx(now = 0): FactoryContext {
 {
   assert.equal(shipCargoCapacity({ 小型货船: 1, 大型货船: 1, 回收船: 1 }), 3900, '所有货舱舰船都应计入运力')
   assert.equal(solarSatellitePower({ 太阳能卫星: 3 }), 30, '太阳能卫星应每颗提供 10kW')
+  assert.equal(solarSatelliteMultiplier({ 太阳能卫星: 100 }), 1.5, '太阳能卫星数量应触发增幅')
+  assert.equal(solarSatellitePower({ 太阳能卫星: 100 }), 1500, '100 颗太阳能卫星应获得 1.5 倍增幅')
   assert.equal(darkMatterRatePerHour({ 暗物质采集船: 2 }), 2, '暗物质采集船应每小时产 1 暗物质')
   assert.equal(spyScanCooldownMultiplier({ 间谍卫星: 3 }), 0.85, '间谍卫星应缩短扫描冷却')
   assert.equal(fleetCombatPower({ 轻型战斗机: 2, 死星: 1 }), 30, '战斗舰应计入舰队战斗力')
@@ -354,6 +359,30 @@ function ctx(now = 0): FactoryContext {
   const before = account.darkMatter
   tickFactoryAccount(account, 3600)
   assert.ok(account.darkMatter >= before + 1.99, '暗物质采集船应随时间产出暗物质')
+}
+
+// ---------- 2.10 前哨拆除返还 50% 与舰船批量建造/拆除 ----------
+{
+  const account = createFactoryAccount('standard')
+  const outpost = createOutpost('测试前哨', 'ironOre', 'standard')
+  outpost.mineSlots = 2
+  outpost.warehouseLevel = 1
+  outpost.solarLevel = 2
+  account.outposts.push(outpost)
+  const beforeIron = account.factory.stock.ironPlate ?? 0
+  const beforeStone = account.factory.stock.stone ?? 0
+  assert.equal(deleteOutpostAccount(account, outpost.id), true, '前哨应可拆除')
+  assert.equal(account.outposts.length, 0, '拆除后前哨应消失')
+  assert.equal(account.factory.stock.ironPlate, beforeIron + 45, '前哨铁板应返还 50%')
+  assert.equal(account.factory.stock.stone, beforeStone + 10, '前哨石头应返还 50%')
+
+  account.factory.stock.hullFrame = 30
+  account.factory.stock.thrusterAssembly = 20
+  assert.equal(buildShipBatchAccount(account, '大型货船', 10), true, '应能批量建造舰船')
+  assert.equal(account.ships['大型货船'], 10, '批量建造数量应正确')
+  assert.equal(dismantleShipAccount(account, '大型货船', 1), true, '舰船应可拆除')
+  assert.equal(account.ships['大型货船'], 9, '拆除后舰船数量应减少')
+  assert.equal(account.factory.stock.hullFrame, 1, '拆除应返还 50% 船体组件')
 }
 
 // ---------- 3. 研究：实验室消耗科技包推进科技 ----------

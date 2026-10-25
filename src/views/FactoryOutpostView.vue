@@ -11,7 +11,7 @@
       <template #stats>
         <FactoryMetric label="总运输容量" :value="formatNumber(totalCargo)" :icon="Route" tone="primary" />
         <FactoryMetric label="前哨总产出" :value="`${totalYield.toFixed(1)}/s`" :icon="Pickaxe" tone="emerald" />
-        <FactoryMetric label="太阳能卫星供电" :value="formatPower(solarPower)" :icon="Sun" tone="amber" />
+        <FactoryMetric label="太阳能卫星供电" :value="formatPower(solarPower)" :hint="`卫星组 ×${solarMultiplier.toFixed(2)}`" :icon="Sun" tone="amber" />
         <FactoryMetric label="舰队战斗力" :value="formatNumber(combatPower)" :icon="Swords" tone="sky" />
       </template>
     </FactoryPageHeader>
@@ -136,7 +136,7 @@
     <div class="rounded-lg border bg-muted/20 p-3">
       <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
         <span class="flex items-center gap-1"><Package class="h-3.5 w-3.5 text-primary" />运力 {{ formatNumber(totalCargo) }}</span>
-        <span class="flex items-center gap-1"><Sun class="h-3.5 w-3.5 text-amber-500" />光电 +{{ formatPower(solarPower) }}</span>
+        <span class="flex items-center gap-1"><Sun class="h-3.5 w-3.5 text-amber-500" />光电 +{{ formatPower(solarPower) }} <span class="text-muted-foreground">×{{ solarMultiplier.toFixed(2) }}</span></span>
         <span class="flex items-center gap-1"><Sparkles class="h-3.5 w-3.5 text-sky-500" />暗物质 +{{ darkMatterRate.toFixed(2) }}/小时</span>
         <span class="flex items-center gap-1"><Eye class="h-3.5 w-3.5 text-sky-500" />扫描冷却 ×{{ spyCooldown.toFixed(2) }}</span>
         <span class="flex items-center gap-1"><Swords class="h-3.5 w-3.5 text-primary" />战斗力 {{ formatNumber(combatPower) }}</span>
@@ -166,7 +166,28 @@
             <MaterialToken v-for="part in shipCosts(ship.def)" :key="part.id" :id="part.id" :amount="part.amount" size="xs" />
             <span v-if="!shipCosts(ship.def).length" class="text-[10px] text-muted-foreground">无组件成本</span>
           </div>
-          <Button size="sm" class="w-full" :disabled="!affordShip(ship.def)" @click="onBuildShip(ship.name)"><Plus class="mr-1 h-3.5 w-3.5" />建造</Button>
+          <div class="grid grid-cols-4 gap-1">
+            <Button
+              v-for="amount in [1, 10, 50, 100]"
+              :key="amount"
+              size="sm"
+              variant="outline"
+              class="h-7 px-1 text-[10px]"
+              :disabled="!affordShipCount(ship.def, amount)"
+              @click="onBuildShip(ship.name, amount)"
+            >
+              +{{ amount }}
+            </Button>
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            class="h-7 w-full text-[10px] text-destructive hover:text-destructive"
+            :disabled="shipCount(ship.name) < 1"
+            @click="onDismantleShip(ship.name)"
+          >
+            拆除 1 艘 · 返还 50% 组件
+          </Button>
         </CardContent>
       </Card>
     </div>
@@ -176,12 +197,12 @@
         <AlertDialogHeader>
           <AlertDialogTitle>拆除前哨</AlertDialogTitle>
           <AlertDialogDescription>
-            确定拆除「{{ deleteTarget?.name }}」吗？已投入的矿井、仓库和太阳能建材不会返还，前哨名额与运力分配会立即释放。
+            确定拆除「{{ deleteTarget?.name }}」吗？矿井、仓库和太阳能的已投入建材返还 50%，前哨名额与运力分配会立即释放。
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>取消</AlertDialogCancel>
-          <AlertDialogAction class="bg-destructive text-destructive-foreground hover:bg-destructive/90" @click="deleteOutpost">确认拆除</AlertDialogAction>
+          <AlertDialogCancel @click="deleteTarget = null">取消</AlertDialogCancel>
+          <Button variant="destructive" @click="deleteOutpost">确认拆除</Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -192,7 +213,7 @@
   import { computed, ref, type Component } from 'vue'
   import { toast } from 'vue-sonner'
   import { Crosshair, Eye, Flag, Globe2, Orbit, Package, Pickaxe, Plus, Route, Satellite, Sparkles, Sun, Swords, Trash2, Zap } from 'lucide-vue-next'
-  import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
+  import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -208,7 +229,7 @@
   import { MAX_OUTPOSTS, SHIP_COSTS, type ShipCostDef } from '@/config/factory/balance'
   import { SHIP_NAMES, shipMeta, type ShipRole } from '@/config/factory/ships'
   import { OUTPOST_ORES, outpostPower, outpostPowerDemand, outpostPowerRatio, outpostStockCap, outpostYieldRate, transportRatePerMinute, type Outpost } from '@/logic/factory/outposts'
-  import { darkMatterRatePerHour, fleetCombatPower, solarSatellitePower, spyScanCooldownMultiplier } from '@/logic/factory/ships'
+  import { darkMatterRatePerHour, fleetCombatPower, solarSatelliteMultiplier, solarSatellitePower, spyScanCooldownMultiplier } from '@/logic/factory/ships'
   import type { MaterialId } from '@/types/factory'
 
   const props = defineProps<{ embedded?: boolean }>()
@@ -232,6 +253,7 @@
   const canColonize = computed(() => colonyShips.value > 0 && store.outposts.length < MAX_OUTPOSTS)
   const totalYield = computed(() => store.outposts.reduce((sum, op) => sum + outpostYieldRate(op), 0))
   const solarPower = computed(() => solarSatellitePower(store.ships))
+  const solarMultiplier = computed(() => solarSatelliteMultiplier(store.ships))
   const darkMatterRate = computed(() => darkMatterRatePerHour(store.ships))
   const spyCooldown = computed(() => spyScanCooldownMultiplier(store.ships))
   const combatPower = computed(() => fleetCombatPower(store.ships))
@@ -310,12 +332,17 @@
     return parts
   }
 
-  function affordShip(def: ShipCostDef): boolean {
-    return shipCosts(def).every(part => (store.factory.stock[part.id] ?? 0) >= part.amount)
+  function affordShipCount(def: ShipCostDef, count: number): boolean {
+    return shipCosts(def).every(part => (store.factory.stock[part.id] ?? 0) >= part.amount * count)
   }
 
-  function onBuildShip(name: string): void {
-    if (store.buildShip(name)) toast.success(`已建造：${name}`)
+  function onBuildShip(name: string, count: number): void {
+    if (store.buildShip(name, count)) toast.success(`已建造：${name} ×${count}`)
     else toast.error('舰船组件不足')
+  }
+
+  function onDismantleShip(name: string): void {
+    if (store.dismantleShip(name, 1)) toast.success(`已拆除：${name}，返还 50% 组件`)
+    else toast.error('没有可拆除的舰船')
   }
 </script>

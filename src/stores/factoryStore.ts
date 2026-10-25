@@ -243,8 +243,12 @@ export const useFactoryStore = defineStore('factory', {
     },
 
     /* ------------------------------ 舰船 / 前哨 ------------------------------ */
-    buildShip(name: string) {
-      return dispatchCommand({ type: 'factory.ship.build', name }).ok
+    buildShip(name: string, count = 1) {
+      return dispatchCommand({ type: 'factory.ship.build', name, count }).ok
+    },
+
+    dismantleShip(name: string, count = 1) {
+      return dispatchCommand({ type: 'factory.ship.dismantle', name, count }).ok
     },
 
     colonize(name: string, ore: MaterialId) {

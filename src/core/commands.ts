@@ -85,7 +85,8 @@ export type GameCommand =
   | { type: 'factory.faction.useBlueprint'; techId: TechId }
   | { type: 'factory.faction.startEvent'; eventType: FreeFleetEventType }
   | { type: 'factory.faction.claimEvent'; id: string }
-  | { type: 'factory.ship.build'; name: string }
+  | { type: 'factory.ship.build'; name: string; count?: number }
+  | { type: 'factory.ship.dismantle'; name: string; count?: number }
   | { type: 'factory.outpost.colonize'; name: string; ore: MaterialId }
   | { type: 'factory.outpost.buildMine'; id: string; levels?: number }
   | { type: 'factory.outpost.buildWarehouse'; id: string }
@@ -576,7 +577,12 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
         : fail('errors.requirementsNotMet')
     }
     case 'factory.ship.build': {
-      return factoryActions.buildShipAccount(player.factory, command.name)
+      return factoryActions.buildShipBatchAccount(player.factory, command.name, command.count ?? 1)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.ship.dismantle': {
+      return factoryActions.dismantleShipAccount(player.factory, command.name, command.count ?? 1)
         ? succeed()
         : fail('errors.requirementsNotMet')
     }
