@@ -348,6 +348,12 @@ function ctx(now = 0): FactoryContext {
   assert.equal(darkMatterRatePerHour({ 暗物质采集船: 2 }), 2, '暗物质采集船应每小时产 1 暗物质')
   assert.equal(spyScanCooldownMultiplier({ 间谍卫星: 3 }), 0.85, '间谍卫星应缩短扫描冷却')
   assert.equal(fleetCombatPower({ 轻型战斗机: 2, 死星: 1 }), 30, '战斗舰应计入舰队战斗力')
+
+  const account = createFactoryAccount('standard')
+  account.ships['暗物质采集船'] = 2
+  const before = account.darkMatter
+  tickFactoryAccount(account, 3600)
+  assert.ok(account.darkMatter >= before + 1.99, '暗物质采集船应随时间产出暗物质')
 }
 
 // ---------- 3. 研究：实验室消耗科技包推进科技 ----------
