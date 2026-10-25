@@ -36,8 +36,6 @@
   import { useGameStore } from '@/stores/gameStore'
   import { useI18n } from '@/composables/useI18n'
   import { useTheme } from '@/composables/useTheme'
-  import { useFactoryStore } from '@/stores/factoryStore'
-  import { DAY_SECONDS, NIGHT_SECONDS } from '@/config/factory/balance'
   import { DEFAULT_LAYOUT_SEED, LAYOUT_CONFIG, regionOfGalaxy } from '@/config/galaxyConfig'
   import { buildCycleLayout } from '@/logic/galaxyGen'
   import { generateRegionName, generateStellarName } from '@/logic/nameGenerator'
@@ -83,15 +81,8 @@
   }>()
 
   const gameStore = useGameStore()
-  const factoryStore = useFactoryStore()
   const { t } = useI18n()
   const { isDark } = useTheme()
-  const scenicNight = computed(() => {
-    if (!gameStore.dayNightTheme) return false
-    const phase = ((factoryStore.lastTickAt % DAY_SECONDS) + DAY_SECONDS) % DAY_SECONDS
-    return phase >= DAY_SECONDS - NIGHT_SECONDS
-  })
-  const darkPalette = computed(() => isDark.value || scenicNight.value)
 
   const wrapRef = ref<HTMLElement | null>(null)
   const canvasRef = ref<HTMLCanvasElement | null>(null)
@@ -327,7 +318,7 @@
 
   const COLORS: MapPalette = { ...DARK_COLORS }
   const applyThemeColors = (): void => {
-    Object.assign(COLORS, darkPalette.value ? DARK_COLORS : LIGHT_COLORS)
+    Object.assign(COLORS, isDark.value ? DARK_COLORS : LIGHT_COLORS)
   }
   applyThemeColors()
 
@@ -350,7 +341,7 @@
   }
 
   const economyColor = (economy: string): string =>
-    (darkPalette.value ? ECONOMY_COLOR_DARK : ECONOMY_COLOR_LIGHT)[economy] ?? COLORS.current
+    (isDark.value ? ECONOMY_COLOR_DARK : ECONOMY_COLOR_LIGHT)[economy] ?? COLORS.current
 
   const systemIdOf = (galaxy: number, system: number): string =>
     `${cycle.value}:${regionOfGalaxy(galaxy)}:${system}`
@@ -1074,7 +1065,7 @@
 
   defineExpose({ zoomIn: () => zoomBy(1.2), zoomOut: () => zoomBy(1 / 1.2), resetView })
 
-  watch([isDark, scenicNight], () => {
+  watch(isDark, () => {
     applyThemeColors()
     requestDraw()
   })

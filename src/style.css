@@ -7,7 +7,7 @@
 :root {
   --radius: 0.625rem;
 
-  /* Light mode colors - 更护眼的暖色调配色 */
+  /* Light mode colors - 更护眼的暖色调配色*/
   --background: oklch(0.95 0.008 85);
   --foreground: oklch(0.3 0.02 85);
   --card: oklch(0.97 0.006 85);
@@ -251,7 +251,7 @@ html.galaxy-immersive body {
 html.immersive-ui,
 html.immersive-ui body,
 html.immersive-ui #app {
-  background: transparent !important;
+  background-color: var(--background) !important;
 }
 
 html.immersive-ui .home-page {

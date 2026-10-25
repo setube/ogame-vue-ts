@@ -1,7 +1,5 @@
 <template>
   <!-- 沉浸式昼夜场景：仅在动态主题 + 背景动画同时开启时显示 -->
-  <ScenicBackground v-if="immersive" :phase="factoryStore.lastTickAt" />
-
   <!-- 首页：无侧边栏/头部 -->
   <template v-if="isHomePage">
     <div class="relative z-10">
@@ -220,8 +218,8 @@
         <main class="flex-1">
           <Transition name="page" mode="out-in">
             <div :key="$route.fullPath" class="h-full">
-              <!-- 背景动画开启时（沉浸式场景由全局 ScenicBackground 提供） -->
-              <template v-if="gameStore.player.backgroundEnabled && !immersive">
+              <!-- 背景动画开启时 -->
+              <template v-if="gameStore.player.backgroundEnabled">
                 <StarsBackground v-if="isDark" :factor="0.05" :speed="50" star-color="#fff" class="h-full">
                   <div class="relative z-10 h-full">
                     <RouterView />
@@ -237,7 +235,7 @@
                 </div>
               </template>
 
-              <!-- 背景动画关闭或沉浸式：内容直接覆盖在场景/背景之上 -->
+              <!-- 背景动画关闭时 -->
               <div v-else class="h-full">
                 <RouterView />
               </div>
@@ -396,7 +394,6 @@
   import FactoryAchievements from '@/components/factory/FactoryAchievements.vue'
   import FactoryLeaderboard from '@/components/factory/FactoryLeaderboard.vue'
   import FactoryRecipeCatalog from '@/components/factory/FactoryRecipeCatalog.vue'
-  import ScenicBackground from '@/components/layout/ScenicBackground.vue'
   import { ACHIEVEMENT_MAP } from '@/config/factory/achievements'
   import { componentToastIcon } from '@/utils/toastIcons'
   import ChatPanel from '@/components/chat/ChatPanel.vue'
@@ -479,7 +476,6 @@
   const planet = computed(() => gameStore.currentPlanet)
 
   const offlinePending = computed(() => (factoryStore.offlineSeconds ?? 0) > 0)
-  const immersive = computed(() => Boolean(gameStore.dayNightTheme && gameStore.player.backgroundEnabled))
   const gameDay = computed(() => Math.floor(factoryStore.lastTickAt / DAY_SECONDS) + 1)
   const isNightTime = computed(() => factoryStore.lastTickAt % DAY_SECONDS >= DAY_SECONDS - NIGHT_SECONDS)
   const gameClock = computed(() => {

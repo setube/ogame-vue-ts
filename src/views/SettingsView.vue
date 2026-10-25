@@ -297,7 +297,7 @@
               {{ t('settings.backgroundAnimation') }}
               <Badge variant="outline" class="text-[9px] font-normal">实验性</Badge>
             </h3>
-            <p class="text-sm text-muted-foreground">开启后显示星空/粒子背景；与昼夜动态主题同时开启时，联动为日升日落、星空月夜与银河。</p>
+            <p class="text-sm text-muted-foreground">开启后显示星空/粒子背景动画（可能影响性能）。</p>
           </div>
           <Switch :checked="gameStore.player.backgroundEnabled ?? false" @update:checked="updateBackgroundSetting" />
         </div>
