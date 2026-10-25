@@ -119,6 +119,7 @@ export function recipeStatus(statuses: SlotStatus[]): SlotStatus {
   if (statuses.some(s => s === 'starved')) return 'starved'
   if (statuses.some(s => s === 'undervolt')) return 'undervolt'
   if (statuses.some(s => s === 'throttled')) return 'throttled'
+  if (statuses.some(s => s === 'standby')) return 'standby'
   return 'idle'
 }
 
@@ -146,6 +147,7 @@ export function recipeMissing(state: PlanetFactory, recipeId: string, status: Sl
     return full.length ? full : ['仓库']
   }
   if (status === 'undervolt' || status === 'throttled') return ['电力']
+  if (status === 'standby') return ['待机']
   if (status === 'idle') return ['未分配槽位']
   return []
 }

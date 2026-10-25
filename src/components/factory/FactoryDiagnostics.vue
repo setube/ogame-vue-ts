@@ -172,7 +172,8 @@
     blocked: '堵塞',
     undervolt: '欠压',
     throttled: '限流',
-    idle: '无槽位'
+    idle: '无槽位',
+    standby: '备用'
   }
 
   const rows = computed(() => {

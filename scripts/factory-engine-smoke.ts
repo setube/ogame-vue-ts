@@ -400,6 +400,25 @@ function ctx(now = 0): FactoryContext {
   assert.equal(account.factory.stock.hullFrame, 1, '拆除应返还 50% 船体组件')
 }
 
+// ---------- 2.11 光电满足时不消耗火电燃料 ----------
+{
+  const state = createFactoryState('standard')
+  grantBuilding(state, 'solarArray', 2)
+  grantBuilding(state, 'boiler')
+  const boiler = state.buildings.find(b => b.type === 'boiler')!
+  boiler.slots[0]!.powerMachine = 'steamEngine'
+  grantBuilding(state, 'mine')
+  const mine = state.buildings.find(b => b.type === 'mine')!
+  setOreSlot(state, mine.id, 0, 'ironOre')
+  state.stock.coal = 100
+  state.fluids.water = 100
+  tickFactory(state, ctx(0))
+  assert.equal(state.powerStats?.supplied, 90, '光电应满足矿井需求')
+  assert.equal(boiler.slots[0]!.status, 'standby', '未调度的蒸汽机应显示备用')
+  assert.equal(state.stock.coal, 100, '备用火电不应消耗煤炭')
+  assert.equal(state.fluids.water, 100, '备用火电不应消耗水')
+}
+
 // ---------- 3. 研究：实验室消耗科技包推进科技 ----------
 {
   const state = createFactoryState('standard')

@@ -498,7 +498,8 @@
     blocked: '堵塞',
     undervolt: '欠压',
     throttled: '限流',
-    idle: '空闲'
+    idle: '空闲',
+    standby: '备用'
   }
 
   const CATEGORY_LABEL: Record<RecipeCategory, string> = {

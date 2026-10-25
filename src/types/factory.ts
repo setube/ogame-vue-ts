@@ -309,7 +309,7 @@ export interface Slot {
   powerMachine?: PowerMachine
 }
 
-export type SlotStatus = 'running' | 'starved' | 'blocked' | 'undervolt' | 'throttled' | 'idle'
+export type SlotStatus = 'running' | 'starved' | 'blocked' | 'undervolt' | 'throttled' | 'idle' | 'standby'
 
 export interface BuildingInstance {
   id: string

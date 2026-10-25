@@ -513,9 +513,30 @@ export function fluidThroughput(state: PlanetFactory): number {
   return throughput
 }
 
-/** 电力：燃料/水结算后的各来源装机与可用功率 */
+/** 各电源实际消耗的资源，用于按调度比例返还备用部分 */
+interface SourceConsumption {
+  water: number
+  coal: number
+  solidFuel: number
+  petroleumGas: number
+  nuclearFuelCell: number
+}
+
+const emptySourceConsumption = (): SourceConsumption => ({
+  water: 0,
+  coal: 0,
+  solidFuel: 0,
+  petroleumGas: 0,
+  nuclearFuelCell: 0
+})
+
+/** 电力：按资源支持计算各来源装机/可用容量，实际燃料在调度后结算 */
 function powerSources(state: PlanetFactory, ctx: FactoryContext, dt: number) {
   const stats = emptyPowerStats()
+  const consumed: Record<'thermal' | 'nuclear', SourceConsumption> = {
+    thermal: emptySourceConsumption(),
+    nuclear: emptySourceConsumption()
+  }
   const satellitePower = Math.max(0, ctx.satellitePower ?? 0)
   stats.solar.installed += satellitePower
   // 太阳能卫星始终朝向恒星，不受星球昼夜影响
@@ -557,8 +578,17 @@ function powerSources(state: PlanetFactory, ctx: FactoryContext, dt: number) {
           continue
         }
         state.fluids.water = (state.fluids.water ?? 0) - waterNeed
-        if (fuel === 'petroleumGas') state.fluids.petroleumGas = (state.fluids.petroleumGas ?? 0) - fuelNeed
-        else state.stock[fuel] = (state.stock[fuel] ?? 0) - fuelNeed
+        consumed.thermal.water += waterNeed
+        if (fuel === 'petroleumGas') {
+          state.fluids.petroleumGas = (state.fluids.petroleumGas ?? 0) - fuelNeed
+          consumed.thermal.petroleumGas += fuelNeed
+        } else if (fuel === 'solidFuel') {
+          state.stock.solidFuel = (state.stock.solidFuel ?? 0) - fuelNeed
+          consumed.thermal.solidFuel += fuelNeed
+        } else {
+          state.stock.coal = (state.stock.coal ?? 0) - fuelNeed
+          consumed.thermal.coal += fuelNeed
+        }
       } else {
         const fuelNeed = REACTOR_FUEL_PER_SECOND * dt
         if ((state.stock.nuclearFuelCell ?? 0) < fuelNeed) {
@@ -567,12 +597,55 @@ function powerSources(state: PlanetFactory, ctx: FactoryContext, dt: number) {
         }
         state.fluids.water = (state.fluids.water ?? 0) - waterNeed
         state.stock.nuclearFuelCell = (state.stock.nuclearFuelCell ?? 0) - fuelNeed
+        consumed.nuclear.water += waterNeed
+        consumed.nuclear.nuclearFuelCell += fuelNeed
       }
       stats[source].available += perMachine
       slot.status = 'running'
     }
   }
-  return stats
+  return { stats, consumed }
+}
+
+/** 按实际调度比例返还备用电站的燃料，并把未调度机械标为备用 */
+function settlePowerConsumption(
+  state: PlanetFactory,
+  power: ReturnType<typeof emptyPowerStats>,
+  consumed: Record<'thermal' | 'nuclear', SourceConsumption>,
+  unmet: number
+): void {
+  for (const source of ['thermal', 'nuclear'] as const) {
+    const stat = power[source]
+    const dispatched = stat.available > 0 ? Math.min(1, stat.used / stat.available) : 0
+    const unused = Math.max(0, 1 - dispatched)
+    const usedPercent = dispatched
+    const c = consumed[source]
+    if (unused > 0) {
+      state.fluids.water = (state.fluids.water ?? 0) + c.water * unused
+      if (source === 'thermal') {
+        state.stock.coal = (state.stock.coal ?? 0) + c.coal * unused
+        state.stock.solidFuel = (state.stock.solidFuel ?? 0) + c.solidFuel * unused
+        state.fluids.petroleumGas = (state.fluids.petroleumGas ?? 0) + c.petroleumGas * unused
+      } else {
+        state.stock.nuclearFuelCell = (state.stock.nuclearFuelCell ?? 0) + c.nuclearFuelCell * unused
+      }
+    }
+    if (usedPercent >= 0.999) continue
+    for (const inst of state.buildings) {
+      const isThermal = inst.type === 'boiler'
+      const isNuclear = inst.type === 'nuclearReactor'
+      if ((source === 'thermal' && !isThermal) || (source === 'nuclear' && !isNuclear)) continue
+      for (const slot of inst.slots) {
+        if (!slot.powerMachine) continue
+        if (stat.used <= 0) {
+          // 高优先级电源已满足负载：这些机械只是备用，不是断料
+          slot.status = unmet > 0 ? 'starved' : 'standby'
+        } else if (slot.status === 'starved' && unmet <= 0) {
+          slot.status = 'standby'
+        }
+      }
+    }
+  }
 }
 
 /** 蓄电器容量，MJ */
@@ -718,11 +791,11 @@ export function tickFactory(state: PlanetFactory, ctx: FactoryContext, dt = 1): 
     // 只有真正需要运行的槽位才计入需求；断料/堵塞槽位不耗电
     demand += buildingPowerDemand(state, inst)
   }
-  const power = powerSources(state, ctx, dt)
+  const powerResult = powerSources(state, ctx, dt)
+  const power = powerResult.stats
   const accCap = accumulatorCapacity(state)
   // 蓄电阵列按“光电”归类，其放电功率计入光电装机能力
   if (accCap > 0) power.solar.installed += accumulatorOutput(state)
-  const totalAvailable = power.thermal.available + power.solar.available + power.nuclear.available
   const night = ctx.now % DAY_SECONDS >= DAY_SECONDS - NIGHT_SECONDS
   const storagePower =
     accCap > 0 && night
@@ -731,7 +804,6 @@ export function tickFactory(state: PlanetFactory, ctx: FactoryContext, dt = 1): 
   const priority = normalizePowerPriority(state.powerPriority)
   let remaining = demand
   let storageUsed = 0
-  let generationUsed = 0
   for (const key of priority) {
     let capacity = power[key].available
     if (key === 'solar' && storagePower > 0) capacity += storagePower
@@ -739,20 +811,20 @@ export function tickFactory(state: PlanetFactory, ctx: FactoryContext, dt = 1): 
     if (key === 'solar' && storagePower > 0) {
       const panelUsed = Math.min(used, power[key].available)
       storageUsed += Math.min(storagePower, used - panelUsed)
-      generationUsed += panelUsed
-    } else {
-      generationUsed += used
     }
     power[key].used = used
     remaining -= used
   }
+  // 未被调度的火电/核电不消耗燃料，只标记为备用
+  settlePowerConsumption(state, power, powerResult.consumed, remaining)
   const supplied = demand - remaining
   const ratio = demand > 0 ? Math.min(1, supplied / demand) : 1
   state.powerRatio = ratio
 
-  // 三种电的盈余都给蓄电阵列充电；蓄电阵列只在夜间作为“光电”放电
+  // 只有光伏盈余进入蓄电阵列；火电/核电未调度不产生“免费盈余”
   if (accCap > 0) {
-    const surplus = Math.max(0, totalAvailable - generationUsed)
+    const panelUsed = Math.max(0, power.solar.used - storageUsed)
+    const surplus = Math.max(0, power.solar.available - panelUsed)
     const next = (state.storedEnergy ?? 0) + (surplus * dt) / 1000 - (storageUsed * dt) / 1000
     state.storedEnergy = Math.max(0, Math.min(accCap, next))
   }
