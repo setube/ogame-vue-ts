@@ -5,12 +5,16 @@
       <Card>
         <CardHeader class="pb-2">
           <CardDescription class="flex items-center gap-1.5 text-xs">
-            <Zap class="h-3.5 w-3.5 text-emerald-500" /> 电力满足率
+            <Zap class="h-3.5 w-3.5 text-amber-500" /> 电力负载
           </CardDescription>
-          <CardTitle class="text-lg tabular-nums">{{ (ratio * 100).toFixed(0) }}%</CardTitle>
+          <CardTitle class="text-lg tabular-nums">{{ formatPower(totalUsed) }} / {{ formatPower(totalInstalled) }}</CardTitle>
         </CardHeader>
-        <CardContent>
-          <Progress :model-value="ratio * 100" class="h-2" />
+        <CardContent class="space-y-0.5">
+          <div v-for="tag in powerTags" :key="tag.key" class="flex items-center gap-1 text-[11px]">
+            <Zap class="h-3 w-3" :class="tag.color" />
+            <span class="text-muted-foreground">{{ tag.label }}</span>
+            <span class="ml-auto tabular-nums">{{ formatPower(tag.used) }}/{{ formatPower(tag.installed) }}</span>
+          </div>
         </CardContent>
       </Card>
 
@@ -185,7 +189,6 @@
   import { Button } from '@/components/ui/button'
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
   import { Input } from '@/components/ui/input'
-  import { Progress } from '@/components/ui/progress'
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
   import MaterialToken from '@/components/factory/MaterialToken.vue'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
@@ -218,7 +221,23 @@
   ] as const
   const buildFilter = ref<(typeof buildFilters)[number]['value']>('all')
 
-  const ratio = computed(() => store.factory.powerRatio ?? 1)
+  const powerTags = computed(() => {
+    const stats = store.factory.powerStats
+    return [
+      { key: 'thermal', label: '火电', color: 'text-orange-500', ...(stats?.thermal ?? { installed: 0, used: 0 }) },
+      { key: 'solar', label: '光电', color: 'text-yellow-500', ...(stats?.solar ?? { installed: 0, used: 0 }) },
+      { key: 'nuclear', label: '核电', color: 'text-emerald-500', ...(stats?.nuclear ?? { installed: 0, used: 0 }) }
+    ]
+  })
+  const totalInstalled = computed(() => powerTags.value.reduce((sum, tag) => sum + tag.installed, 0))
+  const totalUsed = computed(() => powerTags.value.reduce((sum, tag) => sum + tag.used, 0))
+  function formatPower(value: number): string {
+    if (value >= 1000) {
+      const mw = value / 1000
+      return `${mw >= 100 ? mw.toFixed(0) : mw.toFixed(1)}MW`
+    }
+    return `${Math.round(value)}kW`
+  }
   const storage = computed(() => storageCap(store.factory))
   const runningCount = computed(() => store.factory.buildings.filter(b => b.enabled).length)
 

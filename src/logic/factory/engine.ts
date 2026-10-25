@@ -69,6 +69,16 @@ export interface TickReport {
 
 const emptySlot = (): Slot => ({ recipeId: null, progress: 0, status: 'idle' })
 
+function emptyPowerStats() {
+  return {
+    thermal: { installed: 0, available: 0, used: 0 },
+    solar: { installed: 0, available: 0, used: 0 },
+    nuclear: { installed: 0, available: 0, used: 0 },
+    demand: 0,
+    supplied: 0
+  }
+}
+
 /** 新建一份空的工厂状态 */
 export function createFactoryState(preset: keyof typeof ORE_PRESETS = 'standard'): PlanetFactory {
   const oreReserve: Partial<Record<MaterialId, number>> = {}
@@ -93,6 +103,7 @@ export function createFactoryState(preset: keyof typeof ORE_PRESETS = 'standard'
     oreReserveMax: { ...oreReserve },
     oilExtracted: 0,
     powerRatio: 1,
+    powerStats: emptyPowerStats(),
     lifetimeProduced: 0,
     researchProgress: {},
     priority: {},
@@ -143,6 +154,15 @@ export function normalizeFactoryState(state: PlanetFactory): PlanetFactory {
     unlockedRecipes: state.unlockedRecipes ?? [],
     recipeBonus: state.recipeBonus ?? {},
     moduleSlotBonus: state.moduleSlotBonus ?? 0,
+    powerStats: state.powerStats
+      ? {
+          thermal: { ...emptyPowerStats().thermal, ...state.powerStats.thermal },
+          solar: { ...emptyPowerStats().solar, ...state.powerStats.solar },
+          nuclear: { ...emptyPowerStats().nuclear, ...state.powerStats.nuclear },
+          demand: state.powerStats.demand ?? 0,
+          supplied: state.powerStats.supplied ?? 0
+        }
+      : emptyPowerStats(),
     buildings
   }
 }
@@ -447,15 +467,19 @@ export function fluidThroughput(state: PlanetFactory): number {
 }
 
 /** 电力：燃料结算后的可用功率 */
-function powerCapacity(state: PlanetFactory, ctx: FactoryContext, dt: number): number {
-  let cap = 0
+function powerSources(state: PlanetFactory, ctx: FactoryContext, dt: number) {
+  const stats = emptyPowerStats()
   for (const b of state.buildings) {
     if (!b.enabled) continue
     const def = BUILDINGS[b.type]
     if (!def.powerPerLevel) continue
+    const source = b.type === 'solarArray' ? 'solar' : b.type === 'boiler' ? 'thermal' : b.type === 'nuclearReactor' ? 'nuclear' : null
+    if (!source) continue
+    const installed = def.powerPerLevel * b.level
+    stats[source].installed += installed
     if (b.type === 'solarArray') {
       const phase = ctx.now % DAY_SECONDS
-      if (phase < DAY_SECONDS - NIGHT_SECONDS) cap += def.powerPerLevel * b.level
+      if (phase < DAY_SECONDS - NIGHT_SECONDS) stats[source].available += installed
       continue
     }
     if (b.type === 'boiler') {
@@ -463,10 +487,10 @@ function powerCapacity(state: PlanetFactory, ctx: FactoryContext, dt: number): n
       const needSolid = BOILER_SOLID_FUEL_PER_SECOND * b.level * dt
       if ((state.stock.coal ?? 0) >= needCoal) {
         state.stock.coal = (state.stock.coal ?? 0) - needCoal
-        cap += def.powerPerLevel * b.level
+        stats[source].available += installed
       } else if ((state.stock.solidFuel ?? 0) >= needSolid) {
         state.stock.solidFuel = (state.stock.solidFuel ?? 0) - needSolid
-        cap += def.powerPerLevel * b.level
+        stats[source].available += installed
       }
       continue
     }
@@ -474,11 +498,11 @@ function powerCapacity(state: PlanetFactory, ctx: FactoryContext, dt: number): n
       const need = REACTOR_FUEL_PER_SECOND * b.level * dt
       if ((state.stock.nuclearFuelCell ?? 0) >= need) {
         state.stock.nuclearFuelCell = (state.stock.nuclearFuelCell ?? 0) - need
-        cap += def.powerPerLevel * b.level
+        stats[source].available += installed
       }
     }
   }
-  return cap
+  return stats
 }
 
 /** 蓄电器容量，MJ */
@@ -593,7 +617,9 @@ export function tickFactory(state: PlanetFactory, ctx: FactoryContext, dt = 1): 
       else if (def.yieldPerSlot && !inst.coalMode) demand += def.powerPerSlot ?? 0
     }
   }
-  let supplied = powerCapacity(state, ctx, dt)
+  const power = powerSources(state, ctx, dt)
+  const totalAvailable = power.thermal.available + power.solar.available + power.nuclear.available
+  let supplied = totalAvailable
   const accCap = accumulatorCapacity(state)
   if (accCap > 0) {
     if (supplied > demand) {
@@ -608,6 +634,15 @@ export function tickFactory(state: PlanetFactory, ctx: FactoryContext, dt = 1): 
   }
   const ratio = demand > 0 ? Math.min(1, supplied / demand) : 1
   state.powerRatio = ratio
+
+  // 各来源按可用容量比例承担当前负载；装机容量不因缺料/夜间归零
+  const sourceLoad = Math.min(demand, totalAvailable)
+  for (const source of [power.thermal, power.solar, power.nuclear]) {
+    source.used = totalAvailable > 0 ? (source.available / totalAvailable) * sourceLoad : 0
+  }
+  power.demand = demand
+  power.supplied = supplied
+  state.powerStats = power
 
   // 2. 采掘
   for (const inst of state.buildings) {

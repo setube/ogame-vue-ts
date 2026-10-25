@@ -18,8 +18,8 @@
           <Badge variant="secondary" class="gap-1">
             <Calendar class="h-3.5 w-3.5" />第 {{ store.cycle.cycle }} 周目
           </Badge>
-          <Badge :variant="powerRatio >= 1 ? 'secondary' : 'destructive'" class="gap-1">
-            <Zap class="h-3.5 w-3.5 text-emerald-500" />电力 {{ Math.round(powerRatio * 100) }}%
+          <Badge variant="outline" class="gap-1">
+            <Zap class="h-3.5 w-3.5 text-emerald-500" />电力 {{ formatPower(totalUsed) }} / {{ formatPower(totalInstalled) }}
           </Badge>
         </div>
       </div>
@@ -155,11 +155,19 @@
           <CardTitle class="flex items-center gap-2 text-base"><Gauge class="h-5 w-5 text-primary" />生产状态</CardTitle>
         </CardHeader>
         <CardContent class="space-y-3">
-          <div class="flex items-center justify-between text-xs">
-            <span class="text-muted-foreground">电力满足率</span>
-            <span class="font-medium tabular-nums" :class="powerRatio < 1 ? 'text-destructive' : ''">{{ Math.round(powerRatio * 100) }}%</span>
+          <div class="rounded-md border bg-muted/30 p-2">
+            <div class="mb-1.5 flex items-center justify-between text-[11px] text-muted-foreground">
+              <span>电力来源</span>
+              <span class="tabular-nums">已用 / 装机</span>
+            </div>
+            <div class="space-y-1">
+              <div v-for="tag in powerTags" :key="tag.key" class="flex items-center gap-1.5 text-xs">
+                <Zap class="h-3.5 w-3.5" :class="tag.color" />
+                <span class="text-muted-foreground">{{ tag.label }}</span>
+                <span class="ml-auto font-medium tabular-nums">{{ formatPower(tag.used) }} / {{ formatPower(tag.installed) }}</span>
+              </div>
+            </div>
           </div>
-          <Progress :model-value="Math.min(100, powerRatio * 100)" class="h-1.5" />
           <div class="grid grid-cols-2 gap-2 text-xs">
             <div class="rounded-md bg-muted/50 p-2">
               <div class="text-[10px] text-muted-foreground">运行建筑</div>
@@ -338,7 +346,23 @@
   const planet = computed(() => gameStore.currentPlanet)
   const snapshotMaterials: MaterialId[] = ['ironPlate', 'copperPlate', 'steel', 'circuit', 'plastic', 'sulfuricAcid', 'battery', 'rocketPart']
 
-  const powerRatio = computed(() => store.factory.powerRatio ?? 0)
+  const powerTags = computed(() => {
+    const stats = store.factory.powerStats
+    return [
+      { key: 'thermal', label: '火电', color: 'text-orange-500', ...(stats?.thermal ?? { installed: 0, available: 0, used: 0 }) },
+      { key: 'solar', label: '光电', color: 'text-yellow-500', ...(stats?.solar ?? { installed: 0, available: 0, used: 0 }) },
+      { key: 'nuclear', label: '核电', color: 'text-emerald-500', ...(stats?.nuclear ?? { installed: 0, available: 0, used: 0 }) }
+    ]
+  })
+  const totalInstalled = computed(() => powerTags.value.reduce((sum, tag) => sum + tag.installed, 0))
+  const totalUsed = computed(() => powerTags.value.reduce((sum, tag) => sum + tag.used, 0))
+  function formatPower(value: number): string {
+    if (value >= 1000) {
+      const mw = value / 1000
+      return `${mw >= 100 ? mw.toFixed(0) : mw.toFixed(1)}MW`
+    }
+    return `${Math.round(value)}kW`
+  }
   const buildingCount = computed(() => store.factory.buildings.length)
   const runningCount = computed(() => store.factory.buildings.filter(building => building.enabled).length)
   const techCount = computed(() => store.factory.techs.length)

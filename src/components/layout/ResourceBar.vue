@@ -28,13 +28,18 @@
         +{{ hiddenCount }}
       </button>
 
-      <div class="flex shrink-0 items-center gap-1 rounded-md border border-border/60 bg-muted/30 px-2 py-1">
-        <Zap class="h-3.5 w-3.5 text-emerald-500" />
-        <span class="hidden text-[10px] text-muted-foreground sm:inline">电力</span>
-        <span class="text-[11px] font-medium tabular-nums" :class="powerRatio < 1 ? 'text-destructive' : ''">
-          {{ Math.round(powerRatio * 100) }}%
-        </span>
-      </div>
+      <button
+        v-for="tag in powerTags"
+        :key="tag.key"
+        type="button"
+        class="flex shrink-0 items-center gap-1 rounded-md border border-border/60 bg-muted/30 px-1.5 py-1 text-[11px] transition-colors hover:bg-muted/70 sm:px-2"
+        :title="`${tag.label}：已用 ${formatPower(tag.used)} / 装机 ${formatPower(tag.installed)}`"
+        @click="expanded = true"
+      >
+        <Zap class="h-3.5 w-3.5" :class="tag.color" />
+        <span class="hidden text-[10px] text-muted-foreground sm:inline">{{ tag.label }}</span>
+        <span class="font-medium tabular-nums">{{ formatPower(tag.used) }}/{{ formatPower(tag.installed) }}</span>
+      </button>
     </div>
 
     <Button
@@ -83,17 +88,25 @@
             </div>
 
             <div class="mb-4 rounded-lg border bg-muted/30 p-3">
-              <div class="flex flex-wrap items-center gap-3">
+              <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
-                  <Zap class="h-4 w-4 text-emerald-500" />
-                  <span class="text-xs text-muted-foreground">电力满足率</span>
-                  <span class="text-sm font-semibold tabular-nums">{{ Math.round(powerRatio * 100) }}%</span>
+                  <Zap class="h-4 w-4 text-amber-500" />
+                  <span class="text-xs font-medium">电力装机与负载</span>
                 </div>
-                <div class="min-w-32 flex-1">
-                  <Progress :model-value="Math.min(100, powerRatio * 100)" class="h-1.5" />
+                <div class="flex items-center gap-3 text-[11px] text-muted-foreground">
+                  <span>总装机 <span class="font-medium tabular-nums text-foreground">{{ formatPower(totalInstalled) }}</span></span>
+                  <span>已使用 <span class="font-medium tabular-nums text-foreground">{{ formatPower(totalUsed) }}</span></span>
                 </div>
-                <span class="text-[11px] text-muted-foreground">建筑 {{ factoryStore.factory.buildings.length }} 座 · 资源种类 {{ MATERIAL_IDS.length }}</span>
               </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <div v-for="tag in powerTags" :key="tag.key" class="rounded-md border bg-card px-2 py-1.5">
+                  <div class="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                    <Zap class="h-3.5 w-3.5" :class="tag.color" />{{ tag.label }}
+                  </div>
+                  <div class="mt-0.5 text-xs font-semibold tabular-nums">{{ formatPower(tag.used) }} / {{ formatPower(tag.installed) }}</div>
+                </div>
+              </div>
+              <div class="mt-1 text-[10px] text-muted-foreground">格式：已使用 / 总装机容量 · 建筑 {{ factoryStore.factory.buildings.length }} 座 · 资源种类 {{ MATERIAL_IDS.length }}</div>
             </div>
 
             <div v-if="pinned.length" class="mb-4">
@@ -190,7 +203,6 @@
   import { Button } from '@/components/ui/button'
   import { Badge } from '@/components/ui/badge'
   import { Input } from '@/components/ui/input'
-  import { Progress } from '@/components/ui/progress'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
   import { MATERIALS, MATERIAL_IDS, TIER_LABEL } from '@/config/factory/materials'
   import { useGameStore } from '@/stores/gameStore'
@@ -259,11 +271,35 @@
 
   const visibleCount = computed(() => {
     const available = Math.max(1, width.value || 640)
-    return Math.max(1, Math.min(20, Math.floor((available - 150) / 105)))
+    return Math.max(1, Math.min(20, Math.floor((available - 310) / 100)))
   })
   const visibleMaterials = computed(() => source.value.slice(0, visibleCount.value))
   const hiddenCount = computed(() => Math.max(0, source.value.length - visibleMaterials.value.length))
-  const powerRatio = computed(() => factoryStore.factory.powerRatio ?? 0)
+
+  const powerStats = computed(() =>
+    factoryStore.factory.powerStats ?? {
+      thermal: { installed: 0, available: 0, used: 0 },
+      solar: { installed: 0, available: 0, used: 0 },
+      nuclear: { installed: 0, available: 0, used: 0 },
+      demand: 0,
+      supplied: 0
+    }
+  )
+  const powerTags = computed(() => [
+    { key: 'thermal', label: '火电', color: 'text-orange-500', ...powerStats.value.thermal },
+    { key: 'solar', label: '光电', color: 'text-yellow-500', ...powerStats.value.solar },
+    { key: 'nuclear', label: '核电', color: 'text-emerald-500', ...powerStats.value.nuclear }
+  ])
+  const totalInstalled = computed(() => powerTags.value.reduce((sum, tag) => sum + tag.installed, 0))
+  const totalUsed = computed(() => powerTags.value.reduce((sum, tag) => sum + tag.used, 0))
+
+  function formatPower(value: number): string {
+    if (value >= 1000) {
+      const mw = value / 1000
+      return `${mw >= 100 ? mw.toFixed(0) : mw.toFixed(1)}MW`
+    }
+    return `${Math.round(value)}kW`
+  }
 
   const tierOrder: MaterialTier[] = ['T0', 'T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10']
 

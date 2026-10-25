@@ -314,6 +314,23 @@ export interface BuildingInstance {
 
 export type ModuleType = 'speed' | 'productivity' | 'efficiency'
 
+export interface PowerSourceStats {
+  /** 已建成装机容量，kW */
+  installed: number
+  /** 当前可发电容量，受燃料/昼夜影响，kW */
+  available: number
+  /** 当前实际承担负载，kW */
+  used: number
+}
+
+export interface PowerStats {
+  thermal: PowerSourceStats
+  solar: PowerSourceStats
+  nuclear: PowerSourceStats
+  demand: number
+  supplied: number
+}
+
 export interface PlanetFactory {
   /** 母星仓库，固体材料 */
   stock: Partial<Record<MaterialId, number>>
@@ -340,6 +357,8 @@ export interface PlanetFactory {
   oilExtracted: number
   /** 每 tick 的电力满足率快照，供界面显示 */
   powerRatio: number
+  /** 各电力来源的装机、可用与实际负载快照 */
+  powerStats?: PowerStats
   /** 累计产量，单位万，用于扰动值 */
   lifetimeProduced: number
   /** 研究进度，单位研究单位 */

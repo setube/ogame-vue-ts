@@ -199,6 +199,15 @@ function ctx(now = 0): FactoryContext {
   assert.equal(mine.coalMode, undefined, '矿井默认电驱')
   tickFactory(state, ctx(100))
   assert.ok(state.powerRatio > 0.9, `有火电时满足率应为 1，实际 ${state.powerRatio}`)
+  assert.equal(state.powerStats?.thermal.installed, 900, '火电装机容量应为 900kW')
+  assert.equal(state.powerStats?.thermal.available, 900, '有燃料时火电可用容量应为 900kW')
+  assert.ok((state.powerStats?.thermal.used ?? 0) > 0, '火电应承担当前负载')
+
+  grantBuilding(state, 'solarArray')
+  tickFactory(state, ctx(101))
+  assert.equal(state.powerStats?.solar.installed, 60, '光电装机容量应独立统计')
+  assert.equal(state.powerStats?.solar.available, 60, '白天光电可用容量应为 60kW')
+  state.buildings = state.buildings.filter(building => building.type !== 'solarArray')
 
   // 拆掉发电厂后满足率归零，电驱矿井停摆
   const before = state.stock.ironOre ?? 0
