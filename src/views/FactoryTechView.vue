@@ -1,20 +1,23 @@
 <template>
-  <div :class="props.embedded ? '' : 'container mx-auto p-4 sm:p-6'">
-    <!-- 科研概览 -->
-    <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h2 class="flex items-center gap-2 text-lg font-semibold">
-          <FlaskConical class="h-5 w-5 text-primary" />科技研发
-        </h2>
-        <p class="mt-0.5 text-xs text-muted-foreground">每座实验室提供 1 个研究槽位；实验室等级与速度模块提升研究速度。</p>
-      </div>
-      <div class="flex flex-wrap gap-2">
-        <Badge variant="outline" class="gap-1"><FlaskConical class="h-3.5 w-3.5" />实验室 {{ boundSlots }} / {{ totalLabSlots }}</Badge>
-        <Badge variant="secondary" class="gap-1"><CheckCircle2 class="h-3.5 w-3.5" />完成 {{ doneCount }} / 42</Badge>
-      </div>
-    </div>
+  <div :class="props.embedded ? 'space-y-3' : 'container mx-auto space-y-3 p-4 sm:p-6'">
+    <FactoryPageHeader
+      title="科技研发"
+      description="每座实验室提供 1 个研究槽位；优先完成前置科技，再用无限研究持续放大产能。"
+      :icon="FlaskConical"
+    >
+      <template #badges>
+        <Badge variant="outline" class="text-[10px]">实验槽 {{ boundSlots }} / {{ totalLabSlots }}</Badge>
+        <Badge variant="secondary" class="text-[10px]">完成 {{ doneCount }} / 42</Badge>
+      </template>
+      <template #stats>
+        <FactoryMetric label="实验室槽位" :value="`${boundSlots} / ${totalLabSlots}`" :icon="FlaskConical" tone="primary" />
+        <FactoryMetric label="已完成科技" :value="`${doneCount} / 42`" :icon="CheckCircle2" tone="emerald" />
+        <FactoryMetric label="研究中" :value="activeResearch.length" :icon="Activity" tone="amber" />
+        <FactoryMetric label="无限研究" :value="infiniteUnlocked ? '已解锁' : '未解锁'" :icon="Lock" tone="sky" />
+      </template>
+    </FactoryPageHeader>
 
-    <Card v-if="totalLabSlots === 0" class="mb-4 border-dashed">
+    <Card v-if="totalLabSlots === 0" class="border-dashed">
       <CardContent class="flex flex-wrap items-center justify-between gap-3 p-4">
         <div class="flex items-center gap-3">
           <FlaskConical class="h-6 w-6 text-primary" />
@@ -28,7 +31,12 @@
     </Card>
 
     <!-- 进行中的研究 -->
-    <div v-if="activeResearch.length" class="mb-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+    <div v-if="activeResearch.length" class="space-y-2">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold">正在研究</h3>
+        <span class="text-[10px] text-muted-foreground">{{ activeResearch.length }} 项并行</span>
+      </div>
+      <div class="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
       <Card v-for="row in activeResearch" :key="row.techId" class="border-primary/30">
         <CardHeader class="pb-2">
           <CardTitle class="flex items-center justify-between text-sm">
@@ -59,25 +67,28 @@
           <div class="text-[10px] text-muted-foreground">已消耗 / 总需求</div>
         </CardContent>
       </Card>
+      </div>
     </div>
 
     <!-- 筛选与搜索 -->
-    <div class="mb-4 flex flex-wrap items-center gap-2">
-      <div class="relative w-full sm:w-64">
-        <Search class="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-        <Input v-model="search" placeholder="搜索科技或解锁内容…" class="h-8 pl-8 text-xs" />
+    <div class="flex flex-wrap items-center gap-2 rounded-xl border bg-card/70 p-2.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="relative w-full sm:w-56">
+          <Search class="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input v-model="search" placeholder="搜索科技或解锁内容…" class="h-8 pl-8 text-xs" />
+        </div>
+        <Button
+          v-for="filter in statusFilters"
+          :key="filter.value"
+          size="sm"
+          :variant="statusFilter === filter.value ? 'secondary' : 'ghost'"
+          class="h-8 text-xs"
+          @click="statusFilter = filter.value"
+        >
+          {{ filter.label }}
+        </Button>
       </div>
-      <Button
-        v-for="filter in statusFilters"
-        :key="filter.value"
-        size="sm"
-        :variant="statusFilter === filter.value ? 'secondary' : 'ghost'"
-        class="h-8 text-xs"
-        @click="statusFilter = filter.value"
-      >
-        {{ filter.label }}
-      </Button>
-      <span class="text-[11px] text-muted-foreground">{{ filteredCount }} 项</span>
+      <span class="ml-auto text-[10px] text-muted-foreground">{{ filteredCount }} 项</span>
     </div>
 
     <!-- 六层科技 -->
@@ -179,7 +190,7 @@
   import { computed, ref } from 'vue'
   import { useRouter } from 'vue-router'
   import { toast } from 'vue-sonner'
-  import { CheckCircle2, FlaskConical, Lock, Search } from 'lucide-vue-next'
+  import { Activity, CheckCircle2, FlaskConical, Lock, Search } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -187,6 +198,8 @@
   import { Progress } from '@/components/ui/progress'
   import MaterialToken from '@/components/factory/MaterialToken.vue'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
+  import FactoryPageHeader from '@/components/factory/FactoryPageHeader.vue'
+  import FactoryMetric from '@/components/factory/FactoryMetric.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { INFINITE_RESEARCH, LAYER_PACKS, TECH_MAP, TECHS } from '@/config/factory/techs'
   import { MATERIALS } from '@/config/factory/materials'

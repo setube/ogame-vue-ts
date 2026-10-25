@@ -1,31 +1,20 @@
 <template>
   <div :class="props.embedded ? 'space-y-4' : 'container mx-auto space-y-4 p-4 sm:p-6'">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h2 class="text-xl font-bold">前哨站</h2>
-        <p class="text-xs text-muted-foreground">建立采矿殖民地，配置运输航线，并从这里打造你的舰队。</p>
-      </div>
-      <Badge variant="outline" class="w-fit text-[10px]">前哨 {{ store.outposts.length }} / {{ MAX_OUTPOSTS }}</Badge>
-    </div>
-
-    <div class="grid grid-cols-2 gap-2 lg:grid-cols-4">
-      <Card><CardContent class="flex items-center gap-3 p-3">
-        <div class="rounded-md bg-primary/10 p-2 text-primary"><Route class="h-4 w-4" /></div>
-        <div class="min-w-0"><div class="text-[10px] text-muted-foreground">总运输容量</div><div class="truncate text-sm font-semibold tabular-nums">{{ formatNumber(totalCargo) }}</div></div>
-      </CardContent></Card>
-      <Card><CardContent class="flex items-center gap-3 p-3">
-        <div class="rounded-md bg-primary/10 p-2 text-primary"><Pickaxe class="h-4 w-4" /></div>
-        <div class="min-w-0"><div class="text-[10px] text-muted-foreground">前哨总产出</div><div class="truncate text-sm font-semibold tabular-nums">{{ totalYield.toFixed(1) }}/s</div></div>
-      </CardContent></Card>
-      <Card><CardContent class="flex items-center gap-3 p-3">
-        <div class="rounded-md bg-amber-500/10 p-2 text-amber-600 dark:text-amber-400"><Sun class="h-4 w-4" /></div>
-        <div class="min-w-0"><div class="text-[10px] text-muted-foreground">太阳能卫星供电</div><div class="truncate text-sm font-semibold tabular-nums">{{ formatPower(solarPower) }}</div></div>
-      </CardContent></Card>
-      <Card><CardContent class="flex items-center gap-3 p-3">
-        <div class="rounded-md bg-sky-500/10 p-2 text-sky-600 dark:text-sky-400"><Swords class="h-4 w-4" /></div>
-        <div class="min-w-0"><div class="text-[10px] text-muted-foreground">舰队战斗力</div><div class="truncate text-sm font-semibold tabular-nums">{{ formatNumber(combatPower) }}</div></div>
-      </CardContent></Card>
-    </div>
+    <FactoryPageHeader
+      title="前哨站"
+      description="建立采矿殖民地，配置运输航线，并从这里打造你的舰队；最多可同时运营 9 座前哨。"
+      :icon="Globe2"
+    >
+      <template #badges>
+        <Badge variant="outline" class="text-[10px]">前哨 {{ store.outposts.length }} / {{ MAX_OUTPOSTS }}</Badge>
+      </template>
+      <template #stats>
+        <FactoryMetric label="总运输容量" :value="formatNumber(totalCargo)" :icon="Route" tone="primary" />
+        <FactoryMetric label="前哨总产出" :value="`${totalYield.toFixed(1)}/s`" :icon="Pickaxe" tone="emerald" />
+        <FactoryMetric label="太阳能卫星供电" :value="formatPower(solarPower)" :icon="Sun" tone="amber" />
+        <FactoryMetric label="舰队战斗力" :value="formatNumber(combatPower)" :icon="Swords" tone="sky" />
+      </template>
+    </FactoryPageHeader>
 
     <Card>
       <CardHeader class="pb-2">
@@ -202,7 +191,7 @@
 <script setup lang="ts">
   import { computed, ref, type Component } from 'vue'
   import { toast } from 'vue-sonner'
-  import { Crosshair, Eye, Flag, Orbit, Package, Pickaxe, Plus, Route, Satellite, Sparkles, Sun, Swords, Trash2, Zap } from 'lucide-vue-next'
+  import { Crosshair, Eye, Flag, Globe2, Orbit, Package, Pickaxe, Plus, Route, Satellite, Sparkles, Sun, Swords, Trash2, Zap } from 'lucide-vue-next'
   import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
@@ -212,6 +201,8 @@
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
   import MaterialToken from '@/components/factory/MaterialToken.vue'
+  import FactoryPageHeader from '@/components/factory/FactoryPageHeader.vue'
+  import FactoryMetric from '@/components/factory/FactoryMetric.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { MATERIALS } from '@/config/factory/materials'
   import { MAX_OUTPOSTS, SHIP_COSTS, type ShipCostDef } from '@/config/factory/balance'

@@ -1,43 +1,26 @@
 <template>
   <div :class="props.embedded ? 'flex h-full min-h-0 flex-col gap-3 overflow-y-auto xl:overflow-hidden' : 'container mx-auto p-4 sm:p-6'">
-    <!-- 顶部资产概览 -->
-    <div class="shrink-0 overflow-hidden rounded-xl border bg-gradient-to-br from-primary/10 via-card to-card">
-      <div class="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 sm:px-4">
-        <div class="flex items-center gap-2.5">
-          <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <Coins class="h-4 w-4" />
-          </div>
-          <div>
-            <div class="text-[10px] text-muted-foreground">星币余额</div>
-            <div class="text-xl font-semibold tabular-nums sm:text-2xl">{{ formatNumber(store.market.credit) }}</div>
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-          <div class="rounded-md border bg-background/70 px-2 py-1.5">
-            <div class="flex items-center gap-1 text-[9px] text-muted-foreground"><Percent class="h-3 w-3" />手续费</div>
-            <div class="text-xs font-medium tabular-nums">{{ (store.feeRate * 100).toFixed(1) }}%</div>
-          </div>
-          <div class="rounded-md border bg-background/70 px-2 py-1.5">
-            <div class="flex items-center gap-1 text-[9px] text-muted-foreground"><Handshake class="h-3 w-3" />公会声望</div>
-            <div class="text-xs font-medium tabular-nums">{{ Math.floor(store.market.minersGuildRep) }} / 1000</div>
-          </div>
-          <div class="rounded-md border bg-background/70 px-2 py-1.5">
-            <div class="flex items-center gap-1 text-[9px] text-muted-foreground"><Timer class="h-3 w-3" />下次撮合</div>
-            <div class="text-xs font-medium tabular-nums">{{ formatCountdown(store.nextMatchIn) }}</div>
-          </div>
-          <div class="rounded-md border bg-background/70 px-2 py-1.5">
-            <div class="flex items-center gap-1 text-[9px] text-muted-foreground"><Activity class="h-3 w-3" />公开挂单</div>
-            <div class="text-xs font-medium tabular-nums">{{ store.marketBook.length }} 笔</div>
-          </div>
-        </div>
+    <FactoryPageHeader
+      class="shrink-0"
+      title="星际市场"
+      description="材料行情、公会即时交易与玩家挂单集中在一屏；移动端点击材料会从底部打开交易面板。"
+      :icon="Coins"
+    >
+      <template #badges>
+        <Badge variant="outline" class="text-[10px]">{{ store.marketBook.length }} 笔公开挂单</Badge>
+      </template>
+      <template #actions>
         <FactoryToolDialog label="派系与蓝图" title="派系" :icon="Users">
           <FactoryFactions bare />
         </FactoryToolDialog>
-      </div>
-      <div class="border-t bg-background/40 px-3 py-1 text-[10px] text-muted-foreground">
-        每 60 秒撮合 · 公会收 = 基础价 ×0.95 · 公会售 = 基础价 ×1.05 · 价格带 ±50% · 挂单 7 天未成交撤回
-      </div>
-    </div>
+      </template>
+      <template #stats>
+        <FactoryMetric label="星币余额" :value="formatNumber(store.market.credit)" :icon="Coins" tone="amber" />
+        <FactoryMetric label="手续费" :value="`${(store.feeRate * 100).toFixed(1)}%`" :icon="Percent" tone="sky" />
+        <FactoryMetric label="公会声望" :value="`${Math.floor(store.market.minersGuildRep)} / 1000`" :icon="Handshake" tone="emerald" />
+        <FactoryMetric label="下次撮合" :value="formatCountdown(store.nextMatchIn)" :icon="Timer" tone="primary" />
+      </template>
+    </FactoryPageHeader>
 
     <div class="grid min-h-0 flex-1 gap-3 xl:grid-cols-[minmax(0,1fr)_360px]">
       <div class="flex min-h-0 min-w-0 flex-col">
@@ -82,7 +65,7 @@
                 :key="row.id"
                 class="cursor-pointer border-b px-3 py-1.5 transition-colors last:border-b-0 hover:bg-muted/40"
                 :class="selected === row.id ? 'bg-primary/5' : ''"
-                @click="selectMaterial(row.id)"
+                @click="selectMaterial(row.id); mobileTradeOpen = true"
               >
                 <div class="flex flex-wrap items-center gap-2 sm:grid sm:grid-cols-[minmax(0,1fr)_64px_84px_140px_76px]">
                   <div class="flex min-w-0 items-center gap-2">
@@ -92,15 +75,16 @@
                       <div class="text-[10px] text-muted-foreground">{{ MATERIALS[row.id].tier }}</div>
                     </div>
                   </div>
-                  <span class="whitespace-nowrap text-[11px] tabular-nums text-muted-foreground sm:text-right">{{ baseOf(row.id) }}</span>
+                  <span class="whitespace-nowrap text-[11px] tabular-nums text-muted-foreground sm:text-right"><span class="mr-0.5 text-[9px] sm:hidden">基础</span>{{ baseOf(row.id) }}</span>
                   <span class="flex whitespace-nowrap items-center gap-1 text-[11px] tabular-nums sm:justify-end">
+                    <span class="text-[9px] text-muted-foreground sm:hidden">市场</span>
                     {{ store.priceOf(row.id).toFixed(2) }}
                     <span :class="deltaOf(row.id) >= 0 ? 'text-emerald-500' : 'text-destructive'">
                       {{ deltaOf(row.id) >= 0 ? '+' : '' }}{{ deltaOf(row.id).toFixed(0) }}%
                     </span>
                   </span>
                   <span class="whitespace-nowrap text-[11px] tabular-nums text-muted-foreground sm:text-right">
-                    {{ factionBuyPrice(row.id).toFixed(2) }} / {{ factionSellPrice(row.id).toFixed(2) }}
+                    <span class="mr-0.5 text-[9px] sm:hidden">公会</span>{{ factionBuyPrice(row.id).toFixed(2) }} / {{ factionSellPrice(row.id).toFixed(2) }}
                   </span>
                   <div class="ml-auto flex shrink-0 gap-1 sm:ml-0 sm:justify-end">
                     <Button size="icon-sm" variant="outline" class="h-6 w-7" title="买入" aria-label="买入" @click.stop="openTrade(row.id, 'buy')">
@@ -120,11 +104,24 @@
 
       </div>
 
-      <!-- 快速交易 + 订单中心 -->
-      <aside class="flex min-h-0 flex-col gap-3">
+      <!-- 移动端交易面板遮罩 -->
+      <div v-if="mobileTradeOpen" class="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px] xl:hidden" @click="mobileTradeOpen = false" />
+
+      <!-- 快速交易 + 订单中心：桌面右侧栏，移动端底部抽屉 -->
+      <aside
+        class="min-h-0 flex-col gap-3 xl:flex xl:static xl:z-auto xl:max-h-none xl:translate-y-0 xl:rounded-none xl:border-0 xl:bg-transparent xl:p-0 xl:shadow-none"
+        :class="mobileTradeOpen
+          ? 'fixed inset-x-0 bottom-0 z-50 flex max-h-[86svh] translate-y-0 overflow-y-auto rounded-t-2xl border bg-card p-3 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl'
+          : 'hidden'"
+      >
         <Card class="shrink-0 gap-0 border-primary/20 p-0 shadow-lg">
           <CardHeader class="p-3 pb-2">
-            <CardTitle class="flex items-center gap-2 text-base"><Zap class="h-4 w-4 text-primary" />快速交易</CardTitle>
+            <CardTitle class="flex items-center gap-2 text-base">
+              <Zap class="h-4 w-4 text-primary" />快速交易
+              <Button variant="ghost" size="icon" class="ml-auto h-7 w-7 xl:hidden" title="关闭" @click="mobileTradeOpen = false">
+                <X class="h-4 w-4" />
+              </Button>
+            </CardTitle>
             <div v-if="selected" class="mt-1.5 flex items-center gap-2.5">
               <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border bg-muted/40 p-1">
                 <FactoryIcon :id="selected" size="xl" />
@@ -246,7 +243,7 @@
 <script setup lang="ts">
   import { computed, ref } from 'vue'
   import { toast } from 'vue-sonner'
-  import { Activity, ArrowDown, ArrowUp, Coins, Handshake, Percent, Search, Timer, Users, Zap } from 'lucide-vue-next'
+  import { ArrowDown, ArrowUp, Coins, Handshake, Percent, Search, Timer, Users, X, Zap } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -255,6 +252,8 @@
   import FactoryFactions from '@/components/factory/FactoryFactions.vue'
   import FactoryMarketOrders from '@/components/factory/FactoryMarketOrders.vue'
   import FactoryToolDialog from '@/components/factory/FactoryToolDialog.vue'
+  import FactoryPageHeader from '@/components/factory/FactoryPageHeader.vue'
+  import FactoryMetric from '@/components/factory/FactoryMetric.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { MATERIALS } from '@/config/factory/materials'
   import { basePrice, factionBuyPrice, factionSellPrice, tradableMaterials } from '@/config/factory/market'
@@ -273,6 +272,7 @@
   const amountStr = ref('1')
   const search = ref('')
   const marketFilter = ref<'all' | 'raw' | 'intermediate' | 'advanced'>('all')
+  const mobileTradeOpen = ref(false)
 
   const expiryOptions = [
     { value: 3600, label: '1 小时' },
@@ -350,6 +350,7 @@
     side.value = nextSide
     priceStr.value = (nextSide === 'buy' ? factionSellPrice(id) : factionBuyPrice(id)).toFixed(2)
     amountStr.value = '1'
+    mobileTradeOpen.value = true
   }
 
   function selectMaterial(id: MaterialId): void {
@@ -400,6 +401,7 @@
         }
       )
       amountStr.value = '1'
+      mobileTradeOpen.value = false
     } else {
       toast.error(result.reason ?? (tradeMode.value === 'guild' ? '公会交易失败' : '挂单失败'))
     }

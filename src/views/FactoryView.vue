@@ -1,107 +1,77 @@
 <template>
-  <div :class="props.embedded ? '' : 'container mx-auto p-4 sm:p-6'">
-    <!-- 状态条 -->
-    <div class="mb-4 grid gap-3 sm:mb-6 sm:grid-cols-2 lg:grid-cols-4">
-      <Card>
-        <CardHeader class="pb-2">
-          <CardDescription class="flex items-center gap-1.5 text-xs">
-            <Zap class="h-3.5 w-3.5 text-amber-500" /> 电力负载
-          </CardDescription>
-          <CardTitle class="text-lg tabular-nums">{{ formatPower(totalUsed) }} / {{ formatPower(totalInstalled) }}</CardTitle>
-        </CardHeader>
-        <CardContent class="space-y-0.5">
-          <div v-for="tag in powerTags" :key="tag.key" class="flex items-center gap-1 text-[11px]">
-            <Zap class="h-3 w-3" :class="tag.color" />
-            <span class="text-muted-foreground">{{ tag.label }}</span>
-            <span class="ml-auto tabular-nums">{{ formatPower(tag.used) }}/{{ formatPower(tag.installed) }}</span>
-          </div>
-        </CardContent>
-      </Card>
+  <div :class="props.embedded ? 'space-y-3' : 'container mx-auto space-y-3 p-4 sm:p-6'">
+    <FactoryPageHeader
+      title="生产中心"
+      description="建造并升级生产设施，配置 32 个实例与多槽位产线；高等级建筑同时提供更多槽位和更快单槽速度。"
+      :icon="Factory"
+    >
+      <template #badges>
+        <Badge variant="outline" class="text-[10px]">{{ runningCount }} 座运行中</Badge>
+        <Badge variant="outline" class="text-[10px]">科技 {{ store.factory.techs.length }} / 42</Badge>
+      </template>
+      <template #actions>
+        <FactoryToolDialog label="配给优先级" title="配给优先级" :icon="ListOrdered">
+          <FactoryPriority bare />
+        </FactoryToolDialog>
+        <FactoryToolDialog label="产线模板" title="产线模板" :icon="LayoutTemplate">
+          <FactoryTemplates bare />
+        </FactoryToolDialog>
+        <FactoryToolDialog label="生产诊断" title="生产诊断" :icon="Activity">
+          <FactoryDiagnostics bare />
+        </FactoryToolDialog>
+      </template>
+      <template #stats>
+        <FactoryMetric label="电力负载" :value="`${formatPower(totalUsed)} / ${formatPower(totalInstalled)}`" :icon="Zap" tone="amber" />
+        <FactoryMetric label="仓储上限" :value="formatNumber(storage)" hint="每种" :icon="Warehouse" tone="sky" />
+        <FactoryMetric label="建筑实例" :value="`${store.factory.buildings.length} / ${MAX_INSTANCES}`" :icon="Factory" tone="emerald" />
+        <FactoryMetric label="已完成科技" :value="`${store.factory.techs.length} / 42`" :icon="FlaskConical" tone="primary" />
+      </template>
+    </FactoryPageHeader>
 
-      <Card>
-        <CardHeader class="pb-2">
-          <CardDescription class="flex items-center gap-1.5 text-xs">
-            <Warehouse class="h-3.5 w-3.5" /> 仓储上限
-          </CardDescription>
-          <CardTitle class="text-lg tabular-nums">{{ formatNumber(storage) }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div class="text-xs text-muted-foreground">每种物品</div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader class="pb-2">
-          <CardDescription class="flex items-center gap-1.5 text-xs">
-            <Factory class="h-3.5 w-3.5" /> 建筑实例
-          </CardDescription>
-          <CardTitle class="text-lg tabular-nums">{{ store.factory.buildings.length }} / {{ MAX_INSTANCES }}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div class="text-xs text-muted-foreground">{{ runningCount }} 座运行中</div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader class="pb-2">
-          <CardDescription class="flex items-center gap-1.5 text-xs">
-            <FlaskConical class="h-3.5 w-3.5" /> 已完成科技
-          </CardDescription>
-          <CardTitle class="text-lg tabular-nums">{{ store.factory.techs.length }} / 42</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div class="text-xs text-muted-foreground">{{ store.factory.techs.length ? '研究推进中' : '尚未开始研究' }}</div>
-        </CardContent>
-      </Card>
-    </div>
-
-    <!-- 生产工具：按需打开，避免把长面板堆在建筑列表上方 -->
-    <div class="mb-4 flex flex-wrap items-center gap-2">
-      <FactoryToolDialog label="配给优先级" title="配给优先级" :icon="ListOrdered">
-        <FactoryPriority bare />
-      </FactoryToolDialog>
-      <FactoryToolDialog label="产线模板" title="产线模板" :icon="LayoutTemplate">
-        <FactoryTemplates bare />
-      </FactoryToolDialog>
-      <FactoryToolDialog label="生产诊断" title="生产诊断" :icon="Activity">
-        <FactoryDiagnostics bare />
-      </FactoryToolDialog>
-    </div>
-
-    <!-- 建筑分组筛选 -->
-    <div class="mb-3 flex flex-wrap items-center gap-1">
-      <Button
-        v-for="name in groupTabs"
-        :key="name"
-        size="sm"
-        :variant="activeGroup === name ? 'default' : 'outline'"
-        class="h-7 px-2.5 text-xs"
-        @click="activeGroup = name"
-      >
-        {{ name }}
-        <span v-if="name !== '全部'" class="ml-1 text-[10px] opacity-70">{{ groupCount(name) }}</span>
-      </Button>
-    </div>
-
-    <!-- 建筑搜索与状态筛选 -->
-    <div class="mb-4 flex flex-wrap items-center gap-2">
-      <div class="relative w-full sm:w-64">
-        <Search class="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-        <Input v-model="search" placeholder="搜索建筑名称 / 描述…" class="h-8 pl-8 text-xs" />
-      </div>
-      <Button
-        v-for="filter in buildFilters"
-        :key="filter.value"
-        size="sm"
-        :variant="buildFilter === filter.value ? 'secondary' : 'ghost'"
-        class="h-8 text-xs"
-        @click="buildFilter = filter.value"
-      >
-        {{ filter.label }}
-      </Button>
-      <span class="text-[11px] text-muted-foreground">
-        显示 {{ visibleGroups.reduce((sum, group) => sum + group.items.length, 0) }} 种
+    <!-- 分来源电力明细 -->
+    <div class="flex flex-wrap items-center gap-2 rounded-lg border bg-card/60 px-2.5 py-1.5 text-[10px] text-muted-foreground">
+      <span class="font-medium text-foreground">电力明细</span>
+      <span v-for="tag in powerTags" :key="tag.key" class="flex items-center gap-1 rounded-md border px-1.5 py-0.5">
+        <Zap class="h-3 w-3" :class="tag.color" />
+        {{ tag.label }}
+        <span class="tabular-nums text-foreground">{{ formatPower(tag.used) }}/{{ formatPower(tag.installed) }}</span>
       </span>
+    </div>
+
+    <!-- 建筑筛选工具栏 -->
+    <div class="rounded-xl border bg-card/70 p-2.5">
+      <div class="flex flex-wrap items-center gap-1">
+        <Button
+          v-for="name in groupTabs"
+          :key="name"
+          size="sm"
+          :variant="activeGroup === name ? 'default' : 'outline'"
+          class="h-7 px-2.5 text-xs"
+          @click="activeGroup = name"
+        >
+          {{ name }}
+          <span v-if="name !== '全部'" class="ml-1 text-[10px] opacity-70">{{ groupCount(name) }}</span>
+        </Button>
+        <div class="relative ml-auto w-full sm:w-56">
+          <Search class="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input v-model="search" placeholder="搜索建筑…" class="h-7 pl-8 text-xs" />
+        </div>
+      </div>
+      <div class="mt-2 flex flex-wrap items-center gap-1 border-t pt-2">
+        <Button
+          v-for="filter in buildFilters"
+          :key="filter.value"
+          size="sm"
+          :variant="buildFilter === filter.value ? 'secondary' : 'ghost'"
+          class="h-7 text-[11px]"
+          @click="buildFilter = filter.value"
+        >
+          {{ filter.label }}
+        </Button>
+        <span class="ml-auto text-[10px] text-muted-foreground">
+          {{ visibleGroups.reduce((sum, group) => sum + group.items.length, 0) }} 种建筑
+        </span>
+      </div>
     </div>
 
     <!-- 建筑分组 -->
@@ -111,7 +81,7 @@
         <span class="text-xs text-muted-foreground">{{ group.items.length }} 种</span>
       </div>
       <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-        <Card v-for="b in group.items" :key="b.id" :class="locked(b.id) ? 'opacity-70' : ''">
+        <Card v-for="b in group.items" :key="b.id" class="self-start" :class="locked(b.id) ? 'opacity-70' : ''">
           <CardHeader class="pb-3">
             <div class="flex items-start justify-between gap-2">
               <CardTitle class="flex items-center gap-2 text-sm sm:text-base"><FactoryIcon :id="b.id" size="xl" class="text-foreground" />{{ b.name }}</CardTitle>
@@ -226,6 +196,8 @@
   import FactoryPriority from '@/components/factory/FactoryPriority.vue'
   import FactoryTemplates from '@/components/factory/FactoryTemplates.vue'
   import FactoryToolDialog from '@/components/factory/FactoryToolDialog.vue'
+  import FactoryPageHeader from '@/components/factory/FactoryPageHeader.vue'
+  import FactoryMetric from '@/components/factory/FactoryMetric.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { BUILDINGS, BUILDING_GROUP } from '@/config/factory/buildings'
   import { EQUIPMENT_ICON, SUIT_ICON } from '@/config/factory/equipment'
