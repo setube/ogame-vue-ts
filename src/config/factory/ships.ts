@@ -95,8 +95,8 @@ export const SHIP_META: Record<string, ShipMeta> = {
   太阳能卫星: {
     role: 'utility',
     roleLabel: SHIP_ROLE_LABELS.utility,
-    description: '展开太阳能板，为母星电网补充光电装机。夜间不发电。',
-    effect: `母星光电 +${SOLAR_SATELLITE_POWER}kW`
+    description: '展开太阳能板，为母星电网补充光电装机；卫星始终朝向恒星，不受昼夜影响。',
+    effect: `母星光电 +${SOLAR_SATELLITE_POWER}kW（昼夜可用）`
   },
   暗物质采集船: {
     role: 'utility',

@@ -86,7 +86,7 @@ export function tickOutpost(o: Outpost, dt: number): { mined: number; shipped: n
 
 /** 前哨仓库容量，防止无限堆积 */
 export function outpostStockCap(o: Outpost): number {
-  return (o.warehouseLevel + 1) * 5000
+  return (o.warehouseLevel + 1) * 20000
 }
 
 export function tickOutpostCapped(o: Outpost, dt: number): { mined: number; shipped: number } {

@@ -144,6 +144,15 @@ export const buildOutpostSolarAccount = (account: FactoryAccount, id: string): b
   return true
 }
 
+/** 拆除前哨；已投入的建材不返还，释放前哨名额与运力 */
+export const deleteOutpostAccount = (account: FactoryAccount, id: string): boolean => {
+  const index = account.outposts.findIndex(o => o.id === id)
+  if (index < 0) return false
+  account.outposts.splice(index, 1)
+  clampOutpostCargo(account)
+  return true
+}
+
 export const assignCargoAccount = (account: FactoryAccount, id: string, cargo: number): boolean => {
   const op = account.outposts.find(o => o.id === id)
   if (!op) return false

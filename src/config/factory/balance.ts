@@ -6,25 +6,28 @@ export const MAX_INSTANCES_PER_TYPE = 32
 export const MAX_SLOTS_PER_TYPE = 128
 export const MAX_INSTANCES = 736
 export const MAX_INSTANCES_OUTPOST = 32
-export const MAX_OUTPOSTS = 5
+export const MAX_OUTPOSTS = 9
+
+/** 建筑等级：每级在槽位之外额外提高的产能/速度（Lv1 为 1x） */
+export const BUILDING_LEVEL_SPEED_BONUS = 0.2
 
 /** 成本曲线 */
-export const UPGRADE_MULTIPLIER = 1.35
-export const UPGRADE_MULTIPLIER_POWER = 1.6
-export const UPGRADE_MULTIPLIER_SILO = 2.0
+export const UPGRADE_MULTIPLIER = 1.25
+export const UPGRADE_MULTIPLIER_POWER = 1.4
+export const UPGRADE_MULTIPLIER_SILO = 1.8
 export const DEMOLISH_REFUND = 0.5
 
 /** 仓库与流体 */
-export const DEFAULT_STORAGE = 5000
-export const FLUID_CAPACITY = 10000
+export const DEFAULT_STORAGE = 50000
+export const FLUID_CAPACITY = 100000
 
 /** 采矿 */
-export const MINE_YIELD_PER_SLOT = 0.5
+export const MINE_YIELD_PER_SLOT = 2
 export const MINE_COAL_FACTOR = 0.5
 export const MINE_COAL_PER_SLOT = 0.025
 export const MINE_POWER_PER_SLOT = 90
-export const PUMP_YIELD_PER_SLOT = 500
-export const OIL_YIELD_PER_SLOT = 0.4
+export const PUMP_YIELD_PER_SLOT = 2000
+export const OIL_YIELD_PER_SLOT = 20
 export const OIL_DECAY_FLOOR = 0.2
 
 /** 电力 */
@@ -62,12 +65,8 @@ export const RESEARCH_UNITS_PER_SLOT = 1
 /** 实验室每级提升的研究速度（Lv1 为 1x，每升 1 级 +15%） */
 export const LAB_RESEARCH_SPEED_PER_LEVEL = 0.15
 
-/** 离线结算 */
-export const OFFLINE_MAX_HOURS = 12
-export const OFFLINE_STEP_SECONDS = 60
-/** 暗物质延长离线结算：每 100 暗物质延长 12 小时（规划书 §6.8 未给数值，此处自定） */
-export const OFFLINE_EXTEND_DARK_MATTER = 100
-export const OFFLINE_EXTEND_HOURS = 12
+/** 断线冻结宽限：3 分钟后停止一切资源更新 */
+export const DISCONNECT_FREEZE_SECONDS = 180
 
 /** 波次 */
 export const WAVE_BASE_HP = 3000
@@ -127,9 +126,9 @@ export interface OrePresetDef {
 }
 
 export const ORE_PRESETS: Record<OrePreset, OrePresetDef> = {
-  poor: { id: 'poor', name: '贫穷', homeReserve: 500000, outpostReserve: 4000000, wreckMultiplier: 2.0, rareOffset: 0.7 },
-  standard: { id: 'standard', name: '标准', homeReserve: 1200000, outpostReserve: 8000000, wreckMultiplier: 1.0, rareOffset: 1.0 },
-  rich: { id: 'rich', name: '富饶', homeReserve: 3000000, outpostReserve: 20000000, wreckMultiplier: 0.5, rareOffset: 1.4 }
+  poor: { id: 'poor', name: '贫穷', homeReserve: 25000000, outpostReserve: 80000000, wreckMultiplier: 2.0, rareOffset: 0.7 },
+  standard: { id: 'standard', name: '标准', homeReserve: 60000000, outpostReserve: 160000000, wreckMultiplier: 1.0, rareOffset: 1.0 },
+  rich: { id: 'rich', name: '富饶', homeReserve: 150000000, outpostReserve: 400000000, wreckMultiplier: 0.5, rareOffset: 1.4 }
 }
 
 /** 初始赠予 */

@@ -179,6 +179,23 @@ const QUESTS: CampaignQuest[] = [
   q('7-20', 7, '载荷满载', payload('starChart', 1), [payload('dataCore', 1), payload('industrialSeed', 1)], { darkMatter: 1000 })
 ]
 
+/** 2.x 经济平衡：任务奖励整体提高，帮助玩家跟上 32 实例与建筑等级产能 */
+export const CAMPAIGN_REWARD_SCALE = 2
+for (const quest of QUESTS) {
+  const reward = quest.reward
+  if (reward.materials) {
+    for (const key of Object.keys(reward.materials) as MaterialId[]) {
+      reward.materials[key] = Math.ceil((reward.materials[key] ?? 0) * CAMPAIGN_REWARD_SCALE)
+    }
+  }
+  if (reward.ships) {
+    for (const key of Object.keys(reward.ships)) {
+      reward.ships[key] = Math.ceil((reward.ships[key] ?? 0) * CAMPAIGN_REWARD_SCALE)
+    }
+  }
+  if (reward.darkMatter) reward.darkMatter = Math.ceil(reward.darkMatter * CAMPAIGN_REWARD_SCALE)
+}
+
 export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
   { number: 1, name: '火种', quests: QUESTS.filter(x => x.chapter === 1) },
   { number: 2, name: '流水线', quests: QUESTS.filter(x => x.chapter === 2) },

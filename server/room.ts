@@ -30,7 +30,7 @@ import { generatePlanetName } from '@/logic/nameGenerator'
 import { createToken, hashPassword, verifyPassword } from './auth'
 import { createGlobalMarketState, syncGlobalMarketMirror, tickGlobalMarket } from '@/logic/factory/globalMarket'
 import { tickFactoryAccount } from '@/logic/factory/account'
-import { OFFLINE_MAX_HOURS } from '@/config/factory/balance'
+import { DISCONNECT_FREEZE_SECONDS } from '@/config/factory/balance'
 import type { Account, ServerState } from './state'
 
 /** 与具体 WebSocket 实现解耦的连接抽象 */
@@ -144,15 +144,15 @@ export class Room {
     }
     syncGlobalMarketMirror(this.world)
 
-    // 服务端停机期间的离线快进：从上次 tick 的墙钟时间开始补，固定 60 秒步长，最多 12 小时
-    const elapsedMs = Math.min(Math.max(0, Date.now() - (state.lastTickAt ?? Date.now())), OFFLINE_MAX_HOURS * 3_600_000)
+    // 服务端停机期间最多补算 3 分钟；超过宽限后冻结，不再追平离线时长
+    const elapsedMs = Math.min(Math.max(0, Date.now() - (state.lastTickAt ?? Date.now())), DISCONNECT_FREEZE_SECONDS * 1_000)
     if (elapsedMs >= 60_000) {
       const seconds = Math.floor(elapsedMs / 1000)
       for (const player of players) {
         tickFactoryAccount(player.factory, seconds)
         this.dirtyPlayers.add(player.id)
       }
-      console.log(`[offline] 服务端停机 ${Math.floor(seconds / 60)} 分钟，已为 ${players.length} 名玩家快进`)
+      console.log(`[offline] 服务端停机 ${Math.floor(seconds / 60)} 分钟，已补算冻结宽限内的产出`)
     }
     state.lastTickAt = Date.now()
     syncGlobalMarketMirror(this.world)
@@ -577,6 +577,15 @@ export class Room {
    * 玩家阶段按玩家逐个执行；NPC 阶段每 tick 只执行一次
    * （NPC 行为需要一个「当前玩家」视角，取轮转到的玩家）。
    */
+  /**
+   * 断线宽限：在线玩家正常 tick；离线玩家只继续 3 分钟，之后冻结所有工厂/资源更新。
+   */
+  private shouldTickPlayer(player: Player, now: number): boolean {
+    if (this.sessions.has(player.id)) return true
+    const lastSeen = player.lastSeenAt ?? 0
+    return now - lastSeen <= DISCONNECT_FREEZE_SECONDS * 1000
+  }
+
   async tickOnce(now: number = Date.now()): Promise<void> {
     if (this.ticking) return
     this.ticking = true
@@ -599,7 +608,7 @@ export class Room {
       // 现在只有第 1 层有内容，但骨架先留着——否则 P6 上线时会漏改这里，
       // 导致第 2 层及以后的玩家永远不被 tick。
       for (const cycle of this.activeCycles()) {
-        const cyclePlayers = players.filter(player => (player.cycle ?? 1) === cycle)
+        const cyclePlayers = players.filter(player => (player.cycle ?? 1) === cycle && this.shouldTickPlayer(player, now))
         if (cyclePlayers.length === 0) continue
 
         this.world.cycle = cycle

@@ -65,7 +65,12 @@
         <CardHeader class="pb-2">
           <CardTitle class="flex items-center justify-between gap-2 text-sm">
             <span class="flex min-w-0 items-center gap-1.5"><FactoryIcon :id="op.ore" size="md" class="text-foreground" /><span class="truncate">{{ op.name }}</span></span>
-            <Badge variant="outline" class="shrink-0 text-[10px]">{{ MATERIALS[op.ore].name }}</Badge>
+            <div class="flex shrink-0 items-center gap-1">
+              <Badge variant="outline" class="text-[10px]">{{ MATERIALS[op.ore].name }}</Badge>
+              <Button variant="ghost" size="icon" class="h-6 w-6 text-muted-foreground hover:text-destructive" title="拆除前哨" @click="deleteTarget = op">
+                <Trash2 class="h-3.5 w-3.5" />
+              </Button>
+            </div>
           </CardTitle>
           <CardDescription class="flex items-center justify-between gap-2 text-[11px]">
             <span>矿脉 {{ formatNumber(op.reserve) }} / {{ formatNumber(op.reserveMax) }}</span>
@@ -176,13 +181,29 @@
         </CardContent>
       </Card>
     </div>
+
+    <AlertDialog :open="Boolean(deleteTarget)" @update:open="(open: boolean) => { if (!open) deleteTarget = null }">
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>拆除前哨</AlertDialogTitle>
+          <AlertDialogDescription>
+            确定拆除「{{ deleteTarget?.name }}」吗？已投入的矿井、仓库和太阳能建材不会返还，前哨名额与运力分配会立即释放。
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>取消</AlertDialogCancel>
+          <AlertDialogAction class="bg-destructive text-destructive-foreground hover:bg-destructive/90" @click="deleteOutpost">确认拆除</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </div>
 </template>
 
 <script setup lang="ts">
   import { computed, ref, type Component } from 'vue'
   import { toast } from 'vue-sonner'
-  import { Crosshair, Eye, Flag, Orbit, Package, Pickaxe, Plus, Route, Satellite, Sparkles, Sun, Swords, Zap } from 'lucide-vue-next'
+  import { Crosshair, Eye, Flag, Orbit, Package, Pickaxe, Plus, Route, Satellite, Sparkles, Sun, Swords, Trash2, Zap } from 'lucide-vue-next'
+  import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -204,6 +225,7 @@
   const newName = ref('前哨')
   const newOre = ref<MaterialId>(OUTPOST_ORES[0]!)
   const shipFilter = ref<'all' | ShipRole>('all')
+  const deleteTarget = ref<Outpost | null>(null)
 
   const shipFilters: { id: 'all' | ShipRole; label: string; icon: Component }[] = [
     { id: 'all', label: '全部', icon: Route },
@@ -263,6 +285,14 @@
   function upgradeMine(op: Outpost): void { if (store.buildOutpostMine(op.id)) toast.success(`${op.name}：矿井 +1`); else toast.error('铁板或石头不足') }
   function upgradeWarehouse(op: Outpost): void { if (store.buildOutpostWarehouse(op.id)) toast.success(`${op.name}：仓库 +1`); else toast.error('铁板或石砖不足') }
   function upgradeSolar(op: Outpost): void { if (store.buildOutpostSolar(op.id)) toast.success(`${op.name}：太阳能 +1`); else toast.error('太阳能板不足') }
+
+  function deleteOutpost(): void {
+    if (!deleteTarget.value) return
+    const name = deleteTarget.value.name
+    if (store.deleteOutpost(deleteTarget.value.id)) toast.success(`已拆除前哨：${name}`)
+    else toast.error('拆除失败')
+    deleteTarget.value = null
+  }
 
   function onCargoInput(id: string, event: Event): void {
     store.assignCargo(id, Number((event.target as HTMLInputElement).value) || 0)

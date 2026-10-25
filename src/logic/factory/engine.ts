@@ -31,6 +31,7 @@ import {
   LAB_RESEARCH_SPEED_PER_LEVEL,
   RESEARCH_UNITS_PER_SLOT,
   DEFAULT_STORAGE,
+  BUILDING_LEVEL_SPEED_BONUS,
   NIGHT_SECONDS,
   DAY_SECONDS,
   REACTOR_FUEL_PER_SECOND,
@@ -222,6 +223,11 @@ export function slotsOf(level: number, type?: BuildingId): number {
   // 实验室：实例数量决定并行槽位，等级只影响研究速度
   if (type === 'lab') return 1
   return Math.max(1, Math.min(MAX_LEVEL, level))
+}
+
+/** 建筑等级带来的额外产能/速度：Lv1 为 1x，之后每级 +20% */
+export function buildingLevelSpeed(inst: BuildingInstance): number {
+  return 1 + Math.max(0, inst.level - 1) * BUILDING_LEVEL_SPEED_BONUS
 }
 
 /** 实验室单槽研究速度倍率（等级 + 速度模块） */
@@ -484,7 +490,7 @@ export function setModuleCount(state: PlanetFactory, instanceId: string, type: M
 
 /** 仓库单种上限 */
 export function storageCap(state: PlanetFactory): number {
-  return DEFAULT_STORAGE + totalLevel(state, 'warehouse') * 5000
+  return DEFAULT_STORAGE + totalLevel(state, 'warehouse') * (BUILDINGS.warehouse.storagePerLevel ?? 5000)
 }
 
 /** 流体单种上限（基础 + 流体储罐） */
@@ -512,7 +518,8 @@ function powerSources(state: PlanetFactory, ctx: FactoryContext, dt: number) {
   const stats = emptyPowerStats()
   const satellitePower = Math.max(0, ctx.satellitePower ?? 0)
   stats.solar.installed += satellitePower
-  if (ctx.now % DAY_SECONDS < DAY_SECONDS - NIGHT_SECONDS) stats.solar.available += satellitePower
+  // 太阳能卫星始终朝向恒星，不受星球昼夜影响
+  stats.solar.available += satellitePower
   for (const b of state.buildings) {
     if (!b.enabled) continue
     const def = BUILDINGS[b.type]
@@ -594,14 +601,14 @@ export function slotPowerDemand(state: PlanetFactory, inst: BuildingInstance, sl
   if (slot.status === 'starved' || slot.status === 'blocked') return 0
   const def = BUILDINGS[inst.type]
   if (inst.type === 'lab') {
-    return state.techs.includes('power') && slot.techId ? def.powerPerSlot ?? 0 : 0
+    return state.techs.includes('power') && slot.techId ? (def.powerPerSlot ?? 0) * buildingLevelSpeed(inst) : 0
   }
   if (!slot.recipeId) return 0
   if (def.categories.length) {
     const recipe = RECIPE_MAP[slot.recipeId]
     return recipe ? slotEnergy(inst, recipe) : 0
   }
-  return def.yieldPerSlot && !inst.coalMode ? def.powerPerSlot ?? 0 : 0
+  return def.yieldPerSlot && !inst.coalMode ? (def.powerPerSlot ?? 0) * buildingLevelSpeed(inst) : 0
 }
 
 /** 整座建筑的有效电力需求（只统计当前真正需要电的槽位） */
@@ -618,6 +625,7 @@ function slotEnergy(inst: BuildingInstance, recipe: RecipeDef): number {
   // 纯燃煤建筑没有电力需求；可燃煤可电驱建筑只有切到燃煤时才免除电力
   if (def.coalPerSlot && (!def.canElectrify || inst.coalMode)) return 0
   let energy = recipe.energy > 0 ? recipe.energy : def.powerPerSlot ?? 0
+  energy *= buildingLevelSpeed(inst)
   const speedMods = inst.modules.filter(m => m === 'speed').length
   const productivityMods = inst.modules.filter(m => m === 'productivity').length
   const efficiencyMods = inst.modules.filter(m => m === 'efficiency').length
@@ -631,6 +639,7 @@ function slotEnergy(inst: BuildingInstance, recipe: RecipeDef): number {
 function slotSpeed(inst: BuildingInstance, recipe: RecipeDef, ctx: FactoryContext, state: PlanetFactory): number {
   const def = BUILDINGS[inst.type]
   let speed = def.speed ?? 1
+  speed *= buildingLevelSpeed(inst)
   if (inst.coalMode) speed *= def.coalSpeedFactor ?? 0.5
   speed *= 1 + inst.modules.filter(m => m === 'speed').length * MODULE_SPEED_BONUS
   if (recipe.category === 'smelt') speed *= 1 + 0.1 * (ctx.techs.includes('smeltingOptimization') ? 1 : 0) + 0.05 * ctx.infinite.smelting
@@ -647,6 +656,7 @@ function slotSpeed(inst: BuildingInstance, recipe: RecipeDef, ctx: FactoryContex
 function miningRate(inst: BuildingInstance, ctx: FactoryContext, state: PlanetFactory, ore: MaterialId): number {
   const def = BUILDINGS[inst.type]
   let rate = def.yieldPerSlot ?? 0
+  rate *= buildingLevelSpeed(inst)
   if (def.canElectrify) {
     if (inst.coalMode) rate *= def.coalSpeedFactor ?? 0.5
     else rate *= 1 + 0.1 * (ctx.techs.includes('miningEfficiency') ? 1 : 0)
@@ -929,7 +939,7 @@ export function tickFactory(state: PlanetFactory, ctx: FactoryContext, dt = 1): 
   // 5.5 发射井：每个槽位并行装配火箭（火箭部件 ×100 → 火箭 ×1）
   for (const inst of state.buildings) {
     if (!inst.enabled || inst.type !== 'rocketSilo') continue
-    const speed = (BUILDINGS.rocketSilo.speed ?? 1) * ratio
+    const speed = (BUILDINGS.rocketSilo.speed ?? 1) * buildingLevelSpeed(inst) * ratio
     for (const slot of inst.slots) {
       if ((state.stock.rocketPart ?? 0) < ROCKET_PARTS) {
         slot.status = 'starved'

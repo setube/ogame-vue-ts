@@ -10,6 +10,9 @@
             <Badge v-if="instance.type === 'lab'" variant="outline" class="text-[10px] font-normal">
               研究速度 ×{{ labSpeed.toFixed(2) }}
             </Badge>
+            <Badge v-else-if="def.categories.length || def.yieldPerSlot || instance.type === 'rocketSilo'" variant="outline" class="text-[10px] font-normal">
+              产能 ×{{ levelSpeed.toFixed(2) }}
+            </Badge>
             <Badge v-if="instance.type === 'turret'" variant="outline" class="text-[10px] font-normal">
               伤害 ×{{ turretDamageMultiplier.toFixed(2) }}
             </Badge>
@@ -358,7 +361,7 @@
   import { EQUIPMENT_ICON, EQUIPMENT_META, SUIT_ICON } from '@/config/factory/equipment'
   import { PAYLOAD_ICON, PAYLOAD_NAME } from '@/config/factory/payloads'
   import { MAX_LEVEL, TURRET_LEVEL_DAMAGE_BONUS, BOILER_COAL_PER_SECOND, BOILER_SOLID_FUEL_PER_SECOND, BOILER_GAS_PER_SECOND, STEAM_ENGINE_POWER, STEAM_ENGINE_WATER_PER_SECOND, STEAM_TURBINE_POWER, STEAM_TURBINE_WATER_PER_SECOND, REACTOR_FUEL_PER_SECOND } from '@/config/factory/balance'
-  import { isRecipeUnlocked, buildingPowerDemand, labResearchSpeed, upgradeDeltaCost } from '@/logic/factory/engine'
+  import { isRecipeUnlocked, buildingLevelSpeed, buildingPowerDemand, labResearchSpeed, upgradeDeltaCost } from '@/logic/factory/engine'
   import { toast } from 'vue-sonner'
   import type { BuildingId, MaterialId, ModuleType, PowerFuel, RecipeCategory, Slot, SlotStatus } from '@/types/factory'
 
@@ -429,6 +432,7 @@
   const labSpeed = computed(() =>
     instance.value?.type === 'lab' ? labResearchSpeed(instance.value) : 1
   )
+  const levelSpeed = computed(() => instance.value ? buildingLevelSpeed(instance.value) : 1)
   const powerDemand = computed(() =>
     instance.value ? buildingPowerDemand(store.factory, instance.value) : 0
   )

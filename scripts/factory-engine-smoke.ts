@@ -77,9 +77,9 @@ function ctx(now = 0): FactoryContext {
 // ---------- 0.6 流体储罐、排空阀与流体吞吐 ----------
 {
   const state = createFactoryState('standard')
-  assert.equal(fluidCap(state), 10000, '基础流体上限应为 10000')
+  assert.equal(fluidCap(state), 100000, '基础流体上限应为 100000')
   grantBuilding(state, 'fluidTank', 2)
-  assert.equal(fluidCap(state), 20000, '2 级流体储罐应增加 10000 容量')
+  assert.equal(fluidCap(state), 150000, '2 级流体储罐应增加 50000 容量')
   grantBuilding(state, 'logisticsTower', 1)
   assert.equal(fluidThroughput(state), 140, '1 级物流塔应提供 40% 流体吞吐')
 
@@ -338,7 +338,7 @@ function ctx(now = 0): FactoryContext {
   const nightCtx = ctx(DAY_SECONDS - NIGHT_SECONDS)
   nightCtx.satellitePower = 90
   tickFactory(state, nightCtx)
-  assert.equal(state.powerStats?.solar.available, 0, '夜间太阳能卫星不应发电')
+  assert.equal(state.powerStats?.solar.available, 90, '太阳能卫星不受昼夜限制')
 }
 
 // ---------- 2.9 舰船功能数值 ----------
@@ -371,17 +371,17 @@ function ctx(now = 0): FactoryContext {
   assert.equal((state.stock.automationPack ?? 0), 500 - TECH_MAP.power.cost, '消耗量应等于科技成本')
 }
 
-// ---------- 4. 库存上限：无仓库时封顶 5000 ----------
+// ---------- 4. 库存上限：无仓库时封顶 50000 ----------
 {
   const state = createFactoryState('standard')
-  state.stock.ironPlate = 4999
+  state.stock.ironPlate = 49990
   const mine = addBuilding(state, 'mine')!
   mine.coalMode = true
   setOreSlot(state, mine.id, 0, 'ironOre')
   const furnace = addBuilding(state, 'stoneFurnace')!
   assignRecipe(state, furnace.id, 'ironPlate', 1)
   for (let i = 0; i < 500; i++) tickFactory(state, ctx(i))
-  assert.ok((state.stock.ironPlate ?? 0) <= 5000, '铁板不应超过仓库上限')
+  assert.ok((state.stock.ironPlate ?? 0) <= 50000, '铁板不应超过仓库上限')
   const blocked = state.buildings.some(b => b.slots.some(s => s.status === 'blocked'))
   assert.ok(blocked, '达到上限后应出现堵塞状态')
 }

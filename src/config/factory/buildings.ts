@@ -11,7 +11,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     description: '在矿脉上开采矿石，可切换燃煤或电驱',
     baseCost: { ironPlate: 20, stone: 10 },
     categories: [],
-    yieldPerSlot: 0.5,
+    yieldPerSlot: 2,
     coalSpeedFactor: 0.5,
     coalPerSlot: 0.025,
     canElectrify: true,
@@ -24,7 +24,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     description: '无限产出水',
     baseCost: { ironPlate: 15, pipe: 5 },
     categories: [],
-    yieldPerSlot: 500,
+    yieldPerSlot: 2000,
     powerPerSlot: 0,
     defaultUnlocked: true
   },
@@ -34,7 +34,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     description: '开采原油，产量随累计开采衰减至 20%',
     baseCost: { steel: 20, pipe: 10 },
     categories: [],
-    yieldPerSlot: 0.4,
+    yieldPerSlot: 20,
     powerPerSlot: 0,
     defaultUnlocked: true
   },
@@ -199,7 +199,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     description: '每种物品库存上限 5000/级',
     baseCost: { ironPlate: 50, stoneBrick: 20 },
     categories: [],
-    storagePerLevel: 5000,
+    storagePerLevel: 25000,
     unlockedBy: 'logistics'
   },
   logisticsTower: {
@@ -236,7 +236,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     description: '每级为每种流体增加 5000 容量',
     baseCost: { ironPlate: 60, stoneBrick: 30 },
     categories: [],
-    fluidCapacityPerLevel: 5000,
+    fluidCapacityPerLevel: 25000,
     defaultUnlocked: true
   }
 }

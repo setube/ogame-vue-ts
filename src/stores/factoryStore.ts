@@ -9,8 +9,6 @@ import { marketPrice } from '@/logic/factory/market'
 import { productionWindowOf } from '@/logic/factory/diagnostics'
 import type { OrderSide } from '@/logic/factory/market'
 import type { FactionId, FreeFleetEventType } from '@/logic/factory/factions'
-import { OFFLINE_EXTEND_DARK_MATTER } from '@/config/factory/balance'
-import { diffReport, offlineCapSeconds, snapshot, type OfflineReport } from '@/logic/factory/offline'
 import {
   createFactoryAccount,
   normalizeFactoryAccount,
@@ -30,10 +28,7 @@ import { dispatchCommand } from '@/core/runtime'
 const accountOf = (): FactoryAccount => useGameStore().player.factory
 
 export const useFactoryStore = defineStore('factory', {
-  state: () => ({
-    /** 检测到的离线秒数（待结算），null = 无待结算（纯客户端状态） */
-    offlineSeconds: null as number | null
-  }),
+  state: () => ({}),
   getters: {
     /** 工厂账户（Player.factory 的响应式引用） */
     account(): FactoryAccount {
@@ -139,7 +134,6 @@ export const useFactoryStore = defineStore('factory', {
     /** 重置到指定矿石方案（开发/新存档用） */
     reset(preset: OrePreset = 'standard') {
       useGameStore().player.factory = createFactoryAccount(preset)
-      this.offlineSeconds = null
       productionWindowOf(useGameStore().player.factory).reset()
     },
 
@@ -269,6 +263,10 @@ export const useFactoryStore = defineStore('factory', {
       return dispatchCommand({ type: 'factory.outpost.buildSolar', id }).ok
     },
 
+    deleteOutpost(id: string) {
+      return dispatchCommand({ type: 'factory.outpost.delete', id }).ok
+    },
+
     /** 可用货舱容量（只读） */
     totalCargo(): number {
       return shipCargoCapacity(accountOf().ships)
@@ -317,45 +315,18 @@ export const useFactoryStore = defineStore('factory', {
       const account = accountOf()
       const now = Date.now()
       const last = account.lastActiveAt || now
-      const elapsed = Math.floor((now - last) / 1000)
-      // 离线不足/刚好 30 分钟不结算，直接视为连续在线
-      if (elapsed <= 1800) {
-        account.lastActiveAt = now
-        return null
+      const elapsed = Math.max(0, Math.floor((now - last) / 1000))
+      const catchup = Math.min(elapsed, 180)
+      if (account.running && catchup > 0) {
+        const wasRunning = account.running
+        account.running = true
+        tickFactoryAccount(account, catchup)
+        account.running = wasRunning
       }
-      this.offlineSeconds = elapsed
-      return elapsed
-    },
-
-    applyOffline(extendHours = 0): OfflineReport | null {
-      const account = accountOf()
-      const elapsed = this.offlineSeconds
-      if (elapsed == null) return null
-      const total = Math.min(elapsed, offlineCapSeconds(extendHours))
-      const before = snapshot(account.factory, account.market)
-      const wasRunning = account.running
-      account.running = true
-      tickFactoryAccount(account, total)
-      account.running = wasRunning
-      const after = snapshot(account.factory, account.market)
-      account.lastActiveAt = Date.now()
-      this.offlineSeconds = null
-      return diffReport(before, after, total)
-    },
-
-    dismissOffline() {
-      this.offlineSeconds = null
-      accountOf().lastActiveAt = Date.now()
-    },
-
-    canExtendOffline(): boolean {
-      return accountOf().darkMatter >= OFFLINE_EXTEND_DARK_MATTER && (this.offlineSeconds ?? 0) > offlineCapSeconds(0)
-    },
-
-    payOfflineExtend(): boolean {
-      if (!this.canExtendOffline()) return false
-      accountOf().darkMatter -= OFFLINE_EXTEND_DARK_MATTER
-      return true
+      // 3 分钟后游戏时间继续前进但不结算资源，实现冻结
+      if (elapsed > catchup) account.lastTickAt += elapsed - catchup
+      account.lastActiveAt = now
+      return null
     },
 
     /* ------------------------------ 发射 / 波次 ------------------------------ */

@@ -1,5 +1,5 @@
 import type { FactoryAccount, PlanetFactory } from '@/types/factory'
-import { createFactoryState, normalizeFactoryState, tickFactory, type TickReport } from './engine'
+import { createFactoryState, normalizeFactoryState, storageCap, tickFactory, type TickReport } from './engine'
 import { productionWindowOf } from './diagnostics'
 import { applyDrops, baseDrops, isElite, rewardFactor, stepBattle } from './waves'
 import { tickOutpostCapped } from './outposts'
@@ -245,12 +245,7 @@ export const tickFactoryAccount = (account: FactoryAccount, seconds: number): vo
     for (const op of account.outposts) {
       const result = tickOutpostCapped(op, step)
       if (result.shipped > 0) {
-        const cap =
-          5000 +
-          account.factory.buildings
-            .filter(b => b.type === 'warehouse' && b.enabled)
-            .reduce((a, b) => a + b.level, 0) *
-            5000
+        const cap = storageCap(account.factory)
         account.factory.stock[op.ore] = Math.min(cap, (account.factory.stock[op.ore] ?? 0) + result.shipped)
       }
     }

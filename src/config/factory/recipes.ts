@@ -19,8 +19,8 @@ export const RECIPES: RecipeDef[] = [
   { id: 'ironStick', name: '铁棍', category: 'craft', inputs: { ironPlate: 1 }, outputs: { ironStick: 2 }, time: 0.5, energy: 75, unlockedBy: 'mechanics' },
 
   // 中级制造
-  { id: 'advancedCircuit', name: '高级电路', category: 'craft', inputs: { circuit: 2, plastic: 2, copperCable: 4 }, outputs: { advancedCircuit: 1 }, time: 6, energy: 150, unlockedBy: 'advancedCircuit' },
-  { id: 'processingUnit', name: '处理单元', category: 'craft', inputs: { circuit: 20, advancedCircuit: 2, sulfuricAcid: 5 }, outputs: { processingUnit: 1 }, time: 10, energy: 210, unlockedBy: 'processingUnit' },
+  { id: 'advancedCircuit', name: '高级电路', category: 'craft', inputs: { circuit: 2, plastic: 2, copperCable: 4 }, outputs: { advancedCircuit: 2 }, time: 6, energy: 150, unlockedBy: 'advancedCircuit' },
+  { id: 'processingUnit', name: '处理单元', category: 'craft', inputs: { circuit: 12, advancedCircuit: 2, sulfuricAcid: 3 }, outputs: { processingUnit: 1 }, time: 10, energy: 210, unlockedBy: 'processingUnit' },
   { id: 'engineUnit', name: '引擎单元', category: 'craft', inputs: { steel: 1, ironGear: 1, pipe: 2 }, outputs: { engineUnit: 1 }, time: 10, energy: 150, unlockedBy: 'engineEngineering' },
   { id: 'electricEngine', name: '电引擎单元', category: 'craft', inputs: { engineUnit: 1, advancedCircuit: 2, lubricant: 15 }, outputs: { electricEngine: 1 }, time: 10, energy: 150, unlockedBy: 'electricEngine' },
   { id: 'lowDensityStructure', name: '低密度结构', category: 'craft', inputs: { copperPlate: 20, steel: 5, plastic: 2 }, outputs: { lowDensityStructure: 1 }, time: 15, energy: 210, unlockedBy: 'precision' },
@@ -31,10 +31,10 @@ export const RECIPES: RecipeDef[] = [
   { id: 'rocketPart', name: '火箭部件', category: 'craft', inputs: { lowDensityStructure: 10, rocketFuel: 10, rocketControlUnit: 10 }, outputs: { rocketPart: 1 }, time: 3, energy: 420, unlockedBy: 'rocketTech' },
 
   // 化工
-  { id: 'plastic', name: '塑料', category: 'chem', inputs: { petroleumGas: 20 }, outputs: { plastic: 2 }, time: 1, energy: 90, unlockedBy: 'plasticTech' },
-  { id: 'sulfur', name: '硫磺', category: 'chem', inputs: { water: 30, petroleumGas: 30 }, outputs: { sulfur: 2 }, time: 1, energy: 90, unlockedBy: 'sulfurTech' },
-  { id: 'sulfuricAcid', name: '硫酸', category: 'chem', inputs: { ironPlate: 1, sulfur: 1, water: 100 }, outputs: { sulfuricAcid: 50 }, time: 1, energy: 210, unlockedBy: 'sulfurTech' },
-  { id: 'battery', name: '电池', category: 'chem', inputs: { sulfur: 1, ironPlate: 1, copperPlate: 1, sulfuricAcid: 20 }, outputs: { battery: 1 }, time: 4, energy: 210, unlockedBy: 'batteryTech' },
+  { id: 'plastic', name: '塑料', category: 'chem', inputs: { petroleumGas: 10 }, outputs: { plastic: 4 }, time: 1, energy: 90, unlockedBy: 'plasticTech' },
+  { id: 'sulfur', name: '硫磺', category: 'chem', inputs: { water: 30, petroleumGas: 30 }, outputs: { sulfur: 4 }, time: 1, energy: 90, unlockedBy: 'sulfurTech' },
+  { id: 'sulfuricAcid', name: '硫酸', category: 'chem', inputs: { ironPlate: 1, sulfur: 1, water: 50 }, outputs: { sulfuricAcid: 50 }, time: 1, energy: 210, unlockedBy: 'sulfurTech' },
+  { id: 'battery', name: '电池', category: 'chem', inputs: { sulfur: 1, ironPlate: 1, copperPlate: 1, sulfuricAcid: 10 }, outputs: { battery: 1 }, time: 4, energy: 210, unlockedBy: 'batteryTech' },
   { id: 'explosives', name: '爆炸物', category: 'chem', inputs: { sulfur: 1, coal: 1, water: 1 }, outputs: { explosives: 2 }, time: 4, energy: 210, unlockedBy: 'explosionTech' },
 
   // 铀浓缩
@@ -42,7 +42,7 @@ export const RECIPES: RecipeDef[] = [
   { id: 'nuclearFuelCell', name: '核燃料棒', category: 'chem', inputs: { uranium235: 1, uranium238: 19, ironPlate: 10 }, outputs: { nuclearFuelCell: 10 }, time: 10, energy: 210, unlockedBy: 'nuclear' },
 
   // 炼油
-  { id: 'basicRefining', name: '基础炼油', category: 'oil', inputs: { crudeOil: 100 }, outputs: { petroleumGas: 45 }, time: 5, energy: 180, unlockedBy: 'refining' },
+  { id: 'basicRefining', name: '基础炼油', category: 'oil', inputs: { crudeOil: 100 }, outputs: { petroleumGas: 60 }, time: 5, energy: 180, unlockedBy: 'refining' },
   {
     id: 'advancedRefining',
     name: '高级炼油',

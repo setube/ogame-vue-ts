@@ -251,18 +251,6 @@
       <BackToTop />
 
       <!-- 右下角工具浮窗 -->
-      <FloatingPanel
-        id="offline"
-        label="离线结算"
-        title="离线结算"
-        :icon="Clock"
-        :badge="offlinePending ? '!' : undefined"
-      >
-        <template #default="{ close }">
-          <FactoryOfflineContent @done="close" />
-        </template>
-      </FloatingPanel>
-
       <FloatingPanel id="equipment" label="工程服装备" title="工程服装备" :icon="Backpack">
         <FactoryEquipment bare />
       </FloatingPanel>
@@ -388,7 +376,6 @@
   import FloatingPanel from '@/components/factory/FloatingPanel.vue'
   import { useFloatingPanel } from '@/composables/useFloatingPanel'
   import { useAppUpdate } from '@/composables/useAppUpdate'
-  import FactoryOfflineContent from '@/components/factory/FactoryOfflineContent.vue'
   import FactoryEquipment from '@/components/factory/FactoryEquipment.vue'
   import FactoryCampaign from '@/components/factory/FactoryCampaign.vue'
   import FactoryAchievements from '@/components/factory/FactoryAchievements.vue'
@@ -408,7 +395,6 @@
     Backpack,
     BookOpen,
     Boxes,
-    Clock,
     ListChecks,
     Moon,
     ScrollText,
@@ -475,7 +461,6 @@
   // 定义 planet computed（需要在 watch 之前定义）
   const planet = computed(() => gameStore.currentPlanet)
 
-  const offlinePending = computed(() => (factoryStore.offlineSeconds ?? 0) > 0)
   const gameDay = computed(() => Math.floor(factoryStore.lastTickAt / DAY_SECONDS) + 1)
   const isNightTime = computed(() => factoryStore.lastTickAt % DAY_SECONDS >= DAY_SECONDS - NIGHT_SECONDS)
   const gameClock = computed(() => {
