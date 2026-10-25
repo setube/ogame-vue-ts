@@ -583,6 +583,27 @@ function accumulatorOutput(state: PlanetFactory): number {
   return output
 }
 
+/** 单个槽位的“有效电力需求”：断料/堵塞/停用不计入，空槽不计入 */
+export function slotPowerDemand(_state: PlanetFactory, inst: BuildingInstance, slot: Slot): number {
+  if (!inst.enabled || inst.type === 'lab') return 0
+  if (!slot.recipeId) return 0
+  if (slot.status === 'starved' || slot.status === 'blocked') return 0
+  const def = BUILDINGS[inst.type]
+  if (def.categories.length) {
+    const recipe = RECIPE_MAP[slot.recipeId]
+    return recipe ? slotEnergy(inst, recipe) : 0
+  }
+  return def.yieldPerSlot && !inst.coalMode ? def.powerPerSlot ?? 0 : 0
+}
+
+/** 整座建筑的有效电力需求（只统计当前真正需要电的槽位） */
+export function buildingPowerDemand(state: PlanetFactory, inst: BuildingInstance): number {
+  if (!inst.enabled) return 0
+  let demand = 0
+  for (const slot of inst.slots) demand += slotPowerDemand(state, inst, slot)
+  return demand
+}
+
 /** 槽位能耗（含模块） */
 function slotEnergy(inst: BuildingInstance, recipe: RecipeDef): number {
   const def = BUILDINGS[inst.type]
@@ -676,14 +697,8 @@ export function tickFactory(state: PlanetFactory, ctx: FactoryContext, dt = 1): 
   let demand = 0
   for (const inst of state.buildings) {
     if (!inst.enabled) continue
-    const def = BUILDINGS[inst.type]
-    for (const slot of inst.slots) {
-      if (!slot.recipeId) continue
-      if (inst.type === 'lab') continue
-      const recipe = def.categories.length ? RECIPE_MAP[slot.recipeId] : null
-      if (recipe) demand += slotEnergy(inst, recipe)
-      else if (def.yieldPerSlot && !inst.coalMode) demand += def.powerPerSlot ?? 0
-    }
+    // 只有真正需要运行的槽位才计入需求；断料/堵塞槽位不耗电
+    demand += buildingPowerDemand(state, inst)
   }
   const power = powerSources(state, ctx, dt)
   const accCap = accumulatorCapacity(state)

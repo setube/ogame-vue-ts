@@ -276,6 +276,26 @@ function ctx(now = 0): FactoryContext {
   assert.ok((stored.storedEnergy ?? 0) < 5, '夜间放电后储能应下降')
 }
 
+// ---------- 2.6 断料槽位不消耗电力 ----------
+{
+  const state = createFactoryState('standard')
+  state.stock.ironPlate = 100
+  grantBuilding(state, 'assembler')
+  const assembler = state.buildings.find(building => building.type === 'assembler')!
+  assignRecipe(state, assembler.id, 'ironGear', 1)
+  state.techs.push('power')
+  state.stock.stoneBrick = 100
+  const boiler = addBuilding(state, 'boiler')!
+  boiler.slots[0]!.powerMachine = 'steamEngine'
+  state.fluids.water = 1000
+  state.stock.coal = 1000
+  state.stock.ironPlate = 0
+  tickFactory(state, ctx(0))
+  tickFactory(state, ctx(1))
+  assert.equal(assembler.slots[0]!.status, 'starved', '缺少铁板时装配机应断料')
+  assert.equal(state.powerStats?.demand, 0, '断料槽位不应计入电力需求')
+}
+
 // ---------- 3. 研究：实验室消耗科技包推进科技 ----------
 {
   const state = createFactoryState('standard')

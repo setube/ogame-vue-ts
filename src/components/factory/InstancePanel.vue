@@ -21,6 +21,10 @@
               </span>
             </Badge>
             <Badge v-else variant="outline" class="text-[10px] font-normal">已满级</Badge>
+            <Badge variant="outline" class="gap-1 text-[10px] font-normal tabular-nums" :class="powerToneClass" title="实际消耗 / 预期需求">
+              <Zap class="h-3 w-3" />
+              {{ formatPower(actualPower) }}/{{ formatPower(powerDemand) }}
+            </Badge>
           </DialogTitle>
           <DialogDescription>{{ def.description }}</DialogDescription>
         </DialogHeader>
@@ -354,7 +358,7 @@
   import { EQUIPMENT_ICON, EQUIPMENT_META, SUIT_ICON } from '@/config/factory/equipment'
   import { PAYLOAD_ICON, PAYLOAD_NAME } from '@/config/factory/payloads'
   import { MAX_LEVEL, TURRET_LEVEL_DAMAGE_BONUS, BOILER_COAL_PER_SECOND, BOILER_SOLID_FUEL_PER_SECOND, BOILER_GAS_PER_SECOND, STEAM_ENGINE_POWER, STEAM_ENGINE_WATER_PER_SECOND, STEAM_TURBINE_POWER, STEAM_TURBINE_WATER_PER_SECOND, REACTOR_FUEL_PER_SECOND } from '@/config/factory/balance'
-  import { isRecipeUnlocked, labResearchSpeed, upgradeDeltaCost } from '@/logic/factory/engine'
+  import { isRecipeUnlocked, buildingPowerDemand, labResearchSpeed, upgradeDeltaCost } from '@/logic/factory/engine'
   import { toast } from 'vue-sonner'
   import type { BuildingId, MaterialId, ModuleType, PowerFuel, RecipeCategory, Slot, SlotStatus } from '@/types/factory'
 
@@ -425,6 +429,17 @@
   const labSpeed = computed(() =>
     instance.value?.type === 'lab' ? labResearchSpeed(instance.value) : 1
   )
+  const powerDemand = computed(() =>
+    instance.value ? buildingPowerDemand(store.factory, instance.value) : 0
+  )
+  const actualPower = computed(() => powerDemand.value * Math.min(1, store.factory.powerRatio ?? 1))
+  const powerToneClass = computed(() => {
+    if (powerDemand.value <= 0) return 'border-border text-muted-foreground'
+    const ratio = store.factory.powerRatio ?? 1
+    if (ratio >= 0.999) return 'border-emerald-500/40 text-emerald-600 dark:text-emerald-400'
+    if (ratio > 0) return 'border-amber-500/40 text-amber-600 dark:text-amber-400'
+    return 'border-destructive/40 text-destructive'
+  })
   const turretDamageMultiplier = computed(() =>
     instance.value?.type === 'turret'
       ? 1 + Math.max(0, instance.value.level - 1) * TURRET_LEVEL_DAMAGE_BONUS

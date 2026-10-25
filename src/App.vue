@@ -93,6 +93,16 @@
                 <span class="text-xs text-muted-foreground">当前周目</span>
                 <span class="text-sm font-bold text-primary">{{ factoryStore.cycle.cycle }}</span>
               </div>
+              <div class="mt-1 flex items-center justify-between gap-2">
+                <span class="flex items-center gap-1 text-xs text-muted-foreground">
+                  <Sun v-if="!isNightTime" class="h-3.5 w-3.5 text-amber-500" />
+                  <Moon v-else class="h-3.5 w-3.5 text-sky-400" />
+                  {{ isNightTime ? '夜晚' : '白天' }}
+                </span>
+                <span class="text-xs font-medium tabular-nums" :title="'游戏内时间'">
+                  第 {{ gameDay }} 天 {{ gameClock }}
+                </span>
+              </div>
               <div class="mt-1 flex items-center justify-between">
                 <span class="text-xs text-muted-foreground">工厂建筑</span>
                 <span class="text-sm font-bold">{{ factoryStore.factory.buildings.length }}</span>
@@ -345,6 +355,7 @@
   import ChatPanel from '@/components/chat/ChatPanel.vue'
   import Sonner from '@/components/ui/sonner/Sonner.vue'
   import { BuildingType, TechnologyType } from '@/types/game'
+  import { DAY_SECONDS, NIGHT_SECONDS } from '@/config/factory/balance'
   import {
     Award,
     Backpack,
@@ -416,6 +427,15 @@
   const planet = computed(() => gameStore.currentPlanet)
 
   const offlinePending = computed(() => (factoryStore.offlineSeconds ?? 0) > 0)
+  const gameDay = computed(() => Math.floor(factoryStore.lastTickAt / DAY_SECONDS) + 1)
+  const isNightTime = computed(() => factoryStore.lastTickAt % DAY_SECONDS >= DAY_SECONDS - NIGHT_SECONDS)
+  const gameClock = computed(() => {
+    const phase = ((factoryStore.lastTickAt % DAY_SECONDS) + DAY_SECONDS) % DAY_SECONDS
+    const totalMinutes = Math.floor((phase / DAY_SECONDS) * 24 * 60)
+    const hours = Math.floor(totalMinutes / 60) % 24
+    const minutes = totalMinutes % 60
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
+  })
   const campaignBadge = computed(() =>
     factoryStore.campaignReady.filter(id => !factoryStore.campaignClaimed.includes(id)).length
   )
