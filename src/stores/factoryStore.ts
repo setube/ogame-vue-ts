@@ -193,6 +193,10 @@ export const useFactoryStore = defineStore('factory', {
       return dispatchCommand({ type: 'factory.power.priority', order }).ok
     },
 
+    batchBuilding(buildingType: BuildingId, action: 'clearSlots' | 'enable' | 'disable') {
+      return dispatchCommand({ type: 'factory.building.batch', buildingType, action }).ok
+    },
+
     equip(equipmentId: EquipmentId) {
       return dispatchCommand({ type: 'factory.equipment.equip', equipmentId }).ok
     },

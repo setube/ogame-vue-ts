@@ -238,6 +238,37 @@ export const toggleBuildingAccount = (account: FactoryAccount, instanceId: strin
   return true
 }
 
+/** 建筑卡片批量操作：清空同类型全部槽位 / 全部启用 / 全部停用 */
+export const batchBuildingAccount = (
+  account: FactoryAccount,
+  type: BuildingId,
+  action: 'clearSlots' | 'enable' | 'disable'
+): boolean => {
+  const list = account.factory.buildings.filter(building => building.type === type)
+  if (list.length === 0) return false
+  for (const inst of list) {
+    if (action === 'enable') {
+      inst.enabled = true
+      continue
+    }
+    if (action === 'disable') {
+      inst.enabled = false
+      continue
+    }
+    for (const slot of inst.slots) {
+      if (slot.techId) delete account.factory.researchProgress[slot.techId]
+      slot.recipeId = null
+      slot.powerMachine = undefined
+      slot.techId = undefined
+      slot.outputItem = undefined
+      slot.progress = 0
+      slot.productivityCarry = 0
+      slot.status = 'idle'
+    }
+  }
+  return true
+}
+
 export const toggleCoalAccount = (account: FactoryAccount, instanceId: string): boolean => {
   const inst = account.factory.buildings.find(b => b.id === instanceId)
   if (!inst) return false

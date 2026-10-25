@@ -74,6 +74,7 @@ export type GameCommand =
   | { type: 'factory.power.machine'; instanceId: string; slotIndex: number; machine: PowerMachine | null }
   | { type: 'factory.power.fuel'; instanceId: string; fuel: PowerFuel }
   | { type: 'factory.power.priority'; order: PowerSourceKey[] }
+  | { type: 'factory.building.batch'; buildingType: BuildingId; action: 'clearSlots' | 'enable' | 'disable' }
   | { type: 'factory.market.place'; side: OrderSide; material: MaterialId; price: number; amount: number; expiresIn?: number }
   | { type: 'factory.market.direct'; side: OrderSide; material: MaterialId; amount: number }
   | { type: 'factory.market.cancel'; orderId: string }
@@ -483,6 +484,11 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
     }
     case 'factory.power.priority': {
       return factoryActions.setPowerPriorityAccount(player.factory, command.order)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.building.batch': {
+      return factoryActions.batchBuildingAccount(player.factory, command.buildingType, command.action)
         ? succeed()
         : fail('errors.requirementsNotMet')
     }

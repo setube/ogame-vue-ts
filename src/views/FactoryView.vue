@@ -133,6 +133,36 @@
               </div>
             </div>
             <CardDescription class="text-xs">{{ b.description }}</CardDescription>
+            <div v-if="countOf(b.id) > 0" class="mt-2 flex flex-wrap items-center gap-1">
+              <Button
+                v-if="hasSlots(b.id)"
+                variant="outline"
+                size="sm"
+                class="h-7 gap-1 px-2 text-[10px]"
+                title="清空该建筑全部实例的槽位"
+                @click="clearBuildingSlots(b.id)"
+              >
+                <Eraser class="h-3 w-3" />清空槽位
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                class="h-7 gap-1 px-2 text-[10px]"
+                title="启用该建筑全部实例"
+                @click="batchBuilding(b.id, 'enable')"
+              >
+                <Power class="h-3 w-3" />启用
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                class="h-7 gap-1 px-2 text-[10px]"
+                title="停用该建筑全部实例"
+                @click="batchBuilding(b.id, 'disable')"
+              >
+                <PowerOff class="h-3 w-3" />停用
+              </Button>
+            </div>
           </CardHeader>
           <CardContent class="space-y-3">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -184,7 +214,7 @@
 <script setup lang="ts">
   import { computed, onMounted, onUnmounted, ref } from 'vue'
   import { toast } from 'vue-sonner'
-  import { Activity, Ban, Factory, FlaskConical, LayoutTemplate, ListOrdered, Lock, Minus, Plus, Search, Warehouse, Zap } from 'lucide-vue-next'
+  import { Activity, Ban, Eraser, Factory, FlaskConical, LayoutTemplate, ListOrdered, Lock, Minus, Plus, Power, PowerOff, Search, Warehouse, Zap } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -286,6 +316,22 @@
 
   function countOf(id: BuildingId): number {
     return store.factory.buildings.filter(b => b.type === id).length
+  }
+
+  function hasSlots(id: BuildingId): boolean {
+    return store.factory.buildings.some(building => building.type === id && building.slots.length > 0)
+  }
+
+  function batchBuilding(id: BuildingId, action: 'enable' | 'disable'): void {
+    if (store.batchBuilding(id, action)) {
+      toast.success(`${BUILDINGS[id].name}：已${action === 'enable' ? '全部启用' : '全部停用'}`)
+    }
+  }
+
+  function clearBuildingSlots(id: BuildingId): void {
+    if (store.batchBuilding(id, 'clearSlots')) {
+      toast.success(`${BUILDINGS[id].name}：已清空全部槽位`)
+    }
   }
 
   function instancesOf(id: BuildingId) {
