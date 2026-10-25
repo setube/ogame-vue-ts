@@ -7,12 +7,16 @@ import type {
   LaunchSelection,
   MaterialId,
   ModuleType,
+  PowerFuel,
+  PowerMachine,
+  PowerSourceKey,
   TechId
 } from '@/types/factory'
 import type { CampaignContext } from './campaign'
 import {
   addBuilding,
   assignRecipe,
+  normalizePowerPriority,
   removeBuilding,
   setModuleCount,
   setOreSlot,
@@ -172,6 +176,46 @@ export const setModuleAccount = (
   type: ModuleType,
   count: number
 ) => setModuleCount(account.factory, instanceId, type, count)
+
+/** 给火电/核电槽位安装或移除蒸汽机/汽轮机 */
+export const setPowerMachineAccount = (
+  account: FactoryAccount,
+  instanceId: string,
+  slotIndex: number,
+  machine: PowerMachine | null
+): boolean => {
+  const inst = account.factory.buildings.find(b => b.id === instanceId)
+  const def = inst ? BUILDINGS[inst.type] : undefined
+  const slot = inst?.slots[slotIndex]
+  if (!inst || !def?.powerSlots || !slot) return false
+  if (machine && machine !== def.powerSlots) return false
+  slot.powerMachine = machine ?? undefined
+  slot.recipeId = null
+  slot.status = 'idle'
+  if (inst.type === 'boiler' && !inst.fuelType) inst.fuelType = 'coal'
+  inst.powerConfigured = true
+  return true
+}
+
+/** 切换火力发电厂燃料 */
+export const setPowerFuelAccount = (account: FactoryAccount, instanceId: string, fuel: PowerFuel): boolean => {
+  const inst = account.factory.buildings.find(b => b.id === instanceId)
+  if (!inst) return false
+  const def = BUILDINGS[inst.type]
+  if (!def?.powerFuels?.includes(fuel)) return false
+  inst.fuelType = fuel
+  return true
+}
+
+/** 设置供电优先顺序 */
+export const setPowerPriorityAccount = (account: FactoryAccount, order: PowerSourceKey[]): boolean => {
+  const valid: PowerSourceKey[] = ['solar', 'thermal', 'nuclear']
+  if (order.length !== valid.length) return false
+  if (new Set(order).size !== valid.length) return false
+  if (!order.every(item => valid.includes(item))) return false
+  account.factory.powerPriority = normalizePowerPriority(order)
+  return true
+}
 
 export const bindTechAccount = (
   account: FactoryAccount,

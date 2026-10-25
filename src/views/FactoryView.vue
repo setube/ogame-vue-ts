@@ -301,7 +301,7 @@
     return Array.from({ length: 16 }, (_, index) => {
       if (index >= inst.slots.length) return 'locked'
       const slot = inst.slots[index]
-      if (!slot?.recipeId) return 'empty'
+      if (!slot?.recipeId) return slot?.powerMachine ?? 'empty'
       if (inst.type === 'mine' || inst.type === 'waterPump' || inst.type === 'oilWell') return slot.recipeId
       const recipe = RECIPE_MAP[slot.recipeId]
       if (!recipe) return 'placeholder'

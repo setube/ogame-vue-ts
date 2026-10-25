@@ -20,7 +20,7 @@ import { laneHops } from '@/logic/hyperlaneLogic'
 import { signalOf, tradeBucketOf } from '@/logic/signalLogic'
 import * as messageLogic from '@/logic/messageLogic'
 import type { MessageCollection } from '@/logic/messageLogic'
-import type { BuildingId, EquipmentId, InfiniteResearchId, LaunchSelection, MaterialId, ModuleType, TechId } from '@/types/factory'
+import type { BuildingId, EquipmentId, InfiniteResearchId, LaunchSelection, MaterialId, ModuleType, PowerFuel, PowerMachine, PowerSourceKey, TechId } from '@/types/factory'
 import type { OrderSide } from '@/logic/factory/market'
 import type { FreeFleetEventType } from '@/logic/factory/factions'
 import * as factoryActions from '@/logic/factory/actions'
@@ -71,6 +71,9 @@ export type GameCommand =
   | { type: 'factory.bindTech'; instanceId: string; slotIndex: number; techId: TechId | null }
   | { type: 'factory.toggle'; instanceId: string }
   | { type: 'factory.toggleCoal'; instanceId: string }
+  | { type: 'factory.power.machine'; instanceId: string; slotIndex: number; machine: PowerMachine | null }
+  | { type: 'factory.power.fuel'; instanceId: string; fuel: PowerFuel }
+  | { type: 'factory.power.priority'; order: PowerSourceKey[] }
   | { type: 'factory.market.place'; side: OrderSide; material: MaterialId; price: number; amount: number; expiresIn?: number }
   | { type: 'factory.market.direct'; side: OrderSide; material: MaterialId; amount: number }
   | { type: 'factory.market.cancel'; orderId: string }
@@ -465,6 +468,21 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
     }
     case 'factory.toggleCoal': {
       return factoryActions.toggleCoalAccount(player.factory, command.instanceId)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.power.machine': {
+      return factoryActions.setPowerMachineAccount(player.factory, command.instanceId, command.slotIndex, command.machine)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.power.fuel': {
+      return factoryActions.setPowerFuelAccount(player.factory, command.instanceId, command.fuel)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.power.priority': {
+      return factoryActions.setPowerPriorityAccount(player.factory, command.order)
         ? succeed()
         : fail('errors.requirementsNotMet')
     }

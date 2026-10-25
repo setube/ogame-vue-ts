@@ -111,8 +111,10 @@ function autoBootstrap() {
   mine.coalMode = true
   for (let i = 0; i < 200; i++) tickFactory(state, ctx(state, i), 1)
   const coalYield = state.stock.ironOre ?? 0
-  // 电驱模式：先建火电
-  addBuilding(state, 'boiler')
+  // 电驱模式：建火电并安装蒸汽机、供水
+  const boiler = addBuilding(state, 'boiler')!
+  boiler.slots[0]!.powerMachine = 'steamEngine'
+  state.fluids.water = 100_000
   state.stock.ironOre = 0
   mine.coalMode = false
   for (let i = 0; i < 200; i++) tickFactory(state, ctx(state, i), 1)

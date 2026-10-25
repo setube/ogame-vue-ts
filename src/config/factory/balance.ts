@@ -31,6 +31,16 @@ export const OIL_DECAY_FLOOR = 0.2
 export const BOILER_POWER_PER_LEVEL = 900
 export const BOILER_COAL_PER_SECOND = 0.225
 export const BOILER_SOLID_FUEL_PER_SECOND = 0.075
+/** 石油气按同功率折算的耗气量/秒 */
+export const BOILER_GAS_PER_SECOND = 0.45
+/** 蒸汽机：单台 900kW，耗水 30/s */
+export const STEAM_ENGINE_POWER = 900
+export const STEAM_ENGINE_WATER_PER_SECOND = 30
+/** 汽轮机：单台 40MW，耗水 100/s */
+export const STEAM_TURBINE_POWER = 40000
+export const STEAM_TURBINE_WATER_PER_SECOND = 100
+/** 蓄电阵列单级最大放电功率，kW */
+export const ACCUMULATOR_OUTPUT_PER_LEVEL = 300
 export const SOLAR_POWER_PER_LEVEL = 60
 export const SOLAR_DAY_RATIO = 14 / 20
 export const ACCUMULATOR_MJ_PER_LEVEL = 5

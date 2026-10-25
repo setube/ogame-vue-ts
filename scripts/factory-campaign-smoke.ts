@@ -77,6 +77,17 @@ assert.equal(ids.size, 130, '任务 id 应唯一')
   assert.equal(progress.current, 1, '前哨进度应为 1')
 }
 
+// ---------- 发电机械任务目标 ----------
+{
+  const factory = createFactoryState('standard')
+  grantBuilding(factory, 'boiler')
+  const goal = { type: 'powerMachine' as const, target: 'steamEngine', amount: 1 }
+  assert.ok(!isGoalMet(goal, emptyCtx(factory)), '未安装蒸汽机时任务不应完成')
+  factory.buildings.find(b => b.type === 'boiler')!.slots[0]!.powerMachine = 'steamEngine'
+  assert.ok(isGoalMet(goal, emptyCtx(factory)), '安装蒸汽机后任务应完成')
+  assert.equal(goalProgress(goal, emptyCtx(factory)).current, 1, '蒸汽机进度应为 1')
+}
+
 // ---------- 引导：1-4 通电前应先研究电力 ----------
 {
   const ctx = emptyCtx()

@@ -142,6 +142,21 @@
             <span class="text-sm text-muted-foreground">{{ t('settings.minutes') }}</span>
           </div>
         </div>
+
+        <!-- 供电优先级 -->
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border rounded-lg gap-3">
+          <div class="space-y-1 flex-1">
+            <h3 class="font-medium">电力使用顺序</h3>
+            <p class="text-sm text-muted-foreground">电力不足时按此顺序优先使用；蓄电阵列只在夜间放电，并归入光电。</p>
+          </div>
+          <select
+            :value="powerPriorityKey"
+            class="h-9 w-52 rounded-md border bg-background px-2 text-sm"
+            @change="setPowerPriority"
+          >
+            <option v-for="option in powerPriorityOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+          </select>
+        </div>
       </CardContent>
     </Card>
 
@@ -352,6 +367,8 @@
   import { LayoutGrid } from 'lucide-vue-next'
   import { useGameStore } from '@/stores/gameStore'
   import { useNetStore } from '@/stores/netStore'
+  import { useFactoryStore } from '@/stores/factoryStore'
+  import type { PowerSourceKey } from '@/types/factory'
   import { useI18n } from '@/composables/useI18n'
   import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
   import { Button } from '@/components/ui/button'
@@ -399,6 +416,7 @@
   const { hintsEnabled, setHintsEnabled, resetHints } = useHints()
   const gameStore = useGameStore()
   const netStore = useNetStore()
+  const factoryStore = useFactoryStore()
   const router = useRouter()
 
   const fileInputRef = ref<HTMLInputElement>()
@@ -661,6 +679,23 @@
     gameStore.autoWaveIntervalMinutes = Number.isFinite(value)
       ? Math.min(1440, Math.max(1, Math.round(value)))
       : 30
+  }
+
+  const powerPriorityOptions: Array<{ value: string; label: string; order: PowerSourceKey[] }> = [
+    { value: 'solar,nuclear,thermal', label: '光电 → 核电 → 火电', order: ['solar', 'nuclear', 'thermal'] },
+    { value: 'solar,thermal,nuclear', label: '光电 → 火电 → 核电', order: ['solar', 'thermal', 'nuclear'] },
+    { value: 'nuclear,solar,thermal', label: '核电 → 光电 → 火电', order: ['nuclear', 'solar', 'thermal'] },
+    { value: 'nuclear,thermal,solar', label: '核电 → 火电 → 光电', order: ['nuclear', 'thermal', 'solar'] },
+    { value: 'thermal,solar,nuclear', label: '火电 → 光电 → 核电', order: ['thermal', 'solar', 'nuclear'] },
+    { value: 'thermal,nuclear,solar', label: '火电 → 核电 → 光电', order: ['thermal', 'nuclear', 'solar'] }
+  ]
+  const powerPriorityKey = computed(() =>
+    (factoryStore.factory.powerPriority ?? ['solar', 'nuclear', 'thermal']).join(',')
+  )
+  function setPowerPriority(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value
+    const option = powerPriorityOptions.find(item => item.value === value)
+    if (option) factoryStore.setPowerPriority(option.order)
   }
 
   // 确认操作

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { useGameStore } from './gameStore'
-import type { BuildingId, EquipmentId, FactoryAccount, InfiniteResearchId, LaunchSelection, MaterialId, ModuleType, TechId } from '@/types/factory'
+import type { BuildingId, EquipmentId, FactoryAccount, InfiniteResearchId, LaunchSelection, MaterialId, ModuleType, PowerFuel, PowerMachine, PowerSourceKey, TechId } from '@/types/factory'
 import type { CampaignContext } from '@/logic/factory/campaign'
 import { ORE_PRESETS } from '@/config/factory/balance'
 import type { OrePreset } from '@/config/factory/balance'
@@ -179,6 +179,18 @@ export const useFactoryStore = defineStore('factory', {
 
     setModule(instanceId: string, moduleType: ModuleType, count: number) {
       return dispatchCommand({ type: 'factory.setModule', instanceId, moduleType, count })
+    },
+
+    setPowerMachine(instanceId: string, slotIndex: number, machine: PowerMachine | null) {
+      return dispatchCommand({ type: 'factory.power.machine', instanceId, slotIndex, machine }).ok
+    },
+
+    setPowerFuel(instanceId: string, fuel: PowerFuel) {
+      return dispatchCommand({ type: 'factory.power.fuel', instanceId, fuel }).ok
+    },
+
+    setPowerPriority(order: PowerSourceKey[]) {
+      return dispatchCommand({ type: 'factory.power.priority', order }).ok
     },
 
     equip(equipmentId: EquipmentId) {

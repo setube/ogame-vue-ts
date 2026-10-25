@@ -19,6 +19,7 @@ const outpost = (amount: number): CampaignGoal => ({ type: 'outpost', amount })
 const routeCapacity = (amount: number): CampaignGoal => ({ type: 'routeCapacity', amount })
 const cycle = (amount: number): CampaignGoal => ({ type: 'cycle', amount })
 const launch = (amount = 1): CampaignGoal => ({ type: 'launch', amount })
+const powerMachine = (target: 'steamEngine' | 'steamTurbine', amount = 1): CampaignGoal => ({ type: 'powerMachine', target, amount })
 
 // ---------- 奖励构造器 ----------
 const mats = (materials: Partial<Record<MaterialId, number>>): CampaignReward => ({ materials })
@@ -36,7 +37,7 @@ const QUESTS: CampaignQuest[] = [
   q('1-1', 1, '荒原第一步', building('mine'), [material('ironOre', 50)], build({ stoneFurnace: 1 })),
   q('1-2', 1, '第一炉铁', produce('ironPlate', 0.3), [buildingLevel('stoneFurnace', 2)], mats({ ironPlate: 100 })),
   q('1-3', 1, '煤炭自足', material('coal', 300), [buildingLevel('mine', 2)], level({ mine: 1 })),
-  q('1-4', 1, '通电', building('boiler'), [building('lab'), building('assembler'), produce('automationPack', 0.1), research('power'), material('coal', 200)], build({ electricFurnace: 1 })),
+  q('1-4', 1, '通电', building('boiler'), [building('waterPump'), powerMachine('steamEngine', 1), building('lab'), building('assembler'), produce('automationPack', 0.1), research('power'), material('coal', 200)], build({ electricFurnace: 1 })),
   q('1-5', 1, '电驱矿井', buildingLevel('mine', 3), [buildingLevel('electricFurnace', 1)], mats({ ironPlate: 200 })),
   q('1-6', 1, '铜的第一次', produce('copperPlate', 0.3), [material('copperOre', 200)], mats({ copperPlate: 500 })),
   q('1-7', 1, '齿轮组', produce('ironGear', 0.5), [building('assembler')], mats({ ironPlate: 300 })),
@@ -47,7 +48,7 @@ const QUESTS: CampaignQuest[] = [
   q('1-12', 1, '冶炼扩容', buildingLevel('electricFurnace', 6), [produce('ironPlate', 1.5)], mats({ ironPlate: 2000 })),
   q('1-13', 1, '钢的开始', produce('steel', 0.1), [buildingLevel('electricFurnace', 6)], mats({ steel: 200 })),
   q('1-14', 1, '双线并行', buildingTotal(15), [buildingLevel('assembler', 3)], mats({ ironGear: 300 })),
-  q('1-15', 1, '电力跟上', buildingLevel('boiler', 3), [produce('stoneBrick', 0.5)], level({ boiler: 1 })),
+  q('1-15', 1, '电力跟上', buildingLevel('boiler', 3), [produce('stoneBrick', 0.5), powerMachine('steamEngine', 3)], level({ boiler: 1 })),
   q('1-16', 1, '火种', research('power'), [research('automation')], mats({ automationPack: 200 })),
 
   // ============ 第 2 章 · 流水线（18） ============
@@ -62,7 +63,7 @@ const QUESTS: CampaignQuest[] = [
   q('2-9', 2, '高级物流', research('advancedLogistics'), [buildingLevel('logisticsTower', 3)], level({ logisticsTower: 1 })),
   q('2-10', 2, '绿瓶', produce('logisticPack', 0.3), [produce('automationPack', 0.3)], mats({ logisticPack: 300 })),
   q('2-11', 2, '第二条装配线', buildingLevel('assembler', 6), [produce('circuit', 2)], build({ assembler: 2 })),
-  q('2-12', 2, '电力缺口', buildingLevel('boiler', 5), [produce('ironPlate', 2)], level({ boiler: 1 })),
+  q('2-12', 2, '电力缺口', buildingLevel('boiler', 5), [produce('ironPlate', 2), powerMachine('steamEngine', 5)], level({ boiler: 1 })),
   q('2-13', 2, '弹药', produce('magazine', 10), [buildingLevel('assembler', 6)], mats({ magazine: 5000 })),
   q('2-14', 2, '军事基础', research('basicMilitary'), [research('ballistics')], build({ turret: 1 })),
   q('2-15', 2, '锈群第一波', wave(1), [], mats({ rustAlloy: 10 })),
@@ -108,7 +109,7 @@ const QUESTS: CampaignQuest[] = [
   q('4-13', 4, '电引擎', produce('electricEngine', 0.1), [produce('lubricant', 2)], mats({ electricEngine: 200 })),
   q('4-14', 4, '处理单元', produce('processingUnit', 0.2), [produce('sulfuricAcid', 15)], mats({ processingUnit: 500 })),
   q('4-15', 4, '精密化', produce('advancedCircuit', 1.5), [buildingLevel('assembler', 8)], mats({ advancedCircuit: 2000 })),
-  q('4-16', 4, '电力翻倍', buildingLevel('boiler', 8), [produce('steel', 1.5)], level({ boiler: 2 })),
+  q('4-16', 4, '电力翻倍', buildingLevel('boiler', 8), [produce('steel', 1.5), powerMachine('steamEngine', 8)], level({ boiler: 2 })),
   q('4-17', 4, '第二十波', wave(20), [buildingLevel('radar', 3)], mats({ rustCore: 2 })),
   q('4-18', 4, '舰体', produce('hullFrame', 0.01), [produce('lowDensityStructure', 0.05)], mats({ hullFrame: 10 })),
 
@@ -123,7 +124,7 @@ const QUESTS: CampaignQuest[] = [
   q('5-8', 5, '低密度结构', produce('lowDensityStructure', 0.1), [produce('copperPlate', 8)], mats({ lowDensityStructure: 500 })),
   q('5-9', 5, '铜的深渊', produce('copperPlate', 10), [buildingLevel('electricFurnace', 16)], build({ electricFurnace: 4 })),
   q('5-10', 5, '铁的天花板', produce('ironPlate', 15), [buildingLevel('electricFurnace', 20)], level({ electricFurnace: 2 })),
-  q('5-11', 5, '电力 50MW', buildingLevel('boiler', 10), [produce('ironPlate', 20)], level({ boiler: 2 })),
+  q('5-11', 5, '电力 50MW', buildingLevel('boiler', 10), [produce('ironPlate', 20), powerMachine('steamEngine', 10)], level({ boiler: 2 })),
   q('5-12', 5, '第二十五波', wave(25), [buildingLevel('turret', 10)], mats({ neuralCord: 8 })),
   q('5-13', 5, '第三十波', wave(30), [produce('piercingMagazine', 6)], mats({ rustCore: 2 })),
   q('5-14', 5, '第三座前哨', outpost(3), [routeCapacity(12000)], shipReward({ 大型货船: 6 })),
@@ -137,8 +138,8 @@ const QUESTS: CampaignQuest[] = [
   q('6-2', 6, '离心机', building('centrifuge'), [material('uraniumOre', 2000)], level({ centrifuge: 1 })),
   q('6-3', 6, '铀-235', material('uranium235', 30), [buildingLevel('centrifuge', 3)], { unlockRecipes: ['nuclearFuelCell'] }),
   q('6-4', 6, '核燃料棒', produce('nuclearFuelCell', 0.08), [material('uranium235', 20)], mats({ nuclearFuelCell: 100 })),
-  q('6-5', 6, '核反应堆', building('nuclearReactor'), [produce('nuclearFuelCell', 0.05)], level({ nuclearReactor: 1 })),
-  q('6-6', 6, '核能', research('nuclear'), [buildingLevel('nuclearReactor', 1)], level({ nuclearReactor: 1 })),
+  q('6-5', 6, '核反应堆', building('nuclearReactor'), [produce('nuclearFuelCell', 0.05), powerMachine('steamTurbine', 1)], level({ nuclearReactor: 1 })),
+  q('6-6', 6, '核能', research('nuclear'), [buildingLevel('nuclearReactor', 1), powerMachine('steamTurbine', 1)], level({ nuclearReactor: 1 })),
   q('6-7', 6, '太阳能', buildingLevel('solarArray', 10), [produce('solarPanel', 0.5)], level({ solarArray: 2 })),
   q('6-8', 6, '蓄电', buildingLevel('accumulatorBank', 6), [produce('battery', 1)], level({ accumulatorBank: 2 })),
   q('6-9', 6, '黄瓶', produce('utilityPack', 0.08), [buildingLevel('lab', 8)], mats({ utilityPack: 300 })),
@@ -148,11 +149,11 @@ const QUESTS: CampaignQuest[] = [
   q('6-13', 6, '第五座前哨', outpost(5), [routeCapacity(20000)], shipReward({ 大型货船: 8 })),
   q('6-14', 6, '全自动化', buildingTotal(40), [buildingLevel('assembler', 12)], level({ assembler: 2 })),
   q('6-15', 6, '精密工业', produce('processingUnit', 1), [produce('advancedCircuit', 3)], mats({ processingUnit: 3000 })),
-  q('6-16', 6, '电力 200MW', buildingLevel('nuclearReactor', 3), [produce('nuclearFuelCell', 0.1)], level({ nuclearReactor: 2 })),
+  q('6-16', 6, '电力 200MW', buildingLevel('nuclearReactor', 3), [produce('nuclearFuelCell', 0.1), powerMachine('steamTurbine', 3)], level({ nuclearReactor: 2 })),
   q('6-17', 6, '铀储备', material('uraniumOre', 20000), [buildingLevel('centrifuge', 6)], mats({ processingUnit: 2000 })),
   q('6-18', 6, '太阳能矩阵', buildingLevel('solarArray', 20), [produce('solarPanel', 1.5)], mats({ solarPanel: 3000 })),
   q('6-19', 6, '储能网', buildingLevel('accumulatorBank', 12), [produce('battery', 2)], mats({ battery: 2000 })),
-  q('6-20', 6, '极限供电', buildingLevel('nuclearReactor', 4), [material('uranium235', 60)], mats({ nuclearFuelCell: 300 })),
+  q('6-20', 6, '极限供电', buildingLevel('nuclearReactor', 4), [material('uranium235', 60), powerMachine('steamTurbine', 4)], mats({ nuclearFuelCell: 300 })),
 
   // ============ 第 7 章 · 点火（20） ============
   q('7-1', 7, '固体燃料', produce('solidFuel', 2), [produce('heavyOil', 40)], { unlockRecipes: ['rocketFuel'] }),

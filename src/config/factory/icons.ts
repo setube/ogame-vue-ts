@@ -25,6 +25,7 @@ const ICON_IDS = new Set([
   'mine', 'waterPump', 'oilWell', 'stoneFurnace', 'electricFurnace',
   'assembler', 'chemicalPlant', 'oilRefinery', 'centrifuge', 'salvager',
   'boiler', 'solarArray', 'accumulatorBank', 'nuclearReactor', 'lab',
+  'steamEngine', 'steamTurbine',
   'turret', 'wall', 'radar', 'warehouse', 'logisticsTower',
   'rocketSilo', 'ventValve', 'fluidTank',
   // 工程服装备（独立图标）

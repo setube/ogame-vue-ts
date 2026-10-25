@@ -226,6 +226,8 @@
         return `通过防线战第 ${goal.target} 波（${goal.amount} 次）`
       case 'outpost':
         return `建立前哨 × ${goal.amount}`
+      case 'powerMachine':
+        return `安装 ${t === 'steamTurbine' ? '汽轮机' : '蒸汽机'} × ${goal.amount}`
       case 'routeCapacity':
         return `航线总运力 ≥ ${formatNum(goal.amount)}`
       case 'cycle':

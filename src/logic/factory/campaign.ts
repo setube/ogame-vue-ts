@@ -53,6 +53,14 @@ function materialAmount(factory: PlanetFactory, id: MaterialId): number {
   return MATERIALS[id]?.fluid ? (factory.fluids[id] ?? 0) : (factory.stock[id] ?? 0)
 }
 
+function powerMachineCount(factory: PlanetFactory, target: string): number {
+  let count = 0
+  for (const building of factory.buildings) {
+    for (const slot of building.slots) if (slot.powerMachine === target) count += 1
+  }
+  return count
+}
+
 /** 单目标是否达成 */
 export function isGoalMet(goal: CampaignGoal, ctx: CampaignContext): boolean {
   const target = String(goal.target)
@@ -88,6 +96,8 @@ export function isGoalMet(goal: CampaignGoal, ctx: CampaignContext): boolean {
       return ctx.cycle >= goal.amount
     case 'launch':
       return ctx.launchCount >= goal.amount
+    case 'powerMachine':
+      return powerMachineCount(ctx.factory, target) >= goal.amount
     default:
       return false
   }
@@ -183,6 +193,9 @@ export function goalProgress(goal: CampaignGoal, ctx: CampaignContext): { curren
       break
     case 'launch':
       current = ctx.launchCount
+      break
+    case 'powerMachine':
+      current = powerMachineCount(ctx.factory, target)
       break
   }
   return { current, target: goal.amount }

@@ -116,10 +116,14 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   boiler: {
     id: 'boiler',
     name: '火力发电厂',
-    description: '烧煤或固体燃料发电',
+    description: '消耗水与燃料驱动蒸汽机发电；槽位安装蒸汽机，可选煤炭、固体燃料或石油气',
     baseCost: { ironPlate: 30, stoneBrick: 20 },
     categories: [],
     powerPerLevel: 900,
+    powerSlots: 'steamEngine',
+    powerPerMachine: 900,
+    waterPerMachine: 30,
+    powerFuels: ['coal', 'solidFuel', 'petroleumGas'],
     unlockedBy: 'power'
   },
   solarArray: {
@@ -143,10 +147,13 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   nuclearReactor: {
     id: 'nuclearReactor',
     name: '核反应堆',
-    description: '烧核燃料棒发电',
+    description: '消耗水与核燃料棒驱动汽轮机发电；槽位安装汽轮机',
     baseCost: { steel: 300, processingUnit: 200 },
     categories: [],
     powerPerLevel: 40000,
+    powerSlots: 'steamTurbine',
+    powerPerMachine: 40000,
+    waterPerMachine: 100,
     unlockedBy: 'nuclear'
   },
   lab: {

@@ -7,6 +7,7 @@ import type {
   ModuleType,
   PayloadId,
   PlanetFactory,
+  PowerSourceKey,
   RecipeDef,
   Slot,
   SuitTier,
@@ -35,6 +36,12 @@ import {
   REACTOR_FUEL_PER_SECOND,
   BOILER_COAL_PER_SECOND,
   BOILER_SOLID_FUEL_PER_SECOND,
+  BOILER_GAS_PER_SECOND,
+  STEAM_ENGINE_POWER,
+  STEAM_ENGINE_WATER_PER_SECOND,
+  STEAM_TURBINE_POWER,
+  STEAM_TURBINE_WATER_PER_SECOND,
+  ACCUMULATOR_OUTPUT_PER_LEVEL,
   MAX_SLOTS_PER_TYPE,
   UPGRADE_MULTIPLIER,
   UPGRADE_MULTIPLIER_POWER,
@@ -79,6 +86,21 @@ function emptyPowerStats() {
   }
 }
 
+export const DEFAULT_POWER_PRIORITY: PowerSourceKey[] = ['solar', 'nuclear', 'thermal']
+
+/** 电力优先级补全：只接受三种来源，去重并补齐缺项 */
+export function normalizePowerPriority(input: unknown): PowerSourceKey[] {
+  const allowed: PowerSourceKey[] = ['solar', 'nuclear', 'thermal']
+  const order: PowerSourceKey[] = []
+  if (Array.isArray(input)) {
+    for (const item of input) {
+      if ((allowed as string[]).includes(item) && !order.includes(item as PowerSourceKey)) order.push(item as PowerSourceKey)
+    }
+  }
+  for (const key of DEFAULT_POWER_PRIORITY) if (!order.includes(key)) order.push(key)
+  return order
+}
+
 /** 新建一份空的工厂状态 */
 export function createFactoryState(preset: keyof typeof ORE_PRESETS = 'standard'): PlanetFactory {
   const oreReserve: Partial<Record<MaterialId, number>> = {}
@@ -103,6 +125,7 @@ export function createFactoryState(preset: keyof typeof ORE_PRESETS = 'standard'
     oreReserveMax: { ...oreReserve },
     oilExtracted: 0,
     powerRatio: 1,
+    powerPriority: ['solar', 'nuclear', 'thermal'],
     powerStats: emptyPowerStats(),
     lifetimeProduced: 0,
     researchProgress: {},
@@ -126,6 +149,17 @@ export function normalizeFactoryState(state: PlanetFactory): PlanetFactory {
       // 旧版实验室按等级生成多个槽位；新规则下一座实验室只有 1 个槽位
       const kept = instance.slots.find(slot => slot.techId) ?? instance.slots[0] ?? emptySlot()
       instance = { ...instance, slots: [kept] }
+    }
+    if (def.powerSlots && !instance.powerConfigured) {
+      // 旧存档的火电/核电建筑没有机械槽概念：一次性补满机械，保持原有供电能力
+      instance = {
+        ...instance,
+        slots: instance.slots.map(slot => ({ ...slot, powerMachine: def.powerSlots })),
+        powerConfigured: true
+      }
+    }
+    if (def.powerSlots && instance.type === 'boiler' && !instance.fuelType) {
+      instance = { ...instance, fuelType: 'coal' }
     }
     if (!def.canElectrify && def.coalPerSlot) return { ...instance, coalMode: true }
     if (!def.canElectrify) return { ...instance, coalMode: undefined }
@@ -163,6 +197,7 @@ export function normalizeFactoryState(state: PlanetFactory): PlanetFactory {
           supplied: state.powerStats.supplied ?? 0
         }
       : emptyPowerStats(),
+    powerPriority: normalizePowerPriority(state.powerPriority),
     buildings
   }
 }
@@ -266,7 +301,9 @@ export function addBuilding(state: PlanetFactory, type: BuildingId, level = 1): 
     enabled: true,
     slots,
     modules: [],
-    coalMode: !def.canElectrify && Boolean(def.coalPerSlot) ? true : undefined
+    coalMode: !def.canElectrify && Boolean(def.coalPerSlot) ? true : undefined,
+    powerConfigured: Boolean(def.powerSlots),
+    fuelType: type === 'boiler' ? 'coal' : undefined
   }
   state.buildings.push(instance)
   return instance
@@ -283,7 +320,9 @@ export function grantBuilding(state: PlanetFactory, type: BuildingId, level = 1)
     enabled: true,
     slots,
     modules: [],
-    coalMode: !BUILDINGS[type].canElectrify && Boolean(BUILDINGS[type].coalPerSlot) ? true : undefined
+    coalMode: !BUILDINGS[type].canElectrify && Boolean(BUILDINGS[type].coalPerSlot) ? true : undefined,
+    powerConfigured: Boolean(BUILDINGS[type].powerSlots),
+    fuelType: type === 'boiler' ? 'coal' : undefined
   })
   return true
 }
@@ -466,40 +505,59 @@ export function fluidThroughput(state: PlanetFactory): number {
   return throughput
 }
 
-/** 电力：燃料结算后的可用功率 */
+/** 电力：燃料/水结算后的各来源装机与可用功率 */
 function powerSources(state: PlanetFactory, ctx: FactoryContext, dt: number) {
   const stats = emptyPowerStats()
   for (const b of state.buildings) {
     if (!b.enabled) continue
     const def = BUILDINGS[b.type]
-    if (!def.powerPerLevel) continue
-    const source = b.type === 'solarArray' ? 'solar' : b.type === 'boiler' ? 'thermal' : b.type === 'nuclearReactor' ? 'nuclear' : null
-    if (!source) continue
-    const installed = def.powerPerLevel * b.level
-    stats[source].installed += installed
     if (b.type === 'solarArray') {
+      const installed = (def.powerPerLevel ?? 0) * b.level
+      stats.solar.installed += installed
       const phase = ctx.now % DAY_SECONDS
-      if (phase < DAY_SECONDS - NIGHT_SECONDS) stats[source].available += installed
+      if (phase < DAY_SECONDS - NIGHT_SECONDS) stats.solar.available += installed
       continue
     }
-    if (b.type === 'boiler') {
-      const needCoal = BOILER_COAL_PER_SECOND * b.level * dt
-      const needSolid = BOILER_SOLID_FUEL_PER_SECOND * b.level * dt
-      if ((state.stock.coal ?? 0) >= needCoal) {
-        state.stock.coal = (state.stock.coal ?? 0) - needCoal
-        stats[source].available += installed
-      } else if ((state.stock.solidFuel ?? 0) >= needSolid) {
-        state.stock.solidFuel = (state.stock.solidFuel ?? 0) - needSolid
-        stats[source].available += installed
+    if (!def.powerSlots) continue
+    const source = b.type === 'boiler' ? 'thermal' : b.type === 'nuclearReactor' ? 'nuclear' : null
+    if (!source) continue
+    const machine = def.powerSlots
+    const perMachine = def.powerPerMachine ?? (source === 'thermal' ? STEAM_ENGINE_POWER : STEAM_TURBINE_POWER)
+    const waterPerMachine = def.waterPerMachine ?? (source === 'thermal' ? STEAM_ENGINE_WATER_PER_SECOND : STEAM_TURBINE_WATER_PER_SECOND)
+    for (const slot of b.slots) {
+      if (slot.powerMachine !== machine) {
+        slot.status = 'idle'
+        continue
       }
-      continue
-    }
-    if (b.type === 'nuclearReactor') {
-      const need = REACTOR_FUEL_PER_SECOND * b.level * dt
-      if ((state.stock.nuclearFuelCell ?? 0) >= need) {
-        state.stock.nuclearFuelCell = (state.stock.nuclearFuelCell ?? 0) - need
-        stats[source].available += installed
+      stats[source].installed += perMachine
+      const waterNeed = waterPerMachine * dt
+      if ((state.fluids.water ?? 0) < waterNeed) {
+        slot.status = 'starved'
+        continue
       }
+      if (b.type === 'boiler') {
+        const fuel = b.fuelType ?? 'coal'
+        const fuelNeed =
+          fuel === 'petroleumGas' ? BOILER_GAS_PER_SECOND * dt : fuel === 'solidFuel' ? BOILER_SOLID_FUEL_PER_SECOND * dt : BOILER_COAL_PER_SECOND * dt
+        const hasFuel = fuel === 'petroleumGas' ? (state.fluids.petroleumGas ?? 0) >= fuelNeed : (state.stock[fuel] ?? 0) >= fuelNeed
+        if (!hasFuel) {
+          slot.status = 'starved'
+          continue
+        }
+        state.fluids.water = (state.fluids.water ?? 0) - waterNeed
+        if (fuel === 'petroleumGas') state.fluids.petroleumGas = (state.fluids.petroleumGas ?? 0) - fuelNeed
+        else state.stock[fuel] = (state.stock[fuel] ?? 0) - fuelNeed
+      } else {
+        const fuelNeed = REACTOR_FUEL_PER_SECOND * dt
+        if ((state.stock.nuclearFuelCell ?? 0) < fuelNeed) {
+          slot.status = 'starved'
+          continue
+        }
+        state.fluids.water = (state.fluids.water ?? 0) - waterNeed
+        state.stock.nuclearFuelCell = (state.stock.nuclearFuelCell ?? 0) - fuelNeed
+      }
+      stats[source].available += perMachine
+      slot.status = 'running'
     }
   }
   return stats
@@ -513,6 +571,16 @@ function accumulatorCapacity(state: PlanetFactory): number {
     cap += (BUILDINGS.accumulatorBank.capacityPerLevel ?? 5) * b.level
   }
   return cap
+}
+
+/** 蓄电阵列夜间最大放电功率，kW */
+function accumulatorOutput(state: PlanetFactory): number {
+  let output = 0
+  for (const b of state.buildings) {
+    if (!b.enabled || b.type !== 'accumulatorBank') continue
+    output += ACCUMULATOR_OUTPUT_PER_LEVEL * b.level
+  }
+  return output
 }
 
 /** 槽位能耗（含模块） */
@@ -618,27 +686,42 @@ export function tickFactory(state: PlanetFactory, ctx: FactoryContext, dt = 1): 
     }
   }
   const power = powerSources(state, ctx, dt)
-  const totalAvailable = power.thermal.available + power.solar.available + power.nuclear.available
-  let supplied = totalAvailable
   const accCap = accumulatorCapacity(state)
-  if (accCap > 0) {
-    if (supplied > demand) {
-      const surplus = ((supplied - demand) * dt) / 1000
-      state.storedEnergy = Math.min(accCap, (state.storedEnergy ?? 0) + surplus)
-    } else if (supplied < demand) {
-      const need = ((demand - supplied) * dt) / 1000
-      const used = Math.min(need, state.storedEnergy ?? 0)
-      state.storedEnergy = (state.storedEnergy ?? 0) - used
-      supplied += (used * 1000) / dt
+  // 蓄电阵列按“光电”归类，其放电功率计入光电装机能力
+  if (accCap > 0) power.solar.installed += accumulatorOutput(state)
+  const totalAvailable = power.thermal.available + power.solar.available + power.nuclear.available
+  const night = ctx.now % DAY_SECONDS >= DAY_SECONDS - NIGHT_SECONDS
+  const storagePower =
+    accCap > 0 && night
+      ? Math.min(accumulatorOutput(state), ((state.storedEnergy ?? 0) * 1000) / Math.max(dt, 0.001))
+      : 0
+  const priority = normalizePowerPriority(state.powerPriority)
+  let remaining = demand
+  let storageUsed = 0
+  let generationUsed = 0
+  for (const key of priority) {
+    let capacity = power[key].available
+    if (key === 'solar' && storagePower > 0) capacity += storagePower
+    const used = Math.min(remaining, capacity)
+    if (key === 'solar' && storagePower > 0) {
+      const panelUsed = Math.min(used, power[key].available)
+      storageUsed += Math.min(storagePower, used - panelUsed)
+      generationUsed += panelUsed
+    } else {
+      generationUsed += used
     }
+    power[key].used = used
+    remaining -= used
   }
+  const supplied = demand - remaining
   const ratio = demand > 0 ? Math.min(1, supplied / demand) : 1
   state.powerRatio = ratio
 
-  // 各来源按可用容量比例承担当前负载；装机容量不因缺料/夜间归零
-  const sourceLoad = Math.min(demand, totalAvailable)
-  for (const source of [power.thermal, power.solar, power.nuclear]) {
-    source.used = totalAvailable > 0 ? (source.available / totalAvailable) * sourceLoad : 0
+  // 三种电的盈余都给蓄电阵列充电；蓄电阵列只在夜间作为“光电”放电
+  if (accCap > 0) {
+    const surplus = Math.max(0, totalAvailable - generationUsed)
+    const next = (state.storedEnergy ?? 0) + (surplus * dt) / 1000 - (storageUsed * dt) / 1000
+    state.storedEnergy = Math.max(0, Math.min(accCap, next))
   }
   power.demand = demand
   power.supplied = supplied

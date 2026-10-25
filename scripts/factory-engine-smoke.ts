@@ -17,6 +17,7 @@ import {
   upgradeDeltaCost
 } from '@/logic/factory/engine'
 import type { FactoryContext } from '@/logic/factory/engine'
+import { DAY_SECONDS, NIGHT_SECONDS } from '@/config/factory/balance'
 import { equipAccount, equipmentEffects, unequipAccount } from '@/logic/factory/equipment'
 import { createFactoryAccount, tickFactoryAccount } from '@/logic/factory/account'
 import { applyTemplateAccount, bindTechAccount, cancelResearchAccount, saveTemplateAccount } from '@/logic/factory/actions'
@@ -59,6 +60,9 @@ function ctx(now = 0): FactoryContext {
   assert.equal(assembler.slots[0]!.status, 'undervolt', '无电厂时装配机应显示欠压')
 
   grantBuilding(state, 'boiler')
+  const boiler = state.buildings.find(building => building.type === 'boiler')!
+  boiler.slots[0]!.powerMachine = 'steamEngine'
+  state.fluids.water = 1000
   for (let i = 60; i < 120; i++) tickFactory(state, ctx(i))
   assert.ok((state.stock.ironGear ?? 0) > 0, '有电厂后装配机应恢复生产')
 }
@@ -194,6 +198,8 @@ function ctx(now = 0): FactoryContext {
   state.techs.push('power')
   const boiler = addBuilding(state, 'boiler')!
   assert.ok(boiler, '火力发电厂应当可以建造')
+  boiler.slots[0]!.powerMachine = 'steamEngine'
+  state.fluids.water = 1000
   const mine = addBuilding(state, 'mine')!
   setOreSlot(state, mine.id, 0, 'ironOre')
   assert.equal(mine.coalMode, undefined, '矿井默认电驱')
@@ -215,6 +221,59 @@ function ctx(now = 0): FactoryContext {
   for (let i = 0; i < 60; i++) tickFactory(state, ctx(200 + i))
   assert.ok(state.powerRatio < 0.1, `断电后满足率应接近 0，实际 ${state.powerRatio}`)
   assert.ok((state.stock.ironOre ?? 0) - before < 2, '断电后电驱矿井不应继续产出')
+}
+
+// ---------- 2.5 供电顺序与蓄电阵列夜间放电 ----------
+{
+  const state = createFactoryState('standard')
+  state.techs.push('power')
+  state.stock.ironPlate = 200
+  state.stock.stoneBrick = 100
+  state.stock.coal = 1000
+  state.fluids.water = 100_000
+  const boiler = addBuilding(state, 'boiler')!
+  boiler.slots[0]!.powerMachine = 'steamEngine'
+  const mine = addBuilding(state, 'mine')!
+  setOreSlot(state, mine.id, 0, 'ironOre')
+  grantBuilding(state, 'solarArray')
+
+  state.powerPriority = ['thermal', 'solar', 'nuclear']
+  tickFactory(state, ctx(0))
+  assert.equal(state.powerStats?.thermal.used, 90, '火电优先时应承担全部 90kW 负载')
+  assert.equal(state.powerStats?.solar.used, 0, '光电优先级较低时不应承担负载')
+
+  state.powerPriority = ['solar', 'thermal', 'nuclear']
+  tickFactory(state, ctx(1))
+  assert.equal(state.powerStats?.solar.used, 60, '光电优先后应承担 60kW')
+  assert.equal(state.powerStats?.thermal.used, 30, '剩余 30kW 应由火电承担')
+
+  boiler.fuelType = 'petroleumGas'
+  state.fluids.petroleumGas = 100
+  tickFactory(state, ctx(2))
+  assert.equal(state.powerStats?.thermal.available, 900, '石油气充足时火电应可用')
+
+  const nuclear = createFactoryState('standard')
+  const reactor = grantBuilding(nuclear, 'nuclearReactor')
+  assert.ok(reactor, '应能创建核反应堆')
+  const reactorInstance = nuclear.buildings.find(b => b.type === 'nuclearReactor')!
+  reactorInstance.slots[0]!.powerMachine = 'steamTurbine'
+  nuclear.fluids.water = 10_000
+  nuclear.stock.nuclearFuelCell = 10
+  tickFactory(nuclear, ctx(3))
+  assert.equal(nuclear.powerStats?.nuclear.installed, 40000, '汽轮机装机容量应为 40MW')
+  assert.equal(nuclear.powerStats?.nuclear.available, 40000, '核燃料与冷却水充足时应可用')
+
+  const stored = createFactoryState('standard')
+  const storedMine = addBuilding(stored, 'mine')!
+  setOreSlot(stored, storedMine.id, 0, 'ironOre')
+  grantBuilding(stored, 'accumulatorBank')
+  stored.storedEnergy = 5
+  tickFactory(stored, ctx(0))
+  assert.equal(stored.powerStats?.supplied, 0, '白天蓄电阵列不应放电')
+  assert.equal(stored.storedEnergy, 5, '白天无盈余时蓄电应保持不变')
+  tickFactory(stored, ctx(DAY_SECONDS - NIGHT_SECONDS + 1))
+  assert.ok((stored.powerStats?.supplied ?? 0) >= 90, '夜间蓄电应承担负载')
+  assert.ok((stored.storedEnergy ?? 0) < 5, '夜间放电后储能应下降')
 }
 
 // ---------- 3. 研究：实验室消耗科技包推进科技 ----------

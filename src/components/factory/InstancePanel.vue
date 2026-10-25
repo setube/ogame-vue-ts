@@ -72,8 +72,73 @@
         </Button>
       </div>
 
+      <!-- 火力发电厂 / 核反应堆：机械槽位、燃料与冷却水 -->
+      <div v-if="isPowerPlant" class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-sm font-medium">{{ powerMachineLabel }}槽位</div>
+          <div class="flex items-center gap-1">
+            <Button variant="outline" size="sm" class="h-7 gap-1 px-2 text-[10px]" @click="installAllPowerMachines">
+              <Wand2 class="h-3 w-3" />全部安装
+            </Button>
+            <Button variant="outline" size="sm" class="h-7 gap-1 px-2 text-[10px]" @click="clearAllPowerMachines">
+              <Eraser class="h-3 w-3" />全部清空
+            </Button>
+            <span class="ml-1 text-xs text-muted-foreground">{{ installedPowerMachines }} / {{ instance.slots.length }} 槽</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div v-for="(slot, index) in instance.slots" :key="index" class="rounded-lg border bg-muted/20 p-2">
+            <div class="mb-1 flex items-center justify-between">
+              <span class="text-[11px] text-muted-foreground">槽 {{ index + 1 }}</span>
+              <Badge variant="outline" class="text-[10px]">{{ STATUS_LABEL[slot.status] }}</Badge>
+            </div>
+            <div v-if="slot.powerMachine" class="flex flex-col items-center gap-1 py-1">
+              <FactoryIcon :id="slot.powerMachine" size="lg" />
+              <span class="text-[11px] font-medium">{{ powerMachineLabel }}</span>
+              <span class="text-[10px] text-muted-foreground">{{ formatPower(powerPerMachine) }}</span>
+              <Button variant="ghost" size="sm" class="h-6 px-2 text-[10px] text-destructive" @click="setPowerMachine(index, false)">移除</Button>
+            </div>
+            <Button v-else variant="outline" class="h-20 w-full flex-col gap-1" @click="setPowerMachine(index, true)">
+              <FactoryIcon :id="powerMachineIcon" size="lg" />
+              <span class="text-[11px]">安装{{ powerMachineLabel }}</span>
+            </Button>
+          </div>
+        </div>
+
+        <div v-if="instance.type === 'boiler'" class="rounded-md border bg-muted/20 p-2">
+          <div class="mb-1.5 text-[11px] font-medium">燃料类型</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              v-for="fuel in powerFuelOptions"
+              :key="fuel.id"
+              type="button"
+              class="flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] transition-colors hover:bg-muted/70"
+              :class="fuel.id === currentFuel ? 'border-primary/50 bg-primary/10' : ''"
+              @click="chooseFuel(fuel.id)"
+            >
+              <FactoryIcon :id="fuel.id" size="sm" />
+              {{ fuel.label }}
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-[11px]">
+          <div class="rounded-md border bg-muted/20 p-2">
+            <div class="text-muted-foreground">冷却水</div>
+            <div class="font-medium tabular-nums">{{ (store.factory.fluids.water ?? 0).toFixed(0) }} 单位</div>
+            <div class="text-[10px] text-muted-foreground">每台 {{ waterPerMachine.toFixed(0) }}/秒</div>
+          </div>
+          <div class="rounded-md border bg-muted/20 p-2">
+            <div class="text-muted-foreground">燃料消耗</div>
+            <div class="font-medium">{{ currentFuelLabel }}</div>
+            <div class="text-[10px] text-muted-foreground">{{ fuelRateText }}</div>
+          </div>
+        </div>
+      </div>
+
       <!-- 采掘/排空建筑：图标选择产出或待排空流体 -->
-      <div v-if="isMiner || isVent" class="space-y-3">
+      <div v-else-if="isMiner || isVent" class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-sm font-medium">{{ isVent ? '排空流体' : def.id === 'waterPump' ? '产出选择' : '矿种分配' }}</div>
           <div class="flex flex-wrap items-center gap-1">
@@ -288,10 +353,10 @@
   import { RECIPES, RECIPE_MAP } from '@/config/factory/recipes'
   import { EQUIPMENT_ICON, EQUIPMENT_META, SUIT_ICON } from '@/config/factory/equipment'
   import { PAYLOAD_ICON, PAYLOAD_NAME } from '@/config/factory/payloads'
-  import { MAX_LEVEL, TURRET_LEVEL_DAMAGE_BONUS } from '@/config/factory/balance'
+  import { MAX_LEVEL, TURRET_LEVEL_DAMAGE_BONUS, BOILER_COAL_PER_SECOND, BOILER_SOLID_FUEL_PER_SECOND, BOILER_GAS_PER_SECOND, STEAM_ENGINE_POWER, STEAM_ENGINE_WATER_PER_SECOND, STEAM_TURBINE_POWER, STEAM_TURBINE_WATER_PER_SECOND, REACTOR_FUEL_PER_SECOND } from '@/config/factory/balance'
   import { isRecipeUnlocked, labResearchSpeed, upgradeDeltaCost } from '@/logic/factory/engine'
   import { toast } from 'vue-sonner'
-  import type { BuildingId, MaterialId, ModuleType, RecipeCategory, Slot, SlotStatus } from '@/types/factory'
+  import type { BuildingId, MaterialId, ModuleType, PowerFuel, RecipeCategory, Slot, SlotStatus } from '@/types/factory'
 
   const props = defineProps<{ open: boolean; instanceId: string | null }>()
   const emit = defineEmits<{ 'update:open': [boolean] }>()
@@ -305,6 +370,54 @@
   const def = computed(() => BUILDINGS[(instance.value?.type ?? 'mine') as BuildingId])
   const isMiner = computed(() => Boolean(def.value.yieldPerSlot))
   const isVent = computed(() => def.value.id === 'ventValve')
+  const isPowerPlant = computed(() => Boolean(def.value.powerSlots))
+  const powerMachineLabel = computed(() => def.value.powerSlots === 'steamTurbine' ? '汽轮机' : '蒸汽机')
+  const powerMachineIcon = computed(() => def.value.powerSlots ?? 'steamEngine')
+  const installedPowerMachines = computed(() =>
+    instance.value?.slots.filter(slot => slot.powerMachine === def.value.powerSlots).length ?? 0
+  )
+  const powerPerMachine = computed(() =>
+    def.value.powerPerMachine ?? (def.value.powerSlots === 'steamTurbine' ? STEAM_TURBINE_POWER : STEAM_ENGINE_POWER)
+  )
+  const waterPerMachine = computed(() =>
+    def.value.waterPerMachine ?? (def.value.powerSlots === 'steamTurbine' ? STEAM_TURBINE_WATER_PER_SECOND : STEAM_ENGINE_WATER_PER_SECOND)
+  )
+  const powerFuelOptions: Array<{ id: PowerFuel; label: string }> = [
+    { id: 'coal', label: '煤炭' },
+    { id: 'solidFuel', label: '固体燃料' },
+    { id: 'petroleumGas', label: '石油气' }
+  ]
+  const currentFuel = computed<PowerFuel>(() => instance.value?.fuelType ?? 'coal')
+  const currentFuelLabel = computed(() =>
+    def.value.powerSlots === 'steamTurbine'
+      ? '核燃料棒'
+      : powerFuelOptions.find(fuel => fuel.id === currentFuel.value)?.label ?? '煤炭'
+  )
+  const fuelRateText = computed(() => {
+    if (def.value.powerSlots === 'steamTurbine') return `${REACTOR_FUEL_PER_SECOND.toFixed(2)} 根/秒/台`
+    const rate = currentFuel.value === 'petroleumGas' ? BOILER_GAS_PER_SECOND : currentFuel.value === 'solidFuel' ? BOILER_SOLID_FUEL_PER_SECOND : BOILER_COAL_PER_SECOND
+    return `${rate.toFixed(3)} 单位/秒/台`
+  })
+  function formatPower(value: number): string {
+    if (value >= 1000) return `${(value / 1000).toFixed(value >= 10000 ? 0 : 1)}MW`
+    return `${Math.round(value)}kW`
+  }
+  function setPowerMachine(index: number, install: boolean): void {
+    if (!instance.value || !def.value.powerSlots) return
+    store.setPowerMachine(instance.value.id, index, install ? def.value.powerSlots : null)
+  }
+  function installAllPowerMachines(): void {
+    if (!instance.value || !def.value.powerSlots) return
+    instance.value.slots.forEach((_, index) => store.setPowerMachine(instance.value!.id, index, def.value.powerSlots!))
+  }
+  function clearAllPowerMachines(): void {
+    if (!instance.value) return
+    instance.value.slots.forEach((_, index) => store.setPowerMachine(instance.value!.id, index, null))
+  }
+  function chooseFuel(fuel: PowerFuel): void {
+    if (!instance.value) return
+    store.setPowerFuel(instance.value.id, fuel)
+  }
   const isFluidSlot = computed(() => isMiner.value || isVent.value)
   const upgradeTargetCost = computed(() =>
     instance.value ? upgradeDeltaCost(def.value.id, instance.value.level) : {}

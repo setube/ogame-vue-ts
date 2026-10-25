@@ -250,6 +250,14 @@ export interface BuildingDef {
   powerPerSlot?: number
   /** 发电建筑：kW/级 */
   powerPerLevel?: number
+  /** 发电建筑：槽位可安装的机械 */
+  powerSlots?: PowerMachine
+  /** 发电建筑：单台机械的装机功率，kW */
+  powerPerMachine?: number
+  /** 发电建筑：单台机械耗水/秒 */
+  waterPerMachine?: number
+  /** 火力发电厂可选燃料 */
+  powerFuels?: PowerFuel[]
   /** 储能建筑：MJ/级 */
   capacityPerLevel?: number
   /** 仓储建筑：每种物品上限/级 */
@@ -295,8 +303,10 @@ export interface Slot {
   outputItem?: MaterialId
   /** 实验室槽位绑定的科技 */
   techId?: TechId
-  /** 产能模块累计余数 0~1 */
+  /** 生产模块累计余数 0~1 */
   productivityCarry?: number
+  /** 发电槽位安装的机械 */
+  powerMachine?: PowerMachine
 }
 
 export type SlotStatus = 'running' | 'starved' | 'blocked' | 'undervolt' | 'throttled' | 'idle'
@@ -310,6 +320,10 @@ export interface BuildingInstance {
   modules: ModuleType[]
   /** 燃煤驱动标记，仅矿井与装配机可切换 */
   coalMode?: boolean
+  /** 火力发电厂当前燃料 */
+  fuelType?: PowerFuel
+  /** 旧存档电力槽位是否已完成迁移 */
+  powerConfigured?: boolean
 }
 
 export type ModuleType = 'speed' | 'productivity' | 'efficiency'
@@ -322,6 +336,10 @@ export interface PowerSourceStats {
   /** 当前实际承担负载，kW */
   used: number
 }
+
+export type PowerSourceKey = 'thermal' | 'solar' | 'nuclear'
+export type PowerMachine = 'steamEngine' | 'steamTurbine'
+export type PowerFuel = 'coal' | 'solidFuel' | 'petroleumGas'
 
 export interface PowerStats {
   thermal: PowerSourceStats
@@ -366,6 +384,8 @@ export interface PlanetFactory {
   powerRatio: number
   /** 各电力来源的装机、可用与实际负载快照 */
   powerStats?: PowerStats
+  /** 玩家选择的供电优先顺序 */
+  powerPriority?: PowerSourceKey[]
   /** 累计产量，单位万，用于扰动值 */
   lifetimeProduced: number
   /** 研究进度，单位研究单位 */
@@ -466,6 +486,7 @@ export type CampaignGoalType =
   | 'routeCapacity' // 全部前哨航线合计运力 ≥ N
   | 'cycle' // 周目数 ≥ N
   | 'launch' // 火箭发射成功 ≥ N
+  | 'powerMachine' // 已安装发电机械 ≥ N（target = steamEngine / steamTurbine）
 
 export interface CampaignGoal {
   type: CampaignGoalType
