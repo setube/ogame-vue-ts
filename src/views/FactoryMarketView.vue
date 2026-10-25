@@ -2,6 +2,7 @@
   <div :class="props.embedded ? 'flex h-full min-h-0 flex-col gap-3 overflow-y-auto xl:overflow-hidden' : 'container mx-auto p-4 sm:p-6'">
     <FactoryPageHeader
       class="shrink-0"
+      compact
       title="星际市场"
       description="材料行情、公会即时交易与玩家挂单集中在一屏；移动端点击材料会从底部打开交易面板。"
       :icon="Coins"

@@ -1,6 +1,7 @@
 <template>
   <div :class="props.embedded ? 'space-y-3' : 'container mx-auto space-y-3 p-4 sm:p-6'">
     <FactoryPageHeader
+      compact
       title="发射中心"
       description="装配火箭、选择载荷并确认周目重置；右侧指挥栏会实时校验发射条件。"
       :icon="Rocket"
@@ -54,9 +55,9 @@
             <h3 class="text-sm font-semibold">载荷配置</h3>
             <span class="text-[10px] text-muted-foreground">持有载荷会自动携带</span>
           </div>
-          <div class="grid gap-2 sm:grid-cols-2">
-            <Card v-for="p in payloads" :key="p.id" class="self-start" :class="owned(p.id) < 1 ? 'opacity-60' : 'border-primary/25'">
-              <CardContent class="space-y-2 p-3">
+          <div class="grid gap-2 sm:grid-cols-2 2xl:grid-cols-3">
+            <Card v-for="p in payloads" :key="p.id" class="h-[176px]" :class="owned(p.id) < 1 ? 'opacity-60' : 'border-primary/25'">
+              <CardContent class="flex h-full flex-col gap-2 p-3">
                 <div class="flex items-start justify-between gap-2">
                   <div class="flex min-w-0 items-center gap-2">
                     <div class="rounded-md bg-primary/10 p-1.5 text-primary"><component :is="p.icon" class="h-4 w-4" /></div>
