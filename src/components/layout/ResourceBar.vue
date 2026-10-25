@@ -86,31 +86,6 @@
               </div>
             </div>
 
-            <div v-if="filteredPower.length" class="mb-4">
-              <div class="mb-1.5 flex items-center gap-2">
-                <h4 class="text-xs font-medium">电力</h4>
-                <span class="text-[10px] text-muted-foreground">{{ filteredPower.length }} 种 · 点击星标置顶</span>
-              </div>
-              <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
-                <button
-                  v-for="item in filteredPower"
-                  :key="item.id"
-                  type="button"
-                  class="flex min-w-0 items-center gap-1.5 rounded-md border p-1.5 text-left transition-colors hover:bg-muted/70"
-                  :class="isPinned(item.id) ? 'border-primary/40 bg-primary/5' : 'border-border/60 bg-muted/20'"
-                  :title="`${item.label}：已用 ${formatPower(item.used)} / 装机 ${formatPower(item.installed)}`"
-                  @click="togglePin(item.id)"
-                >
-                  <Zap class="h-4 w-4 shrink-0" :class="item.color" />
-                  <span class="min-w-0 flex-1">
-                    <span class="block truncate text-[11px] font-medium">{{ item.label }}</span>
-                    <span class="block truncate text-[10px] tabular-nums text-muted-foreground">{{ formatPower(item.used) }} / {{ formatPower(item.installed) }}</span>
-                  </span>
-                  <Star class="h-3.5 w-3.5 shrink-0" :class="isPinned(item.id) ? 'fill-amber-400 text-amber-500' : 'text-muted-foreground/40'" />
-                </button>
-              </div>
-            </div>
-
             <div v-if="pinned.length" class="mb-4">
               <div class="mb-1.5 text-[11px] font-medium text-muted-foreground">置顶顺序（从上到下展示）</div>
               <div class="flex flex-wrap gap-1.5">
@@ -160,7 +135,7 @@
               <span class="text-[11px] text-muted-foreground">{{ filteredGroups.reduce((sum, group) => sum + group.items.length, 0) + filteredPower.length }} 种</span>
             </div>
 
-            <div v-if="filteredGroups.length" class="space-y-4">
+            <div v-if="filteredGroups.length || filteredPower.length" class="space-y-4">
               <div v-for="group in filteredGroups" :key="group.tier">
                 <div class="mb-1.5 flex items-center gap-2">
                   <h4 class="text-xs font-medium">{{ TIER_LABEL[group.tier] }}</h4>
@@ -185,6 +160,56 @@
                       class="h-3.5 w-3.5 shrink-0"
                       :class="isPinned(id) ? 'fill-amber-400 text-amber-500' : 'text-muted-foreground/40'"
                     />
+                  </button>
+                </div>
+
+                <div v-if="group.tier === 'T0' && filteredPower.length" class="mt-3">
+                  <div class="mb-1.5 flex items-center gap-2">
+                    <h4 class="text-xs font-medium">电力</h4>
+                    <span class="text-[10px] text-muted-foreground">{{ filteredPower.length }} 种 · 点击星标置顶</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
+                    <button
+                      v-for="item in filteredPower"
+                      :key="item.id"
+                      type="button"
+                      class="flex min-w-0 items-center gap-1.5 rounded-md border p-1.5 text-left transition-colors hover:bg-muted/70"
+                      :class="isPinned(item.id) ? 'border-primary/40 bg-primary/5' : 'border-border/60 bg-muted/20'"
+                      :title="`${item.label}：已用 ${formatPower(item.used)} / 装机 ${formatPower(item.installed)}`"
+                      @click="togglePin(item.id)"
+                    >
+                      <Zap class="h-4 w-4 shrink-0" :class="item.color" />
+                      <span class="min-w-0 flex-1">
+                        <span class="block truncate text-[11px] font-medium">{{ item.label }}</span>
+                        <span class="block truncate text-[10px] tabular-nums text-muted-foreground">{{ formatPower(item.used) }} / {{ formatPower(item.installed) }}</span>
+                      </span>
+                      <Star class="h-3.5 w-3.5 shrink-0" :class="isPinned(item.id) ? 'fill-amber-400 text-amber-500' : 'text-muted-foreground/40'" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div v-if="filteredPower.length && !filteredGroups.some(group => group.tier === 'T0')" class="mt-4">
+                <div class="mb-1.5 flex items-center gap-2">
+                  <h4 class="text-xs font-medium">电力</h4>
+                  <span class="text-[10px] text-muted-foreground">{{ filteredPower.length }} 种 · 点击星标置顶</span>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
+                  <button
+                    v-for="item in filteredPower"
+                    :key="item.id"
+                    type="button"
+                    class="flex min-w-0 items-center gap-1.5 rounded-md border p-1.5 text-left transition-colors hover:bg-muted/70"
+                    :class="isPinned(item.id) ? 'border-primary/40 bg-primary/5' : 'border-border/60 bg-muted/20'"
+                    :title="`${item.label}：已用 ${formatPower(item.used)} / 装机 ${formatPower(item.installed)}`"
+                    @click="togglePin(item.id)"
+                  >
+                    <Zap class="h-4 w-4 shrink-0" :class="item.color" />
+                    <span class="min-w-0 flex-1">
+                      <span class="block truncate text-[11px] font-medium">{{ item.label }}</span>
+                      <span class="block truncate text-[10px] tabular-nums text-muted-foreground">{{ formatPower(item.used) }} / {{ formatPower(item.installed) }}</span>
+                    </span>
+                    <Star class="h-3.5 w-3.5 shrink-0" :class="isPinned(item.id) ? 'fill-amber-400 text-amber-500' : 'text-muted-foreground/40'" />
                   </button>
                 </div>
               </div>
@@ -357,7 +382,7 @@
   function togglePin(id: ResourcePinId): void {
     const index = gameStore.resourceBarPinned.indexOf(id)
     if (index >= 0) gameStore.resourceBarPinned.splice(index, 1)
-    else gameStore.resourceBarPinned.push(id)
+    else gameStore.resourceBarPinned.unshift(id)
     persistPins()
   }
 
