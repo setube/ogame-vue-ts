@@ -5,7 +5,7 @@ import type {
   FleetMission,
   WebDAVConfig
 } from '@/types/game'
-import type { MaterialId } from '@/types/factory'
+import type { ResourcePinId } from '@/types/factory'
 import { createFactoryAccount } from '@/logic/factory/account'
 import type { Locale } from '@/locales'
 import pkg from '../../package.json'
@@ -35,7 +35,7 @@ export const useGameStore = defineStore('game', {
     isDark: '',
     locale: 'zh-CN' as Locale,
     /** 顶部资源栏置顶顺序（按数组顺序展示） */
-    resourceBarPinned: ['ironPlate', 'copperPlate', 'steel', 'circuit'] as MaterialId[],
+    resourceBarPinned: ['ironPlate', 'copperPlate', 'steel', 'circuit'] as ResourcePinId[],
     /** 成就面板已查看数量，用于右下角未读徽标 */
     achievementSeen: 0,
     notificationSettings: {

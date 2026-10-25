@@ -331,6 +331,13 @@ export interface PowerStats {
   supplied: number
 }
 
+/** 顶部资源栏可置顶项：材料或电力来源 */
+export type ResourcePinId =
+  | MaterialId
+  | 'powerThermal'
+  | 'powerSolar'
+  | 'powerNuclear'
+
 export interface PlanetFactory {
   /** 母星仓库，固体材料 */
   stock: Partial<Record<MaterialId, number>>

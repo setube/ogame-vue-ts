@@ -1,22 +1,34 @@
 <template>
   <div ref="barRef" class="flex min-w-0 flex-1 items-center gap-2">
     <div class="resource-bar flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden sm:gap-2">
-      <button
-        v-for="id in visibleMaterials"
-        :key="id"
-        type="button"
-        class="flex shrink-0 items-center gap-1 rounded-md border border-border/60 bg-muted/30 px-1.5 py-1 text-left transition-colors hover:bg-muted/70 sm:gap-1.5 sm:px-2"
-        :title="`${MATERIALS[id].name} · 点击展开全部资源`"
-        @click="expanded = true"
-      >
-        <FactoryIcon :id="id" size="md" />
-        <div class="min-w-0 leading-tight">
-          <p class="hidden max-w-20 truncate text-[10px] text-muted-foreground sm:block">{{ MATERIALS[id].name }}</p>
-          <p class="max-w-16 truncate text-[11px] font-medium tabular-nums sm:max-w-24 sm:text-xs">
-            {{ formatNumber(amountOf(id)) }}
-          </p>
-        </div>
-      </button>
+      <template v-for="id in visibleMaterials" :key="id">
+        <button
+          v-if="isPowerPin(id)"
+          type="button"
+          class="flex shrink-0 items-center gap-1 rounded-md border border-border/60 bg-muted/30 px-1.5 py-1 text-left transition-colors hover:bg-muted/70 sm:px-2"
+          :title="`${powerItem(id).label}：已用 ${formatPower(powerItem(id).used)} / 装机 ${formatPower(powerItem(id).installed)}`"
+          @click="expanded = true"
+        >
+          <Zap class="h-3.5 w-3.5" :class="powerItem(id).color" />
+          <span class="hidden text-[10px] text-muted-foreground sm:inline">{{ powerItem(id).label }}</span>
+          <span class="text-[11px] font-medium tabular-nums">{{ formatPower(powerItem(id).used) }}/{{ formatPower(powerItem(id).installed) }}</span>
+        </button>
+        <button
+          v-else
+          type="button"
+          class="flex shrink-0 items-center gap-1 rounded-md border border-border/60 bg-muted/30 px-1.5 py-1 text-left transition-colors hover:bg-muted/70 sm:gap-1.5 sm:px-2"
+          :title="`${MATERIALS[id].name} · 点击展开全部资源`"
+          @click="expanded = true"
+        >
+          <FactoryIcon :id="id" size="md" />
+          <div class="min-w-0 leading-tight">
+            <p class="hidden max-w-20 truncate text-[10px] text-muted-foreground sm:block">{{ MATERIALS[id].name }}</p>
+            <p class="max-w-16 truncate text-[11px] font-medium tabular-nums sm:max-w-24 sm:text-xs">
+              {{ formatNumber(amountOf(id)) }}
+            </p>
+          </div>
+        </button>
+      </template>
 
       <button
         v-if="hiddenCount > 0"
@@ -26,19 +38,6 @@
         @click="expanded = true"
       >
         +{{ hiddenCount }}
-      </button>
-
-      <button
-        v-for="tag in powerTags"
-        :key="tag.key"
-        type="button"
-        class="flex shrink-0 items-center gap-1 rounded-md border border-border/60 bg-muted/30 px-1.5 py-1 text-[11px] transition-colors hover:bg-muted/70 sm:px-2"
-        :title="`${tag.label}：已用 ${formatPower(tag.used)} / 装机 ${formatPower(tag.installed)}`"
-        @click="expanded = true"
-      >
-        <Zap class="h-3.5 w-3.5" :class="tag.color" />
-        <span class="hidden text-[10px] text-muted-foreground sm:inline">{{ tag.label }}</span>
-        <span class="font-medium tabular-nums">{{ formatPower(tag.used) }}/{{ formatPower(tag.installed) }}</span>
       </button>
     </div>
 
@@ -87,26 +86,29 @@
               </div>
             </div>
 
-            <div class="mb-4 rounded-lg border bg-muted/30 p-3">
-              <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                  <Zap class="h-4 w-4 text-amber-500" />
-                  <span class="text-xs font-medium">电力装机与负载</span>
-                </div>
-                <div class="flex items-center gap-3 text-[11px] text-muted-foreground">
-                  <span>总装机 <span class="font-medium tabular-nums text-foreground">{{ formatPower(totalInstalled) }}</span></span>
-                  <span>已使用 <span class="font-medium tabular-nums text-foreground">{{ formatPower(totalUsed) }}</span></span>
-                </div>
+            <div v-if="filteredPower.length" class="mb-4">
+              <div class="mb-1.5 flex items-center gap-2">
+                <h4 class="text-xs font-medium">电力</h4>
+                <span class="text-[10px] text-muted-foreground">{{ filteredPower.length }} 种 · 点击星标置顶</span>
               </div>
-              <div class="grid grid-cols-3 gap-1.5">
-                <div v-for="tag in powerTags" :key="tag.key" class="rounded-md border bg-card px-2 py-1.5">
-                  <div class="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                    <Zap class="h-3.5 w-3.5" :class="tag.color" />{{ tag.label }}
-                  </div>
-                  <div class="mt-0.5 text-xs font-semibold tabular-nums">{{ formatPower(tag.used) }} / {{ formatPower(tag.installed) }}</div>
-                </div>
+              <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
+                <button
+                  v-for="item in filteredPower"
+                  :key="item.id"
+                  type="button"
+                  class="flex min-w-0 items-center gap-1.5 rounded-md border p-1.5 text-left transition-colors hover:bg-muted/70"
+                  :class="isPinned(item.id) ? 'border-primary/40 bg-primary/5' : 'border-border/60 bg-muted/20'"
+                  :title="`${item.label}：已用 ${formatPower(item.used)} / 装机 ${formatPower(item.installed)}`"
+                  @click="togglePin(item.id)"
+                >
+                  <Zap class="h-4 w-4 shrink-0" :class="item.color" />
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-[11px] font-medium">{{ item.label }}</span>
+                    <span class="block truncate text-[10px] tabular-nums text-muted-foreground">{{ formatPower(item.used) }} / {{ formatPower(item.installed) }}</span>
+                  </span>
+                  <Star class="h-3.5 w-3.5 shrink-0" :class="isPinned(item.id) ? 'fill-amber-400 text-amber-500' : 'text-muted-foreground/40'" />
+                </button>
               </div>
-              <div class="mt-1 text-[10px] text-muted-foreground">格式：已使用 / 总装机容量 · 建筑 {{ factoryStore.factory.buildings.length }} 座 · 资源种类 {{ MATERIAL_IDS.length }}</div>
             </div>
 
             <div v-if="pinned.length" class="mb-4">
@@ -117,8 +119,9 @@
                   :key="id"
                   class="flex items-center gap-1 rounded-md border border-primary/30 bg-primary/5 px-1.5 py-1"
                 >
-                  <FactoryIcon :id="id" size="sm" />
-                  <span class="text-[11px]">{{ MATERIALS[id].name }}</span>
+                  <FactoryIcon v-if="!isPowerPin(id)" :id="id" size="sm" />
+                  <Zap v-else class="h-3.5 w-3.5" :class="powerItem(id).color" />
+                  <span class="text-[11px]">{{ isPowerPin(id) ? powerItem(id).label : MATERIALS[id].name }}</span>
                   <Button
                     variant="ghost"
                     size="icon-sm"
@@ -154,7 +157,7 @@
                 <Search class="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                 <Input v-model="search" placeholder="搜索资源名称…" class="h-8 pl-8 text-xs" />
               </div>
-              <span class="text-[11px] text-muted-foreground">{{ filteredGroups.reduce((sum, group) => sum + group.items.length, 0) }} 种</span>
+              <span class="text-[11px] text-muted-foreground">{{ filteredGroups.reduce((sum, group) => sum + group.items.length, 0) + filteredPower.length }} 种</span>
             </div>
 
             <div v-if="filteredGroups.length" class="space-y-4">
@@ -208,7 +211,7 @@
   import { useGameStore } from '@/stores/gameStore'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { formatNumber } from '@/utils/format'
-  import type { MaterialId, MaterialTier } from '@/types/factory'
+  import type { MaterialId, MaterialTier, ResourcePinId } from '@/types/factory'
 
   defineProps<{ sidebarOpen?: boolean }>()
 
@@ -216,7 +219,10 @@
   const factoryStore = useFactoryStore()
   const route = useRoute()
 
-  const DEFAULT_PINS: MaterialId[] = ['ironPlate', 'copperPlate', 'steel', 'circuit']
+  const DEFAULT_PINS: ResourcePinId[] = [
+    'ironPlate', 'copperPlate', 'steel', 'circuit',
+    'powerThermal', 'powerSolar', 'powerNuclear'
+  ]
   const DEFAULT_FILL: MaterialId[] = [
     'ironPlate', 'copperPlate', 'steel', 'circuit',
     'ironOre', 'copperOre', 'coal', 'stone',
@@ -225,14 +231,15 @@
     'battery', 'rocketPart', 'advancedCircuit', 'processingUnit'
   ]
   const PIN_STORAGE_KEY = 'ogame-vue-ts:resource-bar-pinned'
+  const POWER_PIN_MIGRATION_KEY = 'ogame-vue-ts:resource-bar-power-pins-v1'
 
-  function readSavedPins(): MaterialId[] | null {
+  function readSavedPins(): ResourcePinId[] | null {
     try {
       const raw = localStorage.getItem(PIN_STORAGE_KEY)
       if (!raw) return null
       const value = JSON.parse(raw) as unknown
       if (!Array.isArray(value)) return null
-      return value.filter((id): id is MaterialId => typeof id === 'string' && Boolean(MATERIALS[id as MaterialId]))
+      return value.filter((id): id is ResourcePinId => typeof id === 'string' && (isPowerPin(id) || Boolean(MATERIALS[id as MaterialId])))
     } catch {
       return null
     }
@@ -247,8 +254,21 @@
   }
 
   const savedPins = readSavedPins()
-  if (savedPins !== null) gameStore.resourceBarPinned = savedPins
-  else if (!Array.isArray(gameStore.resourceBarPinned)) gameStore.resourceBarPinned = [...DEFAULT_PINS]
+  if (savedPins !== null) {
+    gameStore.resourceBarPinned = savedPins
+    try {
+      if (!localStorage.getItem(POWER_PIN_MIGRATION_KEY)) {
+        if (!savedPins.some(isPowerPin)) {
+          gameStore.resourceBarPinned.push('powerThermal', 'powerSolar', 'powerNuclear')
+        }
+        localStorage.setItem(POWER_PIN_MIGRATION_KEY, '1')
+      }
+    } catch {
+      // 隐私模式或存储不可用时保持已有置顶
+    }
+  } else if (!Array.isArray(gameStore.resourceBarPinned)) {
+    gameStore.resourceBarPinned = [...DEFAULT_PINS]
+  }
   watch(() => gameStore.resourceBarPinned, persistPins, { deep: true })
 
   const expanded = ref(false)
@@ -256,13 +276,15 @@
   const barRef = ref<HTMLElement | null>(null)
   const { width } = useElementSize(barRef)
 
-  const pinned = computed(() => gameStore.resourceBarPinned.filter(id => Boolean(MATERIALS[id])))
+  const pinned = computed(() =>
+    gameStore.resourceBarPinned.filter(id => isPowerPin(id) || Boolean(MATERIALS[id]))
+  )
   function amountOf(id: MaterialId): number {
     return MATERIALS[id]?.fluid ? (factoryStore.factory.fluids[id] ?? 0) : (factoryStore.factory.stock[id] ?? 0)
   }
   // 折叠栏先放玩家置顶，再用常用资源填满剩余空间；全部资源在展开面板里
   const source = computed(() => {
-    const ids = [...pinned.value]
+    const ids: ResourcePinId[] = [...pinned.value]
     for (const id of DEFAULT_FILL) {
       if (!ids.includes(id)) ids.push(id)
     }
@@ -285,13 +307,24 @@
       supplied: 0
     }
   )
-  const powerTags = computed(() => [
-    { key: 'thermal', label: '火电', color: 'text-orange-500', ...powerStats.value.thermal },
-    { key: 'solar', label: '光电', color: 'text-yellow-500', ...powerStats.value.solar },
-    { key: 'nuclear', label: '核电', color: 'text-emerald-500', ...powerStats.value.nuclear }
+  const powerItems = computed(() => [
+    { id: 'powerThermal' as const, label: '火电', color: 'text-orange-500', ...powerStats.value.thermal },
+    { id: 'powerSolar' as const, label: '光电', color: 'text-yellow-500', ...powerStats.value.solar },
+    { id: 'powerNuclear' as const, label: '核电', color: 'text-emerald-500', ...powerStats.value.nuclear }
   ])
-  const totalInstalled = computed(() => powerTags.value.reduce((sum, tag) => sum + tag.installed, 0))
-  const totalUsed = computed(() => powerTags.value.reduce((sum, tag) => sum + tag.used, 0))
+  const filteredPower = computed(() => {
+    const query = search.value.trim().toLowerCase()
+    if (!query) return powerItems.value
+    return powerItems.value.filter(item => item.label.toLowerCase().includes(query) || item.id.toLowerCase().includes(query))
+  })
+
+  function isPowerPin(id: string): id is 'powerThermal' | 'powerSolar' | 'powerNuclear' {
+    return id === 'powerThermal' || id === 'powerSolar' || id === 'powerNuclear'
+  }
+
+  function powerItem(id: ResourcePinId) {
+    return powerItems.value.find(item => item.id === id) ?? powerItems.value[0]!
+  }
 
   function formatPower(value: number): string {
     if (value >= 1000) {
@@ -317,11 +350,11 @@
     return groups.filter(group => group.items.length > 0)
   })
 
-  function isPinned(id: MaterialId): boolean {
+  function isPinned(id: ResourcePinId): boolean {
     return gameStore.resourceBarPinned.includes(id)
   }
 
-  function togglePin(id: MaterialId): void {
+  function togglePin(id: ResourcePinId): void {
     const index = gameStore.resourceBarPinned.indexOf(id)
     if (index >= 0) gameStore.resourceBarPinned.splice(index, 1)
     else gameStore.resourceBarPinned.push(id)
