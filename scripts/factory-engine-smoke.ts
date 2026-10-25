@@ -296,6 +296,28 @@ function ctx(now = 0): FactoryContext {
   assert.equal(state.powerStats?.demand, 0, '断料槽位不应计入电力需求')
 }
 
+// ---------- 2.7 实验室研究需要电力 ----------
+{
+  const state = createFactoryState('standard')
+  state.techs.push('power')
+  state.stock.automationPack = 1000
+  grantBuilding(state, 'lab')
+  const lab = state.buildings.find(building => building.type === 'lab')!
+  lab.slots[0]!.techId = 'automation'
+  tickFactory(state, ctx(0))
+  assert.equal(lab.slots[0]!.status, 'undervolt', '无电时实验室应欠压')
+  assert.equal(state.researchProgress.automation ?? 0, 0, '无电时不应推进研究')
+
+  const boiler = grantBuilding(state, 'boiler')
+  assert.ok(boiler, '应能创建火电')
+  const boilerInstance = state.buildings.find(building => building.type === 'boiler')!
+  boilerInstance.slots[0]!.powerMachine = 'steamEngine'
+  state.fluids.water = 1000
+  state.stock.coal = 1000
+  tickFactory(state, ctx(1))
+  assert.ok((state.researchProgress.automation ?? 0) > 0, '有电后实验室应推进研究')
+}
+
 // ---------- 3. 研究：实验室消耗科技包推进科技 ----------
 {
   const state = createFactoryState('standard')

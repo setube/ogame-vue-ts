@@ -162,7 +162,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     description: '消耗科技包推进研究，每槽绑定 1 项科技；可安装速度模块加速',
     baseCost: { ironPlate: 30, copperPlate: 30 },
     categories: [],
-    powerPerSlot: 0,
+    powerPerSlot: 60,
     moduleSlots: true,
     defaultUnlocked: true
   },

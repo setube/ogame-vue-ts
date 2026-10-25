@@ -584,11 +584,14 @@ function accumulatorOutput(state: PlanetFactory): number {
 }
 
 /** 单个槽位的“有效电力需求”：断料/堵塞/停用不计入，空槽不计入 */
-export function slotPowerDemand(_state: PlanetFactory, inst: BuildingInstance, slot: Slot): number {
-  if (!inst.enabled || inst.type === 'lab') return 0
-  if (!slot.recipeId) return 0
+export function slotPowerDemand(state: PlanetFactory, inst: BuildingInstance, slot: Slot): number {
+  if (!inst.enabled) return 0
   if (slot.status === 'starved' || slot.status === 'blocked') return 0
   const def = BUILDINGS[inst.type]
+  if (inst.type === 'lab') {
+    return state.techs.includes('power') && slot.techId ? def.powerPerSlot ?? 0 : 0
+  }
+  if (!slot.recipeId) return 0
   if (def.categories.length) {
     const recipe = RECIPE_MAP[slot.recipeId]
     return recipe ? slotEnergy(inst, recipe) : 0
@@ -892,7 +895,12 @@ export function tickFactory(state: PlanetFactory, ctx: FactoryContext, dt = 1): 
         continue
       }
       const packs = packsForLayer(tech.layer)
-      const units = RESEARCH_UNITS_PER_SLOT * dt * labResearchSpeed(inst)
+      const researchPower = state.techs.includes('power') ? ratio : 1
+      if (researchPower <= 0) {
+        slot.status = 'undervolt'
+        continue
+      }
+      const units = RESEARCH_UNITS_PER_SLOT * dt * labResearchSpeed(inst) * researchPower
       const affordable = Math.min(...packs.map(p => Math.floor((state.stock[p] ?? 0) / units)))
       if (affordable < 1) {
         slot.status = 'starved'

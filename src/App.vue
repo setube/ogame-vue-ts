@@ -307,6 +307,7 @@
   import { createFactoryAccount, normalizeFactoryAccount } from '@/logic/factory/account'
   import { useNetStore } from '@/stores/netStore'
   import { useTheme } from '@/composables/useTheme'
+  import { useDayNightTheme } from '@/composables/useDayNightTheme'
   import { useI18n } from '@/composables/useI18n'
   import { useGameConfig } from '@/composables/useGameConfig'
   import { Button } from '@/components/ui/button'
@@ -402,6 +403,7 @@
   if (!gameStore.player.factory) gameStore.player.factory = createFactoryAccount()
   normalizeFactoryAccount(gameStore.player.factory)
   const { isDark } = useTheme()
+  useDayNightTheme(isDark)
   const { t } = useI18n()
   const { BUILDINGS, TECHNOLOGIES } = useGameConfig()
   // ConfirmDialog 状态

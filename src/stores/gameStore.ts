@@ -17,6 +17,8 @@ export const useGameStore = defineStore('game', {
     gameTime: Date.now(),
     isPaused: false,
     gameSpeed: 1,
+    /** 昼夜动态主题（实验性） */
+    dayNightTheme: false,
     /** 在线自动锈群攻击间隔（分钟） */
     autoWaveIntervalMinutes: 30,
     /** 上次自动锈群攻击时间（毫秒时间戳） */

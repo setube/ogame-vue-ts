@@ -157,6 +157,18 @@
             <option v-for="option in powerPriorityOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
           </select>
         </div>
+
+        <!-- 实验性昼夜主题 -->
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border rounded-lg gap-3">
+          <div class="space-y-1 flex-1">
+            <h3 class="flex items-center gap-2 font-medium">
+              昼夜动态主题
+              <Badge variant="outline" class="text-[9px] font-normal">实验性</Badge>
+            </h3>
+            <p class="text-sm text-muted-foreground">根据游戏内白天/夜晚缓慢调整整个界面的背景、文字与边框配色。</p>
+          </div>
+          <Switch :checked="gameStore.dayNightTheme" @update:checked="(value: boolean) => (gameStore.dayNightTheme = value)" />
+        </div>
       </CardContent>
     </Card>
 
@@ -369,6 +381,7 @@
   import { useNetStore } from '@/stores/netStore'
   import { useFactoryStore } from '@/stores/factoryStore'
   import type { PowerSourceKey } from '@/types/factory'
+  import { Badge } from '@/components/ui/badge'
   import { useI18n } from '@/composables/useI18n'
   import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
   import { Button } from '@/components/ui/button'
