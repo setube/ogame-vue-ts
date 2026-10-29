@@ -19,7 +19,7 @@
           @click="router.push('/')"
         >
           <BrandLogo class="w-10 group-data-[collapsible=icon]:w-8" />
-          <h1 class="text-xl font-bold ml-2 group-data-[collapsible=icon]:hidden">{{ pkg.title }}</h1>
+          <h1 class="text-xl font-bold ml-2 group-data-[collapsible=icon]:hidden">{{ APP_TITLE }}</h1>
         </button>
       </SidebarHeader>
 
@@ -417,14 +417,14 @@
   import type { EngineEvent } from '@/core/types'
   import { dispatchCommand, setGameRuntime } from '@/core/runtime'
   import { saveStorage } from '@/services/saveStorage'
-  import pkg from '../package.json'
+  import { APP_ID, APP_TITLE } from '@/config/brand'
   import { toast } from 'vue-sonner'
   import { StarsBackground } from '@/components/ui/bg-stars'
   import { ParticlesBg } from '@/components/ui/particles-bg'
 
   // 全量新存档：不再执行旧档迁移；启动时只清理已废弃的独立存储键
-  saveStorage.removeItem(`${pkg.name}-npcs`)
-  saveStorage.removeItem(`${pkg.name}-factory`)
+  saveStorage.removeItem(`${APP_ID}-npcs`)
+  saveStorage.removeItem(`${APP_ID}-factory`)
 
   const router = useRouter()
   const gameStore = useGameStore()

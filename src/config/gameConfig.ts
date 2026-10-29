@@ -59,7 +59,7 @@ export const BUILDINGS: Record<BuildingType, BuildingConfig> = {
     baseTime: 15, // 减少建造时间：30→15秒
     costMultiplier: 1.5,
     spaceUsage: 2,
-    planetOnly: true, // OGame规则：月球不能建造太阳能电站
+    planetOnly: true, // 经典规则：月球不能建造太阳能电站
     levelRequirements: {
       15: { [BuildingType.RoboticsFactory]: 3 },
       25: { [BuildingType.RoboticsFactory]: 6, [BuildingType.ResearchLab]: 5 },
@@ -74,7 +74,7 @@ export const BUILDINGS: Record<BuildingType, BuildingConfig> = {
     baseTime: 30,
     costMultiplier: 1.8,
     spaceUsage: 4,
-    planetOnly: true, // OGame规则：月球不能建造核聚变反应堆
+    planetOnly: true, // 经典规则：月球不能建造核聚变反应堆
     requirements: {
       [TechnologyType.EnergyTechnology]: 3,
       [BuildingType.DeuteriumSynthesizer]: 5
@@ -111,7 +111,7 @@ export const BUILDINGS: Record<BuildingType, BuildingConfig> = {
     costMultiplier: 2,
     spaceUsage: 8,
     maxLevel: 10, // 最多10级（最多11个建造队列）
-    planetOnly: true, // OGame规则：月球不能建造纳米工厂
+    planetOnly: true, // 经典规则：月球不能建造纳米工厂
     requirements: { [BuildingType.RoboticsFactory]: 10 },
     levelRequirements: {
       3: { [BuildingType.ResearchLab]: 10, [BuildingType.Shipyard]: 8, [TechnologyType.ComputerTechnology]: 8 },
@@ -142,7 +142,7 @@ export const BUILDINGS: Record<BuildingType, BuildingConfig> = {
     costMultiplier: 1.8,
     spaceUsage: 3,
     fleetStorageBonus: 1500, // 每级增加1500舰队仓储，比船坞更高
-    planetOnly: true, // OGame规则：月球不能建造机库
+    planetOnly: true, // 经典规则：月球不能建造机库
     requirements: { [BuildingType.RoboticsFactory]: 1 }, // 只需要1级机器人工厂
     levelRequirements: {
       10: { [BuildingType.RoboticsFactory]: 3 },
@@ -157,7 +157,7 @@ export const BUILDINGS: Record<BuildingType, BuildingConfig> = {
     baseTime: 30, // 减少建造时间：60→30秒
     costMultiplier: 2,
     spaceUsage: 3,
-    planetOnly: true, // OGame规则：月球不能建造研究实验室
+    planetOnly: true, // 经典规则：月球不能建造研究实验室
     requirements: {
       [BuildingType.MetalMine]: 3,
       [BuildingType.CrystalMine]: 3,
@@ -181,7 +181,7 @@ export const BUILDINGS: Record<BuildingType, BuildingConfig> = {
     baseTime: 15, // 减少建造时间：30→15秒
     costMultiplier: 2,
     spaceUsage: 1,
-    planetOnly: true, // OGame规则：月球不能建造仓储（月球没有矿场）
+    planetOnly: true, // 经典规则：月球不能建造仓储（月球没有矿场）
     requirements: { [BuildingType.MetalMine]: 1 }
   },
   [BuildingType.CrystalStorage]: {
@@ -192,7 +192,7 @@ export const BUILDINGS: Record<BuildingType, BuildingConfig> = {
     baseTime: 15, // 减少建造时间：30→15秒
     costMultiplier: 2,
     spaceUsage: 1,
-    planetOnly: true, // OGame规则：月球不能建造仓储（月球没有矿场）
+    planetOnly: true, // 经典规则：月球不能建造仓储（月球没有矿场）
     requirements: { [BuildingType.CrystalMine]: 1 }
   },
   [BuildingType.DeuteriumTank]: {
@@ -203,7 +203,7 @@ export const BUILDINGS: Record<BuildingType, BuildingConfig> = {
     baseTime: 15, // 减少建造时间：30→15秒
     costMultiplier: 2,
     spaceUsage: 1,
-    planetOnly: true, // OGame规则：月球不能建造仓储（月球没有矿场）
+    planetOnly: true, // 经典规则：月球不能建造仓储（月球没有矿场）
     requirements: { [BuildingType.DeuteriumSynthesizer]: 1 }
   },
   [BuildingType.DarkMatterCollector]: {
@@ -251,7 +251,7 @@ export const BUILDINGS: Record<BuildingType, BuildingConfig> = {
     costMultiplier: 2,
     spaceUsage: 5,
     maxLevel: 10,
-    planetOnly: true, // OGame规则：月球不能建造导弹发射井
+    planetOnly: true, // 经典规则：月球不能建造导弹发射井
     requirements: {
       [BuildingType.Shipyard]: 1
     },
@@ -1485,14 +1485,14 @@ export const MOON_CONFIG = {
   baseChance: 0, // 基础0%概率（每100k残骸增加1%）
   maxChance: 20, // 最大20%概率（需要2M残骸）
   chancePerDebris: 100000, // 每10万资源增加1%概率
-  baseFields: 1, // 月球初始空间（OGame规则：初始只有1格）
+  baseFields: 1, // 月球初始空间（经典规则：初始只有1格）
   lunarBaseFieldsBonus: 30, // 每级月球基地增加的空间（每级+30格，占用0格）
   minDiameter: 3476, // 最小月球直径(km)，1%概率时
   maxDiameter: 8944, // 最大月球直径(km)，20%概率时保证>8000km
   baseDiameter: 3000, // 基础直径(km)
   diameterPerChance: 273, // 每1%概率增加的直径(km)，(8944-3476)/20≈273
-  jumpGateCooldown: 3600000 // 跳跃门冷却时间(ms) = 1小时 (OGame规则)
-  // 注：月球资源容量与行星相同（基础10000），OGame规则允许资源超过容量存储
+  jumpGateCooldown: 3600000 // 跳跃门冷却时间(ms) = 1小时 (经典规则)
+  // 注：月球资源容量与行星相同（基础10000），经典规则允许资源超过容量存储
 }
 
 // 行星配置

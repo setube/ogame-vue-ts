@@ -18,7 +18,7 @@ services:
     init: true
     restart: unless-stopped
     ports:
-      - "${OGAME_PORT:-25122}:25122"
+      - "${FACTORIO_PORT:-25122}:25122"
     volumes:
       - ./data:/app/data
     environment:

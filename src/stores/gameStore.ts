@@ -8,7 +8,7 @@ import type {
 import type { ResourcePinId } from '@/types/factory'
 import { createFactoryAccount } from '@/logic/factory/account'
 import type { Locale } from '@/locales'
-import pkg from '../../package.json'
+import { APP_ID } from '@/config/brand'
 import { encryptData, decryptData } from '@/utils/crypto'
 import { saveStorage } from '@/services/saveStorage'
 
@@ -68,7 +68,7 @@ export const useGameStore = defineStore('game', {
     }
   },
   persist: {
-    key: pkg.name,
+    key: APP_ID,
     storage: saveStorage,
     serializer: {
       serialize: state => encryptData(state),

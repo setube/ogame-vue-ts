@@ -58,8 +58,8 @@ const isHintVisible = ref(false)
 
 let hintTimeout: ReturnType<typeof setTimeout> | null = null
 
-// 不要以 pkg.name 开头：saveStorage 会把该前缀的 localStorage 当成旧存档迁移到 IndexedDB。
-const HINT_STORAGE_PREFIX = 'ogame-hints-v1:'
+// 不要以应用标识开头：saveStorage 会把该前缀的 localStorage 当成存档接管进 IndexedDB。
+const HINT_STORAGE_PREFIX = 'factorio-hints-v1:'
 let lastAccountKey: string | null = null
 
 interface HintStorage {

@@ -4,7 +4,7 @@
     <div class="text-center mb-6 sm:mb-8 animate-fade-in">
       <BrandLogo class="w-20 h-20 sm:w-24 sm:h-24 mx-auto mb-4" />
       <h1 class="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
-        {{ pkg.title }}
+        {{ APP_TITLE }}
       </h1>
       <p class="text-muted-foreground mt-2 text-sm sm:text-base">{{ t('home.subtitle') }}</p>
     </div>
@@ -183,7 +183,7 @@
   import { Rocket, Globe2, Shield, Link2, Play, Power } from 'lucide-vue-next'
   import PrivacyDialog from '@/components/dialogs/PrivacyDialog.vue'
   import BrandLogo from '@/components/common/BrandLogo.vue'
-  import pkg from '../../package.json'
+  import { APP_TITLE } from '@/config/brand'
 
   const router = useRouter()
   const gameStore = useGameStore()

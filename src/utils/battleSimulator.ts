@@ -180,7 +180,7 @@ const calculateDamage = (
 
 /**
  * 执行单个攻击单位的射击（包含快速射击机制）
- * OGame规则：如果攻击者对目标有rapidFire值N，攻击后有(N-1)/N的概率再次攻击
+ * 经典规则：如果攻击者对目标有rapidFire值N，攻击后有(N-1)/N的概率再次攻击
  * @param attacker 攻击单位
  * @param targets 目标单位数组
  * @param losses 损失记录对象
@@ -465,7 +465,7 @@ export const simulateBattle = (
         winner = 'draw'
       }
     } else {
-      // OGame原版规则：6回合后双方都有剩余单位时判定为平局
+      // 原版规则：6回合后双方都有剩余单位时判定为平局
       winner = 'draw'
     }
   }

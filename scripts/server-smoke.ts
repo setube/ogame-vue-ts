@@ -131,7 +131,7 @@ const connectAndJoin = async (
 }
 
 const main = async () => {
-  const dataDir = mkdtempSync(join(tmpdir(), 'ogame-server-'))
+  const dataDir = mkdtempSync(join(tmpdir(), 'factorio-server-'))
   const staticDir = resolve('docs')
   let carolId = ''
 

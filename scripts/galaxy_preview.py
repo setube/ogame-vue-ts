@@ -541,7 +541,7 @@ def main() -> None:
     for i, line in enumerate(notes):
         draw.text((LX0 + 6, LY0 + 312 + i * 22), line, font=f_tiny, fill=MUTED)
 
-    draw.text((24, 24), "OGame-Vue-Ts · 星图布局预演", font=f_title, fill=TEXT)
+    draw.text((24, 24), "Factorio Vue TS · 星图布局预演", font=f_title, fill=TEXT)
     draw.text(
         (24, 58),
         f"SEED={SEED} · 布局与航道全部由确定性算法生成（示意，非最终美术）",

@@ -1,7 +1,7 @@
 ﻿# 在电脑上构建镜像并导出 tar，便于导入到飞牛等 NAS
 #
 #   .\docker-build.ps1
-#   .\docker-build.ps1 -Tag ogame-vue-ts:1.0 -Out ogame-1.0.tar
+#   .\docker-build.ps1 -Tag factorio-vue-ts:1.0 -Out factorio-1.0.tar
 
 param(
   [string]$Tag = 'noskyman:latest',

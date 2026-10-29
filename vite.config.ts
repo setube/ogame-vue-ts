@@ -51,9 +51,9 @@ export default defineConfig(async () => {
       // 不自动注册 SW：避免浏览器一直跑缓存里的旧 JS
       injectRegister: null,
       manifest: {
-        name: pkg.name,
-        short_name: pkg.title,
-        description: 'Conquer the stars',
+        name: pkg.title,
+        short_name: 'Factorio',
+        description: 'Factorio Vue TS',
         theme_color: '#000000',
         background_color: '#000000',
         display: 'fullscreen',

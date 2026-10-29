@@ -12,12 +12,12 @@
  * 3. 首次启动会把 localStorage 里的旧存档迁移到 IDB，迁移成功后删除旧键；
  * 4. 没有 IndexedDB 的环境（Node 冒烟测试、老浏览器）自动退回 localStorage。
  */
-import pkg from '../../package.json'
+import { APP_ID } from '@/config/brand'
 
-const DB_NAME = `${pkg.name}-save`
+const DB_NAME = `${APP_ID}-save`
 const DB_VERSION = 1
 const STORE_NAME = 'kv'
-const LEGACY_PREFIX = pkg.name
+const STORAGE_PREFIX = APP_ID
 const FLUSH_DELAY = 200
 
 let database: IDBDatabase | null = null
@@ -113,13 +113,13 @@ const scheduleFlush = (): void => {
   }, FLUSH_DELAY)
 }
 
-/** 读取 localStorage 里属于本应用的旧存档 */
+/** 读取 localStorage 里属于本应用的兜底数据 */
 const readLegacyKeys = (): Array<[string, string]> => {
   if (!supportsLocalStorage()) return []
   const out: Array<[string, string]> = []
   for (let i = 0; i < localStorage.length; i += 1) {
     const key = localStorage.key(i)
-    if (!key || !key.startsWith(LEGACY_PREFIX)) continue
+    if (!key || !key.startsWith(STORAGE_PREFIX)) continue
     const value = localStorage.getItem(key)
     if (value !== null) out.push([key, value])
   }
@@ -127,7 +127,7 @@ const readLegacyKeys = (): Array<[string, string]> => {
 }
 
 /**
- * 启动时调用一次：打开 IDB、预载到内存、迁移旧存档。
+ * 启动时调用一次：打开 IDB、预载到内存、接管 localStorage 兜底数据。
  * 无 IDB 环境直接返回（后续读写走 localStorage）。
  */
 export const initSaveStorage = async (): Promise<void> => {
@@ -140,7 +140,7 @@ export const initSaveStorage = async (): Promise<void> => {
   const existing = await readAll(database)
   for (const [key, value] of existing) memory.set(key, value)
 
-  // 旧存档迁移：只迁移 IDB 里还没有的键
+  // 只接管 IDB 里还没有的键
   const legacy = readLegacyKeys().filter(([key]) => !memory.has(key))
   if (legacy.length > 0) {
     for (const [key, value] of legacy) {
@@ -207,7 +207,7 @@ export const saveStorage = {
       const keys: string[] = []
       for (let i = 0; i < localStorage.length; i += 1) {
         const key = localStorage.key(i)
-        if (key && key.startsWith(LEGACY_PREFIX)) keys.push(key)
+        if (key && key.startsWith(STORAGE_PREFIX)) keys.push(key)
       }
       keys.forEach(key => localStorage.removeItem(key))
     }

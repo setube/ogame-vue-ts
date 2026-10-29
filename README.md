@@ -1,14 +1,14 @@
 <div align="center">
 
-<img src="public/Logo.png" alt="OGame Vue TS Logo" width="128" height="128" />
+<img src="public/Logo.svg" alt="Factorio Vue TS Logo" width="128" height="128" />
 
-# OGame Vue TS
+# Factorio Vue TS
 
 **联机重构版 · Multiplayer Rework**
 
-一个以 Vue 3 + TypeScript 重写的 OGame 风格太空策略游戏
+一个以 Vue 3 + TypeScript 打造的工厂经营与太空探索策略游戏
 
-主仓库：[Gitee](https://gitee.com/shilianlvke/ogame-vue-ts) · QQ 交流群：1053031064
+主仓库：[Gitee](https://gitee.com/shilianlvke/factorio-vue-ts) · QQ 交流群：1053031064
 
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883?style=flat-square&logo=vue.js&logoColor=white)](https://vuejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -19,9 +19,13 @@
 
 </div>
 
-> **重要声明**
+> **内测声明**
 >
-> 本项目由 [shilianlvke](https://gitee.com/shilianlvke) 维护，是一个独立的 OGame 风格粉丝向技术项目，未获得 Gameforge AG 或 OGame 官方的授权、认可或背书。
+> 本项目目前处于**内部测试阶段**，玩法、数值、存档格式与联机协议都可能随时调整，不保证向后兼容。
+>
+> 本项目在技术架构与玩法设计上参考了经典工厂经营与太空策略游戏的开源实现，并经过大规模重写与扩展，并非任何项目的官方分支或官方版本。
+>
+> 游戏内使用的 Factorio 美术与图标资源版权归 **Wube Software** 所有，本项目仅作非商业的技术演示；如有侵权，请联系删除（**侵联删**）。详见 [美术与图标资源](#美术与图标资源)。
 >
 > 本项目仅用于学习、研究和个人娱乐，**禁止任何形式的商业使用**。完整声明见 [来源、许可与法律声明](#来源许可与法律声明)。
 
@@ -46,9 +50,9 @@
 
 ## 项目简介
 
-**OGame Vue TS · 联机重构版** 是一个以 Vue 3 + TypeScript 编写的 OGame 风格太空策略游戏，由 [shilianlvke](https://gitee.com/shilianlvke) 维护。
+**Factorio Vue TS · 联机重构版** 是一款以工厂生产链与星际探索为核心的策略游戏，使用 Vue 3 + TypeScript 实现，由 [shilianlvke](https://gitee.com/shilianlvke) 维护。
 
-本项目保留了原作的单机玩法与核心数值体系，并在此基础上对联机架构、界面交互、星系视图、基地系统、部署方式等进行了较大幅度的重构与扩展。
+玩法与数值体系参考了经典工厂经营与太空策略游戏的设计思路，技术架构参考了开源社区的实现；本项目的联机架构、工厂生产、全局市场、星系视图与部署方式均经过大规模重写与扩展。
 
 当前版本提供两种运行方式：
 
@@ -163,8 +167,8 @@
 ### 克隆与安装
 
 ```bash
-git clone https://gitee.com/shilianlvke/ogame-vue-ts.git
-cd ogame-vue-ts
+git clone https://gitee.com/shilianlvke/factorio-vue-ts.git
+cd factorio-vue-ts
 pnpm install
 ```
 
@@ -224,8 +228,8 @@ PORT=8080 STATIC_DIR=docs DATA_DIR=data pnpm start:server
 
 ```bash
 cd /vol1/docker
-git clone https://gitee.com/shilianlvke/ogame-vue-ts.git ogame
-cd ogame
+git clone https://gitee.com/shilianlvke/factorio-vue-ts.git factorio
+cd factorio
 
 chmod +x deploy-fnos.sh
 ./deploy-fnos.sh
@@ -358,7 +362,6 @@ pnpm test
 |---|---|
 | [飞牛 Docker 部署](doc/DEPLOY_DOCKER.md) | fnOS 一键部署、镜像导入、环境变量与反代 |
 | [联机架构](doc/MULTIPLAYER.md) | 无头核心、命令层、服务端与同步协议 |
-| [游戏参考](doc/ogame-reference.md) | 建筑、科技、舰船、防御、军官数据 |
 | [星系状态](doc/GALAXY_STATUS.md) | 星系重构阶段与验收状态 |
 
 ## 参与贡献
@@ -368,12 +371,12 @@ pnpm test
 1. 提交前请先在本仓库 Issue 中说明问题或方案。
 2. 提交代码即表示你同意以本项目的 CC BY-NC 4.0 许可发布该贡献。
 3. 不要移除许可证链接和必要的版权说明。
-4. 不要提交任何商业授权、付费服务或与官方 OGame 相关的误导性内容。
+4. 不要提交任何商业授权、付费服务或与官方游戏相关的误导性内容。
 5. 涉及联机、安全、存档格式的改动，请同时补充测试与文档。
 
 问题与反馈请提交到：
 
-- Gitee：<https://gitee.com/shilianlvke/ogame-vue-ts>
+- Gitee：<https://gitee.com/shilianlvke/factorio-vue-ts>
 - QQ 交流群：1053031064
 
 ## 来源、许可与法律声明
@@ -382,11 +385,11 @@ pnpm test
 
 ### 项目维护
 
-- **项目**：OGame Vue TS · 联机重构版
+- **项目**：Factorio Vue TS · 联机重构版
 - **维护者**：[shilianlvke](https://gitee.com/shilianlvke)
-- **仓库**：<https://gitee.com/shilianlvke/ogame-vue-ts>
+- **仓库**：<https://gitee.com/shilianlvke/factorio-vue-ts>
 
-本项目为独立维护的 OGame 风格粉丝向技术项目，主要包含：
+本项目为独立维护的工厂经营策略游戏，主要包含：
 
 - 工厂生产、科技、战斗、前哨、市场与发射；
 - Node.js WebSocket 服务端、账号与多人同步；
@@ -415,11 +418,17 @@ pnpm test
 
 本仓库中由本项目新增的代码与文档，除另有说明外，同样以 CC BY-NC 4.0 发布。第三方依赖、图标、字体、商标及其他第三方内容仍归各自权利人所有，并适用其各自许可证。
 
+### 美术与图标资源
+
+- 游戏内部分美术与图标资源取自 **Factorio** 正版游戏，版权归 **Wube Software** 及其权利人所有；
+- 本项目仅在非商业的学习、研究与技术演示场景中使用这些素材，不主张任何相关权利，也不提供任何商业授权；
+- 如权利人认为相关素材的使用侵犯其合法权益，请通过 [仓库 Issue](https://gitee.com/shilianlvke/factorio-vue-ts/issues) 联系维护者，我们会在收到通知后第一时间删除相关内容（**侵联删**）。
+
 ### 商标与官方关系
 
-- **OGame** 及相关名称、商标、游戏内容归 **Gameforge AG** 或其权利人所有。
-- 本项目是独立的、非官方的粉丝向技术项目，与 Gameforge AG、官方 OGame 团队没有任何关联、授权、赞助或背书关系。
-- 本项目中对 OGame 名称的使用仅用于描述游戏类型与致敬来源，不主张任何商标权。
+- **Factorio** 及相关名称、商标、游戏内容归 **Wube Software** 或其权利人所有。
+- 本项目是独立的、非官方技术项目，与 Wube Software、官方 Factorio 团队没有任何关联、授权、赞助或背书关系。
+- 本项目中对 Factorio 名称的使用仅用于描述游戏类型与致敬来源，不主张任何商标权。
 - 如权利人认为本项目内容侵犯其合法权益，请通过本仓库 Issue 联系维护者，我们将及时处理。
 
 ### 联机运营与数据责任
@@ -441,7 +450,7 @@ pnpm test
 
 ## 致谢
 
-- 感谢 [OGame](https://ogame.org) 带来的经典太空策略体验；
+- 感谢 [Factorio](https://factorio.com) 及开发团队 **Wube Software** 提供的优秀美术资源；
 - 感谢社区玩家的反馈与测试；
 - 感谢 Vue、Vite、Pinia、Tailwind CSS、shadcn-vue、reka-ui、Lucide、Node.js、ws 等开源项目及其贡献者。
 
@@ -449,11 +458,11 @@ pnpm test
 
 <div align="center">
 
-**OGame Vue TS · 联机重构版**
+**Factorio Vue TS · 联机重构版**
 
 维护：[shilianlvke](https://gitee.com/shilianlvke)<br>
 QQ 交流群：1053031064
 
-<sub>非官方项目 · 仅限非商业使用 · CC BY-NC 4.0</sub>
+<sub>内测中 · 非官方项目 · 仅限非商业使用 · CC BY-NC 4.0</sub>
 
 </div>

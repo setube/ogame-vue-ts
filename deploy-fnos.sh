@@ -112,16 +112,8 @@ else
   exit 1
 fi
 
-export OGAME_PORT="$PORT"
+export FACTORIO_PORT="$PORT"
 mkdir -p data
-
-# 清理历史遗留容器（改名前的 ogame / ogame-vue-ts），存档在 ./data 不受影响
-for legacy in ogame ogame-vue-ts; do
-  if $DOCKER ps -a --format '{{.Names}}' | grep -qx "$legacy"; then
-    echo "==> 清理旧容器：$legacy"
-    $DOCKER rm -f "$legacy" >/dev/null
-  fi
-done
 
 # 清空 data/（世界存档、玩家分片、全局市场、账号）
 if [[ $CLEAR_DATA -eq 1 ]]; then

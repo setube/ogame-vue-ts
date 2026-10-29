@@ -366,8 +366,8 @@ UI ──dispatchCommand──▶ runtime ──(联机)──▶ OnlineClient �
 ### 存档安全
 
 - 首次连接时把三份单机存档（`game` / `universe` / `npcs`）原样备份到
-  `ogame-vue-ts-local-backup:*`，退出联机可一键恢复并刷新；
-- 联机配置写在**独立**的 `ogame-vue-ts-online` 键里（含 `enabled`、地址、昵称、令牌），
+  `factorio-vue-ts-local-backup:*`，退出联机可一键恢复并刷新；
+- 联机配置写在**独立**的 `factorio-vue-ts-online` 键里（含 `enabled`、地址、昵称、令牌），
   下次打开页面会自动重连；
 - 主题、引导、隐私协议等本机偏好不会因为服务器快照而丢失（`LOCAL_PLAYER_FIELDS` 白名单）。
 
@@ -515,7 +515,7 @@ UI ──dispatchCommand──▶ runtime ──(联机)──▶ OnlineClient �
   （那颗月球本来就不是他的）；玩家获得月球的正常途径仍是防守 NPC 进攻。
 - 账号目前没有找回流程：忘记密码只能重新注册（同设备仍可用令牌继续）。
   公网长期运营建议后续接入邮箱/第三方登录，或由管理员签发一次性邀请码。
-- 新手保护只看时间（默认 24h），没有 OGame 那种「积分区间保护」；
+- 新手保护只看时间（默认 24h），没有原作那种「积分区间保护」；
   若需要更精细的匹配，可在 `isProtected` 里叠加积分差判断。
 
 ## 13. 排障：同一浏览器的两个窗口

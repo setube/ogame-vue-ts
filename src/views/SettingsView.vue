@@ -422,6 +422,7 @@
   import { toast } from 'vue-sonner'
   import { decryptData, encryptData } from '@/utils/crypto'
   import pkg from '../../package.json'
+  import { APP_ID, REPO_URL } from '@/config/brand'
   import PrivacyDialog from '@/components/dialogs/PrivacyDialog.vue'
   import WebDAVConfigDialog from '@/components/settings/WebDAVConfigDialog.vue'
   import WebDAVFileListDialog from '@/components/settings/WebDAVFileListDialog.vue'
@@ -516,7 +517,7 @@
   }
 
   const openGitee = () => {
-    window.open('https://gitee.com/shilianlvke/ogame-vue-ts', '_blank')
+    window.open(REPO_URL, '_blank')
   }
 
   const openQQGroup = async () => {
@@ -542,9 +543,9 @@
       isExporting.value = true
 
       // 获取游戏数据
-      const gameData = saveStorage.getItem(pkg.name)
+      const gameData = saveStorage.getItem(APP_ID)
       // 获取地图数据
-      const universeData = saveStorage.getItem(`${pkg.name}-universe`)
+      const universeData = saveStorage.getItem(`${APP_ID}-universe`)
 
       if (!gameData) {
         toast.error(t('settings.exportFailed'))
@@ -557,7 +558,7 @@
         universe: universeData || null
       }
 
-      const fileName = `${pkg.name}-${new Date().toISOString().slice(0, 10)}-${Date.now()}.json`
+      const fileName = `${APP_ID}-${new Date().toISOString().slice(0, 10)}-${Date.now()}.json`
       const jsonString = JSON.stringify(exportData, null, 2)
 
       saveAs(new Blob([jsonString], { type: 'application/json' }), fileName)
@@ -598,15 +599,15 @@
 
             if (importData.data) {
               const data = decryptData(importData.data)
-              saveStorage.setItem(pkg.name, encryptData(data.game))
-              saveStorage.setItem(`${pkg.name}-universe`, encryptData(data.universe))
+              saveStorage.setItem(APP_ID, encryptData(data.game))
+              saveStorage.setItem(`${APP_ID}-universe`, encryptData(data.universe))
               setTimeout(() => window.location.reload(), 1000)
               return
             }
 
             // 兼容旧版本：如果是旧格式（直接是字符串），只导入游戏数据
             if (typeof importData === 'string' || !importData.game) {
-              saveStorage.setItem(pkg.name, result)
+              saveStorage.setItem(APP_ID, result)
               toast.success(t('settings.importSuccess'))
               setTimeout(() => window.location.reload(), 1000)
               return
@@ -614,11 +615,11 @@
 
             // 新格式：分别导入游戏数据和地图数据
             if (importData.game) {
-              saveStorage.setItem(pkg.name, importData.game)
+              saveStorage.setItem(APP_ID, importData.game)
             }
 
             if (importData.universe) {
-              saveStorage.setItem(`${pkg.name}-universe`, importData.universe)
+              saveStorage.setItem(`${APP_ID}-universe`, importData.universe)
             }
 
             toast.success(t('settings.importSuccess'))
@@ -762,8 +763,8 @@
     isWebDAVUploading.value = true
     try {
       // 获取游戏数据
-      const gameData = saveStorage.getItem(pkg.name)
-      const universeData = saveStorage.getItem(`${pkg.name}-universe`)
+      const gameData = saveStorage.getItem(APP_ID)
+      const universeData = saveStorage.getItem(`${APP_ID}-universe`)
 
       if (!gameData) {
         toast.error(t('settings.exportFailed'))
@@ -816,13 +817,13 @@
 
           // 兼容旧版本格式
           if (typeof importData === 'string' || !importData.game) {
-            saveStorage.setItem(pkg.name, result.data!)
+            saveStorage.setItem(APP_ID, result.data!)
           } else {
             if (importData.game) {
-              saveStorage.setItem(pkg.name, importData.game)
+              saveStorage.setItem(APP_ID, importData.game)
             }
             if (importData.universe) {
-              saveStorage.setItem(`${pkg.name}-universe`, importData.universe)
+              saveStorage.setItem(`${APP_ID}-universe`, importData.universe)
             }
           }
 

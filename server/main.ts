@@ -60,7 +60,7 @@ const running = await startServer({
 })
 
 console.log('=======================================')
-console.log('OGame Vue Ts 联机服务已启动')
+console.log('Factorio Vue TS 联机服务已启动')
 console.log(`本地访问:   http://localhost:${running.port}`)
 console.log(`局域网访问: http://${lanAddress()}:${running.port}`)
 console.log(`WebSocket:  ws://localhost:${running.port}/ws`)

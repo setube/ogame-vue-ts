@@ -2,8 +2,8 @@
 
 # ============================================================
 #  All-in-one image: static frontend + Node game server (WebSocket)
-#  Build: docker build -t ogame-vue-ts .
-#  Run:   docker run -p 25122:25122 -v ./data:/app/data ogame-vue-ts
+#  Build: docker build -t factorio-vue-ts .
+#  Run:   docker run -p 25122:25122 -v ./data:/app/data factorio-vue-ts
 # ============================================================
 
 # ---------- build stage ----------

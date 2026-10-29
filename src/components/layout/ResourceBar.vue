@@ -259,8 +259,7 @@
     'ironGear', 'pipe', 'plastic', 'sulfuricAcid',
     'battery', 'rocketPart', 'advancedCircuit', 'processingUnit'
   ]
-  const PIN_STORAGE_KEY = 'ogame-vue-ts:resource-bar-pinned'
-  const POWER_PIN_MIGRATION_KEY = 'ogame-vue-ts:resource-bar-power-pins-v1'
+  const PIN_STORAGE_KEY = 'factorio-vue-ts:resource-bar-pinned'
 
   function readSavedPins(): ResourcePinId[] | null {
     try {
@@ -285,16 +284,6 @@
   const savedPins = readSavedPins()
   if (savedPins !== null) {
     gameStore.resourceBarPinned = savedPins
-    try {
-      if (!localStorage.getItem(POWER_PIN_MIGRATION_KEY)) {
-        if (!savedPins.some(isPowerPin)) {
-          gameStore.resourceBarPinned.push('powerThermal', 'powerSolar', 'powerNuclear')
-        }
-        localStorage.setItem(POWER_PIN_MIGRATION_KEY, '1')
-      }
-    } catch {
-      // 隐私模式或存储不可用时保持已有置顶
-    }
   } else if (!Array.isArray(gameStore.resourceBarPinned)) {
     gameStore.resourceBarPinned = [...DEFAULT_PINS]
   }

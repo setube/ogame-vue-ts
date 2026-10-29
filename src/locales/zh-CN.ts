@@ -1313,7 +1313,7 @@ export default {
       passwordPlaceholder: '输入密码',
       passwordHint: '密码仅存储在本地',
       basePath: '存档路径',
-      basePathPlaceholder: '例如 /ogame-saves/',
+      basePathPlaceholder: '例如 /factorio-saves/',
       testConnection: '测试连接',
       testing: '测试中...',
       testSuccess: '连接成功',
@@ -1744,7 +1744,7 @@ export default {
     sections: {
       introduction: {
         title: '简介',
-        content: '本隐私协议说明了 OGame-Vue-Ts 如何处理您的数据。我们致力于保护您的隐私，本游戏的设计完全尊重用户隐私。'
+        content: '本隐私协议说明了 Factorio Vue TS 如何处理您的数据。我们致力于保护您的隐私，本游戏的设计完全尊重用户隐私。'
       },
       dataCollection: {
         title: '数据收集',
@@ -1799,7 +1799,7 @@ export default {
     completeButton: '完成',
     skip: '跳过引导',
     welcome: {
-      title: '欢迎来到 OGame',
+      title: '欢迎来到 Factorio',
       content: '欢迎，指挥官！本教程将引导您了解建立帝国的基础知识。点击"下一步"开始您的征程。'
     },
     resources: {
@@ -1891,7 +1891,7 @@ export default {
     // 移动端教程
     mobile: {
       welcome: {
-        title: '欢迎来到 OGame（移动版）',
+        title: '欢迎来到 Factorio（移动版）',
         content: '欢迎，指挥官！这是专为触摸屏设计的简化教程。我们将快速介绍核心功能，让您开始建设帝国。'
       },
       resources: {

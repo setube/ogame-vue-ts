@@ -113,7 +113,7 @@ const config = ref<WebDAVConfig>({
   serverUrl: '',
   username: '',
   password: '',
-  basePath: '/ogame-saves/'
+  basePath: '/factorio-saves/'
 })
 
 const isTesting = ref(false)
@@ -138,7 +138,7 @@ watch(isOpen, (open) => {
         serverUrl: '',
         username: '',
         password: '',
-        basePath: '/ogame-saves/'
+        basePath: '/factorio-saves/'
       }
       hasExistingConfig.value = false
     }
@@ -175,7 +175,7 @@ const handleClear = () => {
     serverUrl: '',
     username: '',
     password: '',
-    basePath: '/ogame-saves/'
+    basePath: '/factorio-saves/'
   }
   testResult.value = null
   emit('cleared')

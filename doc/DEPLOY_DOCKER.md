@@ -26,8 +26,8 @@
 
 ```bash
 cd /vol1/docker
-git clone <仓库地址> ogame
-cd ogame
+git clone <仓库地址> factorio
+cd factorio
 
 chmod +x deploy-fnos.sh
 ./deploy-fnos.sh
@@ -70,10 +70,10 @@ Windows：
 # docker save noskyman:latest -o noskyman.tar
 ```
 
-把以下两个文件放到飞牛同一目录，例如 `/vol1/docker/ogame/`：
+把以下两个文件放到飞牛同一目录，例如 `/vol1/docker/factorio/`：
 
 ```text
-/vol1/docker/ogame/
+/vol1/docker/factorio/
 ├── noskyman.tar
 └── docker-compose.yml
 ```
@@ -87,7 +87,7 @@ Windows：
 或 SSH：
 
 ```bash
-cd /vol1/docker/ogame
+cd /vol1/docker/factorio
 docker load -i noskyman.tar
 docker compose up -d
 ```
@@ -96,7 +96,7 @@ docker compose up -d
 
 ```yaml
 ports:
-  - "${OGAME_PORT:-25122}:25122"
+  - "${FACTORIO_PORT:-25122}:25122"
 volumes:
   - ./data:/app/data
 ```
@@ -104,7 +104,7 @@ volumes:
 修改宿主机端口：
 
 ```bash
-OGAME_PORT=8080 docker compose up -d
+FACTORIO_PORT=8080 docker compose up -d
 ```
 
 ## 环境变量

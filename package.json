@@ -1,10 +1,18 @@
 {
-  "name": "ogame-vue-ts",
-  "title": "OGame-Vue-Ts",
+  "name": "factorio-vue-ts",
+  "title": "Factorio Vue TS",
   "qq": "1053031064",
   "author": {
     "name": "shilianlvke",
     "url": "https://gitee.com/shilianlvke"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://gitee.com/shilianlvke/factorio-vue-ts.git"
+  },
+  "homepage": "https://gitee.com/shilianlvke/factorio-vue-ts",
+  "bugs": {
+    "url": "https://gitee.com/shilianlvke/factorio-vue-ts/issues"
   },
   "private": true,
   "version": "2.0.0",

@@ -1,6 +1,6 @@
 ﻿import { defineStore } from 'pinia'
 import type { Planet, DebrisField } from '@/types/game'
-import pkg from '../../package.json'
+import { APP_ID } from '@/config/brand'
 import { encryptData, decryptData } from '@/utils/crypto'
 import { saveStorage } from '@/services/saveStorage'
 
@@ -17,7 +17,7 @@ export const useUniverseStore = defineStore('universe', {
     debrisFields: {} as Record<string, DebrisField>
   }),
   persist: {
-    key: `${pkg.name}-universe`,
+    key: `${APP_ID}-universe`,
     storage: saveStorage,
     serializer: {
       serialize: state => encryptData(state),

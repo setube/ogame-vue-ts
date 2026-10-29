@@ -9,7 +9,7 @@
  * - 把 UI 的 dispatchCommand 接到 WebSocket 上。
  */
 import { defineStore } from 'pinia'
-import pkg from '../../package.json'
+import { APP_ID } from '@/config/brand'
 import { saveStorage } from '@/services/saveStorage'
 import { useGameStore } from './gameStore'
 import { useUniverseStore } from './universeStore'
@@ -23,10 +23,10 @@ import type { PlayerPublicProfile, ScanMessage, ServerPatch, WelcomeMessage } fr
 import type { FleetMission, Player } from '@/types/game'
 
 /** 联机配置的独立存储键（与单机存档完全分开） */
-const NET_STORAGE_KEY = `${pkg.name}-online`
+const NET_STORAGE_KEY = `${APP_ID}-online`
 /** 连接时备份单机存档，退出联机时恢复 */
-const BACKUP_PREFIX = `${pkg.name}-local-backup:`
-const LOCAL_SAVE_KEYS = [pkg.name, `${pkg.name}-universe`]
+const BACKUP_PREFIX = `${APP_ID}-local-backup:`
+const LOCAL_SAVE_KEYS = [APP_ID, `${APP_ID}-universe`]
 
 /**
  * 只属于本地客户的玩家字段：连接/重连时不应被服务端数据覆盖
