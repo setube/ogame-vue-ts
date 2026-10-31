@@ -29,7 +29,10 @@
       </button>
     </div>
 
-    <div class="min-h-0 w-full flex-1 overflow-y-auto px-1 pb-6">
+    <div
+      class="min-h-0 w-full flex-1 px-1"
+      :class="activeTab === 'factory' ? 'overflow-hidden pb-1' : 'overflow-y-auto pb-6'"
+    >
       <KeepAlive>
         <component :is="activeComponent" :embedded="true" />
       </KeepAlive>

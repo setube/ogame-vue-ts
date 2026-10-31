@@ -1,55 +1,41 @@
 <template>
-  <div :class="props.embedded ? 'space-y-3' : 'container mx-auto space-y-3 p-4 sm:p-6'">
-    <FactoryPageHeader
-      title="生产中心"
-      description="36×36 格子生产区：选择左侧建筑后点击空格放置；拖拽空白框选，Shift 多选，双击建筑打开配置。"
-      :icon="Factory"
-    >
-      <template #badges>
-        <Badge variant="outline" class="text-[10px]">{{ runningCount }} 座运行中</Badge>
-        <Badge variant="outline" class="text-[10px]">实体 {{ buildings.length }} / {{ MAX_INSTANCES }}</Badge>
-        <Badge variant="outline" class="text-[10px]">科技 {{ store.factory.techs.length }} / 42</Badge>
-      </template>
-      <template #actions>
-        <FactoryToolDialog label="配给优先级" title="配给优先级" :icon="ListOrdered">
+  <div :class="props.embedded ? 'flex h-full min-h-0 flex-col gap-2 overflow-hidden' : 'container mx-auto flex h-[calc(100svh-3.75rem)] flex-col gap-3 overflow-hidden p-4 sm:p-6'">
+    <!-- 紧凑标题栏：生产页优先把高度留给 36×36 格子图 -->
+    <div class="flex shrink-0 flex-wrap items-center gap-2 rounded-xl border bg-gradient-to-br from-primary/[0.09] via-card to-card px-2.5 py-1.5">
+      <div class="flex items-center gap-2">
+        <div class="flex h-7 w-7 items-center justify-center rounded-lg border border-primary/15 bg-primary/10 text-primary">
+          <Factory class="h-4 w-4" />
+        </div>
+        <span class="text-sm font-semibold">生产中心</span>
+      </div>
+      <Badge variant="outline" class="text-[10px]">{{ runningCount }} 运行中</Badge>
+      <Badge variant="outline" class="text-[10px]">实体 {{ buildings.length }} / {{ MAX_INSTANCES }}</Badge>
+      <span class="hidden items-center gap-1 text-[10px] text-muted-foreground sm:flex"><Zap class="h-3 w-3 text-amber-500" />{{ formatPower(totalUsed) }} / {{ formatPower(totalInstalled) }}</span>
+      <span class="hidden items-center gap-1 text-[10px] text-muted-foreground md:flex"><Warehouse class="h-3 w-3 text-sky-500" />{{ formatNumber(storage) }}</span>
+      <span class="hidden items-center gap-1 text-[10px] text-muted-foreground lg:flex"><FlaskConical class="h-3 w-3 text-emerald-500" />{{ store.factory.techs.length }} / 42</span>
+      <div class="ml-auto flex flex-wrap items-center gap-1">
+        <FactoryToolDialog label="配给" title="配给优先级" :icon="ListOrdered">
           <FactoryPriority bare />
         </FactoryToolDialog>
-        <FactoryToolDialog label="产线模板" title="产线模板" :icon="LayoutTemplate">
+        <FactoryToolDialog label="模板" title="产线模板" :icon="LayoutTemplate">
           <FactoryTemplates bare />
         </FactoryToolDialog>
-        <FactoryToolDialog label="生产诊断" title="生产诊断" :icon="Activity">
+        <FactoryToolDialog label="诊断" title="生产诊断" :icon="Activity">
           <FactoryDiagnostics bare />
         </FactoryToolDialog>
-      </template>
-      <template #stats>
-        <FactoryMetric label="电力负载" :value="`${formatPower(totalUsed)} / ${formatPower(totalInstalled)}`" :icon="Zap" tone="amber" />
-        <FactoryMetric label="仓储上限" :value="formatNumber(storage)" hint="每种" :icon="Warehouse" tone="sky" />
-        <FactoryMetric label="实体总数" :value="`${buildings.length} / ${MAX_INSTANCES}`" :icon="Factory" tone="emerald" />
-        <FactoryMetric label="已完成科技" :value="`${store.factory.techs.length} / 42`" :icon="FlaskConical" tone="primary" />
-      </template>
-    </FactoryPageHeader>
-
-    <!-- 分来源电力明细 -->
-    <div class="flex flex-wrap items-center gap-2 rounded-lg border bg-card/60 px-2.5 py-1.5 text-[10px] text-muted-foreground">
-      <span class="font-medium text-foreground">电力明细</span>
-      <span v-for="tag in powerTags" :key="tag.key" class="flex items-center gap-1 rounded-md border px-1.5 py-0.5">
-        <Zap class="h-3 w-3" :class="tag.color" />
-        {{ tag.label }}
-        <span class="tabular-nums text-foreground">{{ formatPower(tag.used) }}/{{ formatPower(tag.installed) }}</span>
-      </span>
+      </div>
     </div>
 
-    <div :class="paletteVisible ? 'grid gap-3 xl:grid-cols-[300px_minmax(0,1fr)]' : 'space-y-3'">
+    <div class="flex min-h-0 flex-1 gap-2">
       <!-- 建筑库 -->
-      <Card v-if="paletteVisible" class="h-fit xl:sticky xl:top-4">
+      <Card v-if="paletteVisible" class="flex h-full min-h-0 w-[300px] shrink-0 flex-col">
         <CardHeader class="pb-2">
           <CardTitle class="flex items-center justify-between text-sm">
             <span class="flex items-center gap-1.5"><LayoutGrid class="h-4 w-4 text-primary" />建筑库</span>
             <Badge variant="secondary" class="text-[10px]">{{ paletteCount }} 种</Badge>
           </CardTitle>
-          <CardDescription class="text-[11px]">点击选中后，在右侧空格放置；不限制单种建筑数量。</CardDescription>
         </CardHeader>
-        <CardContent class="space-y-2">
+        <CardContent class="flex min-h-0 flex-1 flex-col space-y-2">
           <div class="relative">
             <Search class="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input v-model="paletteSearch" placeholder="搜索建筑…" class="h-8 pl-8 text-xs" />
@@ -79,7 +65,7 @@
             </Button>
           </div>
 
-          <div class="max-h-[58vh] space-y-1.5 overflow-y-auto pr-1">
+          <div class="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
             <div v-for="group in paletteGroups" :key="group.name" class="space-y-1.5">
               <div class="pt-1 text-[10px] font-medium text-muted-foreground">{{ group.name }}</div>
               <button
@@ -125,9 +111,9 @@
         </CardContent>
       </Card>
 
-      <div class="min-w-0 space-y-3">
+      <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
         <!-- 选择与操作工具栏 -->
-        <div class="rounded-xl border bg-card/70 p-2">
+        <div class="shrink-0 rounded-xl border bg-card/70 p-2">
           <div class="flex flex-wrap items-center gap-1.5">
             <Button size="sm" variant="outline" class="h-6 gap-1 px-2 text-[10px]" :title="paletteVisible ? '收起建筑库' : '展开建筑库'" @click="togglePalette">
               <LayoutGrid class="h-3 w-3" />建筑库
@@ -163,17 +149,6 @@
             <Button v-if="selectedBuildings.length === 1" size="sm" variant="outline" class="h-6 px-2 text-[10px]" @click="openSelected">
               配置
             </Button>
-
-            <div class="ml-auto flex items-center gap-1">
-              <Button size="sm" variant="ghost" class="h-6 w-6 p-0" title="缩小" @click="zoom(-2)">
-                <Minus class="h-3.5 w-3.5" />
-              </Button>
-              <span class="w-8 text-center text-[10px] tabular-nums text-muted-foreground">{{ cellSize }}</span>
-              <Button size="sm" variant="ghost" class="h-6 w-6 p-0" title="放大" @click="zoom(2)">
-                <Plus class="h-3.5 w-3.5" />
-              </Button>
-              <Button size="sm" variant="ghost" class="h-6 px-1.5 text-[10px]" title="适应宽度" @click="fitGrid">适应</Button>
-            </div>
           </div>
 
           <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
@@ -183,28 +158,18 @@
                 <X class="h-3 w-3" />
               </button>
             </span>
+            <span v-if="hoverCell" class="tabular-nums">坐标 ({{ hoverCell.x }}, {{ hoverCell.y }})</span>
             <span>左键选择 · Shift 多选 · 空白拖动框选 · 方向键移动 · 双击配置 · Esc 取消</span>
           </div>
         </div>
 
         <!-- 36×36 格子图 -->
-        <Card>
-          <CardHeader class="pb-2">
-            <CardTitle class="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span class="flex items-center gap-1.5"><Grid3x3 class="h-4 w-4 text-primary" />36 × 36 生产区</span>
-              <span class="text-[10px] font-normal text-muted-foreground">
-                实体 {{ buildings.length }} / {{ MAX_INSTANCES }} · 空格 {{ gridSize * gridSize - buildings.length }}
-              </span>
-            </CardTitle>
-            <CardDescription class="text-[11px]">
-              每种建筑占 1 格；总实体数受 36×36 格子容量限制，不再限制单种建筑数量。
-            </CardDescription>
-          </CardHeader>
-          <CardContent class="p-2">
-            <div ref="gridScroll" class="relative max-h-[72vh] overflow-auto rounded-lg border bg-muted/20 p-2">
+        <Card class="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <CardContent class="flex min-h-0 flex-1 p-1">
+            <div ref="gridScroll" class="relative flex h-full min-h-0 w-full items-center justify-center overflow-hidden rounded-lg border bg-muted/20 p-1">
               <div
                 ref="gridEl"
-                class="relative mx-auto touch-none select-none"
+                class="relative touch-none select-none"
                 :style="gridStyle"
                 role="grid"
                 aria-label="36×36 生产格子图"
@@ -219,14 +184,14 @@
                   v-for="inst in visibleBuildings"
                   :key="inst.id"
                   type="button"
-                  class="absolute z-10 flex flex-col items-center justify-center gap-0.5 rounded-md border text-[9px] leading-none transition-colors"
+                  class="absolute z-10 flex flex-col items-center justify-center gap-0.5 overflow-hidden rounded-md border text-[9px] leading-none transition-colors [&_img]:max-h-full [&_img]:max-w-full"
                   :class="[statusClass(inst), selectedSet.has(inst.id) ? 'ring-2 ring-primary ring-offset-1 ring-offset-background' : '']"
                   :style="buildingStyle(inst)"
                   :title="buildingTitle(inst)"
                   @pointerdown.stop="onBuildingPointerDown(inst, $event)"
                   @dblclick.stop="openPanel(inst)"
                 >
-                  <FactoryIcon :id="inst.type" :size="cellSize >= 28 ? 'md' : 'sm'" />
+                  <FactoryIcon :id="inst.type" :size="cellSize >= 26 ? 'md' : cellSize >= 16 ? 'sm' : 'xs'" />
                   <span v-if="cellSize >= 26" class="tabular-nums opacity-80">Lv{{ inst.level }}</span>
                   <span class="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full" :class="statusDotClass(inst)" />
                 </button>
@@ -243,17 +208,6 @@
                   </div>
                 </div>
               </div>
-            </div>
-
-            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
-              <span v-if="hoverCell" class="tabular-nums">坐标 ({{ hoverCell.x }}, {{ hoverCell.y }})</span>
-              <span v-else>悬停查看坐标</span>
-              <span class="h-3 w-px bg-border" />
-              <span class="flex items-center gap-1"><i class="h-2 w-2 rounded-full bg-primary" />运行</span>
-              <span class="flex items-center gap-1"><i class="h-2 w-2 rounded-full bg-amber-500" />断料</span>
-              <span class="flex items-center gap-1"><i class="h-2 w-2 rounded-full bg-destructive" />欠压</span>
-              <span class="flex items-center gap-1"><i class="h-2 w-2 rounded-full bg-muted-foreground/50" />停用/空闲</span>
-              <span class="ml-auto">已选 {{ selectedIds.length }} 座</span>
             </div>
           </CardContent>
         </Card>
@@ -288,12 +242,10 @@
     Eraser,
     Factory,
     FlaskConical,
-    Grid3x3,
     LayoutGrid,
     LayoutTemplate,
     ListOrdered,
     Lock,
-    Minus,
     Move,
     Plus,
     Power,
@@ -306,7 +258,7 @@
   } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
-  import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+  import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
   import { Input } from '@/components/ui/input'
   import {
     AlertDialog,
@@ -325,8 +277,6 @@
   import FactoryPriority from '@/components/factory/FactoryPriority.vue'
   import FactoryTemplates from '@/components/factory/FactoryTemplates.vue'
   import FactoryToolDialog from '@/components/factory/FactoryToolDialog.vue'
-  import FactoryPageHeader from '@/components/factory/FactoryPageHeader.vue'
-  import FactoryMetric from '@/components/factory/FactoryMetric.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { BUILDINGS, BUILDING_GROUP, FACTORY_GRID_SIZE, MAX_INSTANCES } from '@/config/factory'
   import { MATERIALS } from '@/config/factory/materials'
@@ -343,16 +293,14 @@
   const buildings = computed(() => store.factory.buildings)
   const runningCount = computed(() => buildings.value.filter(inst => inst.enabled).length)
 
-  const powerTags = computed(() => {
+  const totalInstalled = computed(() => {
     const stats = store.factory.powerStats
-    return [
-      { key: 'thermal', label: '火电', color: 'text-orange-500', ...(stats?.thermal ?? { installed: 0, used: 0 }) },
-      { key: 'solar', label: '光电', color: 'text-yellow-500', ...(stats?.solar ?? { installed: 0, used: 0 }) },
-      { key: 'nuclear', label: '核电', color: 'text-emerald-500', ...(stats?.nuclear ?? { installed: 0, used: 0 }) }
-    ]
+    return (stats?.thermal.installed ?? 0) + (stats?.solar.installed ?? 0) + (stats?.nuclear.installed ?? 0)
   })
-  const totalInstalled = computed(() => powerTags.value.reduce((sum, tag) => sum + tag.installed, 0))
-  const totalUsed = computed(() => powerTags.value.reduce((sum, tag) => sum + tag.used, 0))
+  const totalUsed = computed(() => {
+    const stats = store.factory.powerStats
+    return (stats?.thermal.used ?? 0) + (stats?.solar.used ?? 0) + (stats?.nuclear.used ?? 0)
+  })
   const storage = computed(() => storageCap(store.factory))
 
   function formatPower(value: number): string {
@@ -370,7 +318,7 @@
   }
 
   /* ------------------------------- 建筑库 ------------------------------- */
-  const paletteVisible = ref(true)
+  const paletteVisible = ref(false)
   const paletteSearch = ref('')
   const activeGroup = ref('全部')
   const buildFilters = [
@@ -492,9 +440,9 @@
   }
 
   /* ------------------------------- 格子图 ------------------------------- */
-  const MIN_CELL = 28
+  const MIN_CELL = 8
   const MAX_CELL = 44
-  const cellSize = ref(32)
+  const cellSize = ref(20)
   const gridScroll = ref<HTMLElement | null>(null)
   const gridEl = ref<HTMLElement | null>(null)
   const hoverCell = ref<{ x: number; y: number } | null>(null)
@@ -644,19 +592,16 @@
     hoverCell.value = null
   }
 
-  function zoom(delta: number): void {
-    cellSize.value = Math.max(MIN_CELL, Math.min(MAX_CELL, cellSize.value + delta))
-  }
-
   function togglePalette(): void {
     paletteVisible.value = !paletteVisible.value
     void nextTick(fitGrid)
   }
 
+  /** 同时按宽高适配，保证 36×36 完整落在一屏内且不出现滚动条 */
   function fitGrid(): void {
     const el = gridScroll.value
     if (!el) return
-    const available = el.clientWidth - 20
+    const available = Math.max(0, Math.min(el.clientWidth, el.clientHeight) - 8)
     cellSize.value = Math.max(MIN_CELL, Math.min(MAX_CELL, Math.floor(available / gridSize)))
   }
 
@@ -821,14 +766,21 @@
     if (!result.ok) toast.error('无法移动选中建筑', { description: '目标格子越界或已被占用' })
   }
 
+  let resizeObserver: ResizeObserver | null = null
+
   onMounted(() => {
     store.normalize()
     store.touchActivity()
-    void nextTick(fitGrid)
+    void nextTick(() => {
+      fitGrid()
+      resizeObserver = new ResizeObserver(fitGrid)
+      if (gridScroll.value) resizeObserver.observe(gridScroll.value)
+    })
     window.addEventListener('keydown', onKeydown)
   })
 
   onUnmounted(() => {
+    resizeObserver?.disconnect()
     store.touchActivity()
     window.removeEventListener('keydown', onKeydown)
   })
