@@ -42,7 +42,7 @@
           <component :is="item.icon" class="h-3.5 w-3.5" />{{ item.label }}
         </Button>
         <div v-if="category === 'items' || category === 'fluids'" class="ml-auto flex items-center gap-1.5">
-          <div class="relative w-44">
+          <div class="relative w-40">
             <Search class="absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
             <Input v-model="search" placeholder="搜索物品…" class="h-7 pl-7 text-[11px]" />
           </div>
@@ -55,67 +55,31 @@
       </div>
 
       <div class="min-h-0 flex-1 overflow-y-auto p-3">
-        <!-- 物品 / 流体 -->
-        <div v-if="category === 'items' || category === 'fluids'" class="grid gap-3 lg:grid-cols-2">
-          <section class="flex min-h-0 flex-col overflow-hidden rounded-lg border">
-            <div class="flex items-center justify-between border-b bg-emerald-500/5 px-2.5 py-1.5">
-              <span class="flex items-center gap-1.5 text-xs font-medium"><TrendingUp class="h-3.5 w-3.5 text-emerald-500" />生产</span>
-              <span class="text-[10px] text-muted-foreground">/ 分钟</span>
-            </div>
-            <div class="p-2">
-              <div class="mb-1 flex items-center justify-between text-[10px] text-muted-foreground">
-                <span>{{ selectedName || '全部物品' }}</span>
-                <span class="tabular-nums text-emerald-600 dark:text-emerald-400">{{ formatRate(productionTotal) }}/分</span>
-              </div>
-              <StatChart :points="productionSeries" :max="graphMax" tone="emerald" :range-label="rangeLabel" />
-            </div>
-            <div class="max-h-[38vh] overflow-y-auto border-t">
-              <button
-                v-for="row in productionRows"
-                :key="row.id"
-                type="button"
-                class="flex w-full items-center gap-2 border-b px-2 py-1 text-left text-[11px] last:border-b-0 hover:bg-accent/40"
-                :class="selectedId === row.id ? 'bg-emerald-500/10' : ''"
-                @click="selectedId = row.id"
-              >
-                <FactoryIcon :id="row.id" size="sm" class="shrink-0" />
-                <span class="min-w-0 flex-1 truncate">{{ row.name }}</span>
-                <span class="w-16 shrink-0 text-right tabular-nums text-emerald-600 dark:text-emerald-400">{{ formatRate(row.rate) }}</span>
-                <span class="w-20 shrink-0 text-right tabular-nums text-muted-foreground">{{ formatNumber(row.stock) }}<span class="text-[9px]">/{{ formatNumber(row.cap) }}</span></span>
-              </button>
-              <div v-if="productionRows.length === 0" class="p-4 text-center text-[11px] text-muted-foreground">暂无生产记录</div>
-            </div>
-          </section>
+        <div v-if="category === 'items' || category === 'fluids'" class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-emerald-500/5 px-3 py-2">
+            <span class="flex items-center gap-1.5 text-xs font-medium"><TrendingUp class="h-3.5 w-3.5 text-emerald-500" />生产</span>
+            <span class="text-[10px] text-muted-foreground">
+              现有量 · 净速率
+              <span class="ml-1 tabular-nums" :class="rateClass(totalNet)">{{ formatNetRate(totalNet) }}</span>
+            </span>
+          </div>
 
-          <section class="flex min-h-0 flex-col overflow-hidden rounded-lg border">
-            <div class="flex items-center justify-between border-b bg-orange-500/5 px-2.5 py-1.5">
-              <span class="flex items-center gap-1.5 text-xs font-medium"><Flame class="h-3.5 w-3.5 text-orange-500" />消耗</span>
-              <span class="text-[10px] text-muted-foreground">/ 分钟</span>
-            </div>
-            <div class="p-2">
-              <div class="mb-1 flex items-center justify-between text-[10px] text-muted-foreground">
-                <span>{{ selectedName || '全部物品' }}</span>
-                <span class="tabular-nums text-orange-600 dark:text-orange-400">{{ formatRate(consumptionTotal) }}/分</span>
+          <div class="grid grid-cols-6 gap-2 sm:grid-cols-8 xl:grid-cols-10">
+            <button
+              v-for="row in productionRows"
+              :key="row.id"
+              type="button"
+              class="flex min-w-0 flex-col items-center gap-1 rounded-lg border bg-card px-1 py-2 transition-colors hover:border-primary/40 hover:bg-accent/40"
+              :title="`${row.name} · 现有 ${formatNumber(row.stock)} · ${formatNetRate(row.rate)}`"
+            >
+              <FactoryIcon :id="row.id" size="lg" />
+              <div class="flex max-w-full items-center gap-1 text-[10px] leading-none tabular-nums">
+                <span class="truncate text-muted-foreground">{{ formatNumber(row.stock) }}</span>
+                <span class="shrink-0 font-medium" :class="rateClass(row.rate)">{{ formatNetRate(row.rate) }}</span>
               </div>
-              <StatChart :points="consumptionSeries" :max="graphMax" tone="orange" :range-label="rangeLabel" />
-            </div>
-            <div class="max-h-[38vh] overflow-y-auto border-t">
-              <button
-                v-for="row in consumptionRows"
-                :key="row.id"
-                type="button"
-                class="flex w-full items-center gap-2 border-b px-2 py-1 text-left text-[11px] last:border-b-0 hover:bg-accent/40"
-                :class="selectedId === row.id ? 'bg-orange-500/10' : ''"
-                @click="selectedId = row.id"
-              >
-                <FactoryIcon :id="row.id" size="sm" class="shrink-0" />
-                <span class="min-w-0 flex-1 truncate">{{ row.name }}</span>
-                <span class="w-16 shrink-0 text-right tabular-nums text-orange-600 dark:text-orange-400">{{ formatRate(row.rate) }}</span>
-                <span class="w-20 shrink-0 text-right tabular-nums text-muted-foreground">{{ formatNumber(row.stock) }}<span class="text-[9px]">/{{ formatNumber(row.cap) }}</span></span>
-              </button>
-              <div v-if="consumptionRows.length === 0" class="p-4 text-center text-[11px] text-muted-foreground">暂无消耗记录</div>
-            </div>
-          </section>
+            </button>
+            <div v-if="productionRows.length === 0" class="col-span-full p-6 text-center text-[11px] text-muted-foreground">当前时间范围暂无生产或库存记录</div>
+          </div>
         </div>
 
         <!-- 电力 -->
@@ -216,8 +180,7 @@
   import { useFactoryStore } from '@/stores/factoryStore'
   import { MATERIALS } from '@/config/factory/materials'
   import { BUILDINGS } from '@/config/factory/buildings'
-  import { fluidCap, storageCap } from '@/logic/factory/engine'
-  import { STAT_RANGES, statsHistoryOf, type StatPoint, type StatRangeId } from '@/logic/factory/statsHistory'
+  import { STAT_RANGES, statsHistoryOf, type StatRangeId } from '@/logic/factory/statsHistory'
   import type { BuildingId, MaterialId, SlotStatus } from '@/types/factory'
 
   const store = useFactoryStore()
@@ -236,14 +199,12 @@
   const category = ref<Category>('items')
   const search = ref('')
   const sort = ref<'rate' | 'stock' | 'name'>('rate')
-  const selectedId = ref<MaterialId | null>(null)
   const tick = ref(0)
   let timer: ReturnType<typeof setInterval> | null = null
 
   function selectCategory(id: Category): void {
     category.value = id
     search.value = ''
-    selectedId.value = null
   }
 
   watch(open, value => {
@@ -269,7 +230,6 @@
   const rangeLabel = computed(() => STAT_RANGES.find(item => item.id === range.value)?.label ?? '')
 
   const storeStock = (id: MaterialId): number => (MATERIALS[id].fluid ? (store.factory.fluids[id] ?? 0) : (store.factory.stock[id] ?? 0))
-  const storeCap = (id: MaterialId): number => (MATERIALS[id].fluid ? fluidCap(store.factory) : storageCap(store.factory))
 
   const fallbackRate = (id: MaterialId): number => (store.account.productionMaterialRates?.[id] ?? 0) * 60
 
@@ -279,16 +239,16 @@
     return side === 'produced' ? fallbackRate(id) : 0
   }
 
-  const totalRate = (side: 'produced' | 'consumed'): number => {
-    const seconds = summary.value.seconds
-    if (seconds > 0) {
-      return (Object.values(summary.value[side]).reduce((sum, amount) => sum + amount, 0) / seconds) * 60
-    }
-    return side === 'produced' ? (store.account.productionMaterialRates ? Object.values(store.account.productionMaterialRates).reduce((sum, v) => sum + (v ?? 0), 0) * 60 : 0) : 0
+  /** 净速率 = 生产 - 消耗；负值代表库存被净消耗 */
+  function netRateOf(id: MaterialId): number {
+    return rateOf('produced', id) - rateOf('consumed', id)
   }
 
-  const productionTotal = computed(() => totalRate('produced'))
-  const consumptionTotal = computed(() => totalRate('consumed'))
+  const totalNet = computed(() => {
+    let total = 0
+    for (const id of materialIds.value) total += netRateOf(id)
+    return total
+  })
 
   const materialIds = computed(() => (Object.keys(MATERIALS) as MaterialId[]).filter(id => Boolean(MATERIALS[id].fluid) === (category.value === 'fluids')))
 
@@ -297,19 +257,17 @@
     name: string
     rate: number
     stock: number
-    cap: number
   }
 
-  function makeRows(side: 'produced' | 'consumed'): MaterialRow[] {
+  function makeRows(): MaterialRow[] {
     const query = search.value.trim().toLowerCase()
     const rows: MaterialRow[] = []
     for (const id of materialIds.value) {
       if (query && !MATERIALS[id].name.toLowerCase().includes(query) && !id.toLowerCase().includes(query)) continue
-      const rate = rateOf(side, id)
+      const rate = netRateOf(id)
       const stock = storeStock(id)
-      if (side === 'consumed' && rate <= 0) continue
-      if (rate <= 0 && stock <= 0) continue
-      rows.push({ id, name: MATERIALS[id].name, rate, stock, cap: storeCap(id) })
+      if (Math.abs(rate) < 0.05 && stock <= 0) continue
+      rows.push({ id, name: MATERIALS[id].name, rate, stock })
     }
     rows.sort((a, b) => {
       if (sort.value === 'name') return a.name.localeCompare(b.name)
@@ -319,33 +277,7 @@
     return rows
   }
 
-  const productionRows = computed(() => makeRows('produced'))
-  const consumptionRows = computed(() => makeRows('consumed'))
-
-  watch([category, search, sort], () => {
-    selectedId.value = null
-  })
-
-  const selectedMaterial = computed(() => (selectedId.value ? MATERIALS[selectedId.value] : null))
-  const selectedName = computed(() => selectedMaterial.value?.name ?? '')
-
-  const productionSeries = computed<StatPoint[]>(() => {
-    void tick.value
-    const points = history.value.series(range.value, 'produced', selectedId.value ?? undefined)
-    if (points.length > 0) return points
-    const value = selectedId.value ? rateOf('produced', selectedId.value) : productionTotal.value
-    return value > 0 ? [{ at: 0, value }] : []
-  })
-  const consumptionSeries = computed<StatPoint[]>(() => {
-    void tick.value
-    const points = history.value.series(range.value, 'consumed', selectedId.value ?? undefined)
-    if (points.length > 0) return points
-    const value = selectedId.value ? rateOf('consumed', selectedId.value) : consumptionTotal.value
-    return value > 0 ? [{ at: 0, value }] : []
-  })
-  const graphMax = computed(() =>
-    Math.max(0.01, ...productionSeries.value.map(point => point.value), ...consumptionSeries.value.map(point => point.value)) * 1.15
-  )
+  const productionRows = computed(() => makeRows())
 
   /* -------------------------------- 电力 -------------------------------- */
   const power = computed(() => store.factory.powerStats)
@@ -415,17 +347,24 @@
   const maxClearedWave = computed(() => clearRows.value[0]?.wave ?? 0)
 
   /* -------------------------------- 格式化 -------------------------------- */
-  function formatRate(value: number): string {
-    if (!Number.isFinite(value) || value === 0) return '0'
-    if (Math.abs(value) >= 1000) return `${(value / 1000).toFixed(1)}K`
-    if (Math.abs(value) >= 100) return value.toFixed(0)
-    return value.toFixed(1)
+  function formatNetRate(value: number): string {
+    if (!Number.isFinite(value) || Math.abs(value) < 0.05) return '0/m'
+    const abs = Math.abs(value)
+    const text = abs >= 1000 ? `${(abs / 1000).toFixed(1)}K` : abs >= 100 ? abs.toFixed(0) : abs.toFixed(1)
+    return `${value > 0 ? '+' : '-'}${text}/m`
+  }
+
+  function rateClass(value: number): string {
+    if (value > 0.05) return 'text-emerald-600 dark:text-emerald-400'
+    if (value < -0.05) return 'text-rose-600 dark:text-rose-400'
+    return 'text-muted-foreground'
   }
 
   function formatNumber(value: number): string {
     if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`
     if (value >= 10_000) return `${(value / 10_000).toFixed(1)}万`
     if (value >= 1000) return `${(value / 1000).toFixed(1)}K`
+    if (!Number.isInteger(value) && Math.abs(value) < 10) return value.toFixed(1)
     return Math.round(value).toString()
   }
 
