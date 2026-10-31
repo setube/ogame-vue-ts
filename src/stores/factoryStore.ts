@@ -160,6 +160,10 @@ export const useFactoryStore = defineStore('factory', {
       return dispatchCommand({ type: 'factory.selection', ids, action })
     },
 
+    batchConfigure(ids: string[], buildingType: BuildingId, slots: Array<{ recipeId: string | null; powerMachine?: PowerMachine }>) {
+      return dispatchCommand({ type: 'factory.batchConfigure', ids, buildingType, slots })
+    },
+
     upgrade(instanceId: string) {
       return dispatchCommand({ type: 'factory.upgrade', instanceId })
     },

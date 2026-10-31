@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict'
 import {
   addBuilding,
+  applyConfigToBuildings,
   assignRecipe,
   batchBuildings,
   createFactoryState,
@@ -144,6 +145,16 @@ function ctx(now = 0): FactoryContext {
   assert.equal(mineA.x, 1, '交换后第一座应到第二座的位置')
   assert.equal(mineB.x, 0, '交换后第二座应到第一座的位置')
   assert.equal(swapBuildingPositions(state, mineA.id, mineB.id), true, '应能再次交换复位')
+
+  const configSource = addBuilding(state, 'mine', 1, 10, 10)!
+  const configTargetA = addBuilding(state, 'mine', 1, 11, 10)!
+  const configTargetB = addBuilding(state, 'mine', 1, 12, 10)!
+  for (let i = 0; i < configSource.slots.length; i += 1) setOreSlot(state, configSource.id, i, 'ironOre')
+  const configStats = applyConfigToBuildings(state, [configTargetA.id, configTargetB.id], 'mine', configSource.slots)
+  assert.equal(configStats.buildings, 2, '批量配置应一次性覆盖所有目标建筑')
+  assert.equal(configStats.slots, configTargetA.slots.length * 2, '批量配置应覆盖所有槽位')
+  assert.ok(configTargetA.slots.every(slot => slot.recipeId === 'ironOre'), '第一个目标的所有槽位都应写入')
+  assert.ok(configTargetB.slots.every(slot => slot.recipeId === 'ironOre'), '第二个目标的所有槽位都应写入')
 
   assert.equal(
     layoutBuildings(state, [

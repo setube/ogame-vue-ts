@@ -15,6 +15,7 @@ import type {
 import type { CampaignContext } from './campaign'
 import {
   addBuilding,
+  applyConfigToBuildings,
   assignRecipe,
   batchBuildings,
   layoutBuildings,
@@ -27,7 +28,8 @@ import {
   storageCap,
   swapBuildingPositions,
   upgradeBuilding,
-  type BuildingBatchAction
+  type BuildingBatchAction,
+  type SlotConfigSnapshot
 } from './engine'
 import { shipCargoCapacity } from './ships'
 import { BUILDINGS, SHIP_COSTS, INFINITE_RESEARCH, TECH_MAP, RECIPE_MAP, SOLAR_SATELLITE_MAX_COUNT } from '@/config/factory'
@@ -232,6 +234,13 @@ export const layoutBuildingsAccount = (
 
 export const batchBuildingsAccount = (account: FactoryAccount, ids: string[], action: BuildingBatchAction): number =>
   batchBuildings(account.factory, ids, action)
+
+export const applyConfigToBuildingsAccount = (
+  account: FactoryAccount,
+  ids: string[],
+  type: BuildingId,
+  slots: SlotConfigSnapshot[]
+) => applyConfigToBuildings(account.factory, ids, type, slots)
 
 export const upgradeBuildingAccount = (account: FactoryAccount, instanceId: string) =>
   upgradeBuilding(account.factory, instanceId)

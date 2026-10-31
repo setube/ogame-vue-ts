@@ -1200,34 +1200,11 @@
   }
 
   function applyConfigToTargets(source: ConfigSource, targets: BuildingInstance[]): number {
-    let applied = 0
-    for (const target of targets) {
-      if (target.type !== source.type) continue
-      const def = BUILDINGS[target.type]
-      let changed = false
-      const slots = Math.min(source.slots.length, target.slots.length)
-      for (let index = 0; index < slots; index += 1) {
-        const from = source.slots[index]!
-        const to = target.slots[index]!
-        if (from.recipeId) {
-          const result =
-            def.yieldPerSlot || target.type === 'ventValve'
-              ? store.assignOre(target.id, index, from.recipeId as MaterialId).ok
-              : RECIPE_MAP[from.recipeId]
-                ? store.setSlot(target.id, index, from.recipeId).ok
-                : false
-          if (result) changed = true
-        } else if (to.recipeId) {
-          const result = def.yieldPerSlot || target.type === 'ventValve' ? store.assignOre(target.id, index, null).ok : store.setSlot(target.id, index, null).ok
-          if (result) changed = true
-        }
-        if (def.powerSlots && from.powerMachine) {
-          if (store.setPowerMachine(target.id, index, from.powerMachine)) changed = true
-        }
-      }
-      if (changed) applied += 1
-    }
-    return applied
+    const ids = targets.filter(target => target.type === source.type).map(target => target.id)
+    if (ids.length === 0) return 0
+    const slots = source.slots.map(slot => ({ recipeId: slot.recipeId, powerMachine: slot.powerMachine }))
+    const result = store.batchConfigure(ids, source.type, slots)
+    return result.ok ? (result.batchConfig?.buildings ?? ids.length) : 0
   }
 
   function batchCopyConfig(): void {

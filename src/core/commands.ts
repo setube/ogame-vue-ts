@@ -61,6 +61,7 @@ export type GameCommand =
   | { type: 'factory.swap'; firstId: string; secondId: string }
   | { type: 'factory.layout'; placements: Array<{ instanceId: string; x: number; y: number }> }
   | { type: 'factory.selection'; ids: string[]; action: 'enable' | 'disable' | 'clearSlots' | 'demolish' }
+  | { type: 'factory.batchConfigure'; ids: string[]; buildingType: BuildingId; slots: Array<{ recipeId: string | null; powerMachine?: PowerMachine }> }
   | { type: 'factory.upgrade'; instanceId: string }
   | { type: 'factory.demolish'; instanceId: string }
   | { type: 'factory.assign'; instanceId: string; recipeId: string; count: number }
@@ -112,6 +113,8 @@ export interface CommandSuccess {
   galaxyScan?: { systemId: string; scans: number; tier: 1 | 2 }
   /** 工厂蓝图价格等返回数据 */
   price?: number
+  /** 批量配置统计 */
+  batchConfig?: { buildings: number; slots: number; skipped: number }
 }
 
 /** 命令失败 */
@@ -423,6 +426,10 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
     case 'factory.selection': {
       const count = factoryActions.batchBuildingsAccount(player.factory, command.ids, command.action)
       return count > 0 ? succeed() : fail('errors.requirementsNotMet')
+    }
+    case 'factory.batchConfigure': {
+      const result = factoryActions.applyConfigToBuildingsAccount(player.factory, command.ids, command.buildingType, command.slots)
+      return result.buildings > 0 ? succeed({ batchConfig: result }) : fail('errors.requirementsNotMet')
     }
     case 'factory.upgrade': {
       return factoryActions.upgradeBuildingAccount(player.factory, command.instanceId)

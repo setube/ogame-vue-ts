@@ -7,6 +7,7 @@ import type {
   ModuleType,
   PayloadId,
   PlanetFactory,
+  PowerMachine,
   PowerSourceKey,
   RecipeDef,
   Slot,
@@ -605,9 +606,64 @@ export function setOreSlot(state: PlanetFactory, instanceId: string, slotIndex: 
   return true
 }
 
+export interface SlotConfigSnapshot {
+  recipeId: string | null
+  powerMachine?: PowerMachine
+}
+
+export interface BatchConfigStats {
+  buildings: number
+  slots: number
+  skipped: number
+}
+
+/**
+ * 一次命令把完整槽位配置应用到多座同类型建筑。
+ * 用于右键复制/粘贴和批量配置，避免逐槽位派发命令造成卡顿和部分生效。
+ */
+export function applyConfigToBuildings(
+  state: PlanetFactory,
+  ids: string[],
+  type: BuildingId,
+  slots: SlotConfigSnapshot[]
+): BatchConfigStats {
+  const unique = [...new Set(ids)]
+  const stats: BatchConfigStats = { buildings: 0, slots: 0, skipped: 0 }
+  for (const id of unique) {
+    const target = state.buildings.find(inst => inst.id === id)
+    if (!target || target.type !== type) continue
+    const def = BUILDINGS[type]
+    let changed = false
+    const count = Math.min(slots.length, target.slots.length)
+    for (let index = 0; index < count; index += 1) {
+      const from = slots[index]!
+      const to = target.slots[index]!
+      let applied = false
+      if (from.recipeId) {
+        applied = def.yieldPerSlot || type === 'ventValve' ? setOreSlot(state, id, index, from.recipeId as MaterialId) : setSlot(state, id, index, from.recipeId)
+      } else if (to.recipeId !== null) {
+        applied = def.yieldPerSlot || type === 'ventValve' ? setOreSlot(state, id, index, null) : setSlot(state, id, index, null)
+      }
+      if (applied) {
+        changed = true
+        stats.slots += 1
+      } else if (from.recipeId || to.recipeId !== null) {
+        stats.skipped += 1
+      }
+      if (def.powerSlots && from.powerMachine) {
+        to.powerMachine = from.powerMachine
+        to.recipeId = null
+        changed = true
+        stats.slots += 1
+      }
+    }
+    if (changed) stats.buildings += 1
+  }
+  return stats
+}
+
 /** 批量把某配方的槽位分配到指定数量，不影响其他配方已占用的槽位 */
-export function assignRecipe(state: PlanetFactory, instanceId: string, recipeId: string, count: number): void {
-  const inst = state.buildings.find(b => b.id === instanceId)
+export function assignRecipe(state: PlanetFactory, instanceId: string, recipeId: string, count: number): void {  const inst = state.buildings.find(b => b.id === instanceId)
   if (!inst) return
   const target = Math.max(0, Math.min(count, inst.slots.length))
   const owned = inst.slots.filter(s => s.recipeId === recipeId).length
