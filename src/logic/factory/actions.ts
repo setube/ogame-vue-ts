@@ -16,13 +16,17 @@ import type { CampaignContext } from './campaign'
 import {
   addBuilding,
   assignRecipe,
+  batchBuildings,
+  layoutBuildings,
+  moveBuilding,
   normalizePowerPriority,
   removeBuilding,
   setModuleCount,
   setOreSlot,
   setSlot,
   storageCap,
-  upgradeBuilding
+  upgradeBuilding,
+  type BuildingBatchAction
 } from './engine'
 import { shipCargoCapacity } from './ships'
 import { BUILDINGS, SHIP_COSTS, INFINITE_RESEARCH, TECH_MAP, RECIPE_MAP, SOLAR_SATELLITE_MAX_COUNT } from '@/config/factory'
@@ -209,10 +213,21 @@ export const assignCargoAccount = (account: FactoryAccount, id: string, cargo: n
   return true
 }
 
-export const buildBuildingAccount = (account: FactoryAccount, type: BuildingId, level = 1) => {
+export const buildBuildingAccount = (account: FactoryAccount, type: BuildingId, level = 1, x?: number, y?: number) => {
   if (!BUILDINGS[type]) return null
-  return addBuilding(account.factory, type, level)
+  return addBuilding(account.factory, type, level, x, y)
 }
+
+export const moveBuildingAccount = (account: FactoryAccount, instanceId: string, x: number, y: number): boolean =>
+  moveBuilding(account.factory, instanceId, x, y)
+
+export const layoutBuildingsAccount = (
+  account: FactoryAccount,
+  placements: Array<{ instanceId: string; x: number; y: number }>
+): boolean => layoutBuildings(account.factory, placements)
+
+export const batchBuildingsAccount = (account: FactoryAccount, ids: string[], action: BuildingBatchAction): number =>
+  batchBuildings(account.factory, ids, action)
 
 export const upgradeBuildingAccount = (account: FactoryAccount, instanceId: string) =>
   upgradeBuilding(account.factory, instanceId)

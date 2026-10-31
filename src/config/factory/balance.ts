@@ -2,9 +2,11 @@ import type { InfiniteResearchId, MaterialId } from '@/types/factory'
 
 /** 建筑等级与实例上限 */
 export const MAX_LEVEL = 16
-export const MAX_INSTANCES_PER_TYPE = 32
+/** 生产界面格子图边长：36 × 36 */
+export const FACTORY_GRID_SIZE = 36
 export const MAX_SLOTS_PER_TYPE = 128
-export const MAX_INSTANCES = 736
+/** 实体总数上限：与格子图容量一致，不再按建筑类型限制 */
+export const MAX_INSTANCES = FACTORY_GRID_SIZE * FACTORY_GRID_SIZE
 export const MAX_INSTANCES_OUTPOST = 32
 export const MAX_OUTPOSTS = 9
 

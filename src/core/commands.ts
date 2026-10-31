@@ -56,7 +56,10 @@ export type GameCommand =
   | { type: 'messages.delete'; collection: MessageCollection; id: string }
   | { type: 'messages.markRead'; collections: MessageCollection[]; id?: string }
   // 工厂（§14.1：全部通过命令层，服务端与单机共用）
-  | { type: 'factory.build'; buildingType: BuildingId; level?: number }
+  | { type: 'factory.build'; buildingType: BuildingId; level?: number; x?: number; y?: number }
+  | { type: 'factory.move'; instanceId: string; x: number; y: number }
+  | { type: 'factory.layout'; placements: Array<{ instanceId: string; x: number; y: number }> }
+  | { type: 'factory.selection'; ids: string[]; action: 'enable' | 'disable' | 'clearSlots' | 'demolish' }
   | { type: 'factory.upgrade'; instanceId: string }
   | { type: 'factory.demolish'; instanceId: string }
   | { type: 'factory.assign'; instanceId: string; recipeId: string; count: number }
@@ -398,8 +401,22 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
     }
     /* ---------------------------------- 工厂 ---------------------------------- */
     case 'factory.build': {
-      const inst = factoryActions.buildBuildingAccount(player.factory, command.buildingType, command.level ?? 1)
+      const inst = factoryActions.buildBuildingAccount(player.factory, command.buildingType, command.level ?? 1, command.x, command.y)
       return inst ? succeed() : fail('errors.requirementsNotMet')
+    }
+    case 'factory.move': {
+      return factoryActions.moveBuildingAccount(player.factory, command.instanceId, command.x, command.y)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.layout': {
+      return factoryActions.layoutBuildingsAccount(player.factory, command.placements)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.selection': {
+      const count = factoryActions.batchBuildingsAccount(player.factory, command.ids, command.action)
+      return count > 0 ? succeed() : fail('errors.requirementsNotMet')
     }
     case 'factory.upgrade': {
       return factoryActions.upgradeBuildingAccount(player.factory, command.instanceId)

@@ -140,8 +140,20 @@ export const useFactoryStore = defineStore('factory', {
     /** 星图 POI 奖励由命令层直接写入 Player.factory，这里不再重复处理 */
 
     /* ------------------------------ 建筑 / 槽位 ------------------------------ */
-    build(type: BuildingId, level = 1) {
-      return dispatchCommand({ type: 'factory.build', buildingType: type, level })
+    build(type: BuildingId, level = 1, x?: number, y?: number) {
+      return dispatchCommand({ type: 'factory.build', buildingType: type, level, x, y })
+    },
+
+    move(instanceId: string, x: number, y: number) {
+      return dispatchCommand({ type: 'factory.move', instanceId, x, y })
+    },
+
+    layout(placements: Array<{ instanceId: string; x: number; y: number }>) {
+      return dispatchCommand({ type: 'factory.layout', placements })
+    },
+
+    batchSelection(ids: string[], action: 'enable' | 'disable' | 'clearSlots' | 'demolish') {
+      return dispatchCommand({ type: 'factory.selection', ids, action })
     },
 
     upgrade(instanceId: string) {

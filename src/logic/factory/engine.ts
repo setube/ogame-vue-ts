@@ -16,9 +16,9 @@ import type {
 import {
   BUILDINGS,
   FLUID_CAPACITY,
+  FACTORY_GRID_SIZE,
   MAX_LEVEL,
   MAX_INSTANCES,
-  MAX_INSTANCES_PER_TYPE,
   MODULE_EFFICIENCY_SAVING,
   MODULE_PRODUCTIVITY_BONUS,
   MODULE_PRODUCTIVITY_POWER,
@@ -168,8 +168,36 @@ export function normalizeFactoryState(state: PlanetFactory): PlanetFactory {
     if (!def.canElectrify) return { ...instance, coalMode: undefined }
     return instance
   })
+
+  // 旧存档没有格子坐标：保留合法且不重复的位置，其余按行优先补到空格
+  const placed: BuildingInstance[] = []
+  const placedIds = new Set<string>()
+  const usedCells = new Set<string>()
+  for (const instance of buildings) {
+    if (!isInsideGrid(instance.x, instance.y)) continue
+    const key = cellKey(instance.x, instance.y)
+    if (usedCells.has(key)) continue
+    usedCells.add(key)
+    placedIds.add(instance.id)
+    placed.push(instance)
+  }
+  for (const instance of buildings) {
+    if (placedIds.has(instance.id)) continue
+    let assigned: { x: number; y: number } | null = null
+    for (let y = 0; y < FACTORY_GRID_SIZE && !assigned; y++) {
+      for (let x = 0; x < FACTORY_GRID_SIZE; x++) {
+        if (usedCells.has(cellKey(x, y))) continue
+        assigned = { x, y }
+        break
+      }
+    }
+    if (!assigned) continue
+    usedCells.add(cellKey(assigned.x, assigned.y))
+    placed.push({ ...instance, x: assigned.x, y: assigned.y })
+  }
+  const normalizedBuildings = placed.slice(0, MAX_INSTANCES)
   const activeResearch = new Set(
-    buildings.flatMap(instance => instance.slots.map(slot => slot.techId).filter((id): id is TechId => Boolean(id)))
+    normalizedBuildings.flatMap(instance => instance.slots.map(slot => slot.techId).filter((id): id is TechId => Boolean(id)))
   )
   const researchProgress: Record<string, number> = { ...(state.researchProgress ?? {}) }
   for (const techId of Object.keys(researchProgress)) {
@@ -201,7 +229,7 @@ export function normalizeFactoryState(state: PlanetFactory): PlanetFactory {
         }
       : emptyPowerStats(),
     powerPriority: normalizePowerPriority(state.powerPriority),
-    buildings
+    buildings: normalizedBuildings
   }
 }
 
@@ -213,6 +241,76 @@ function nextId(): string {
 
 export function instanceCount(state: PlanetFactory, type: BuildingId): number {
   return state.buildings.filter(b => b.type === type).length
+}
+
+export function cellKey(x: number, y: number): string {
+  return `${x},${y}`
+}
+
+export function isInsideGrid(x: number, y: number): boolean {
+  return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < FACTORY_GRID_SIZE && y < FACTORY_GRID_SIZE
+}
+
+/** 当前已占用格子；excludeId 用于移动建筑时忽略自身 */
+export function occupiedCells(state: PlanetFactory, excludeId?: string): Set<string> {
+  const used = new Set<string>()
+  for (const inst of state.buildings) {
+    if (inst.id === excludeId) continue
+    if (!isInsideGrid(inst.x, inst.y)) continue
+    used.add(cellKey(inst.x, inst.y))
+  }
+  return used
+}
+
+/** 按行优先找第一个空格子；格子满返回 null */
+export function findFreeCell(state: PlanetFactory, excludeId?: string): { x: number; y: number } | null {
+  const used = occupiedCells(state, excludeId)
+  for (let y = 0; y < FACTORY_GRID_SIZE; y++) {
+    for (let x = 0; x < FACTORY_GRID_SIZE; x++) {
+      if (!used.has(cellKey(x, y))) return { x, y }
+    }
+  }
+  return null
+}
+
+/** 目标格是否可放置 */
+export function canPlaceBuilding(state: PlanetFactory, x: number, y: number, excludeId?: string): boolean {
+  if (!isInsideGrid(x, y)) return false
+  return !occupiedCells(state, excludeId).has(cellKey(x, y))
+}
+
+/** 批量移动：先整体校验，再落位（自动排序/框选移动用） */
+export function layoutBuildings(
+  state: PlanetFactory,
+  placements: Array<{ instanceId: string; x: number; y: number }>
+): boolean {
+  const byId = new Map(state.buildings.map(inst => [inst.id, inst]))
+  const moving = new Set<string>()
+  const targetCells = new Set<string>()
+
+  for (const placement of placements) {
+    const inst = byId.get(placement.instanceId)
+    if (!inst || !isInsideGrid(placement.x, placement.y)) return false
+    if (moving.has(inst.id)) return false
+    const key = cellKey(placement.x, placement.y)
+    if (targetCells.has(key)) return false
+    moving.add(inst.id)
+    targetCells.add(key)
+  }
+
+  // 未参与移动的建筑不能被压住
+  for (const inst of state.buildings) {
+    if (moving.has(inst.id)) continue
+    if (isInsideGrid(inst.x, inst.y) && targetCells.has(cellKey(inst.x, inst.y))) return false
+  }
+
+  for (const placement of placements) {
+    const inst = byId.get(placement.instanceId)
+    if (!inst) return false
+    inst.x = placement.x
+    inst.y = placement.y
+  }
+  return true
 }
 
 export function totalLevel(state: PlanetFactory, type: BuildingId): number {
@@ -293,11 +391,18 @@ function gain(state: PlanetFactory, cost: Partial<Record<MaterialId, number>>) {
 }
 
 /** 新建实例 */
-export function addBuilding(state: PlanetFactory, type: BuildingId, level = 1): BuildingInstance | null {
+export function addBuilding(
+  state: PlanetFactory,
+  type: BuildingId,
+  level = 1,
+  x?: number,
+  y?: number
+): BuildingInstance | null {
   const def = BUILDINGS[type]
   if (!def.defaultUnlocked && (!def.unlockedBy || !state.techs.includes(def.unlockedBy))) return null
-  if (instanceCount(state, type) >= MAX_INSTANCES_PER_TYPE) return null
   if (state.buildings.length >= MAX_INSTANCES) return null
+  const position = x !== undefined && y !== undefined ? { x, y } : findFreeCell(state)
+  if (!position || !canPlaceBuilding(state, position.x, position.y)) return null
   const cost = level <= 1 ? newCost(type) : upgradeCost(type, level)
   if (!canAfford(state, cost)) return null
   pay(state, cost)
@@ -309,6 +414,8 @@ export function addBuilding(state: PlanetFactory, type: BuildingId, level = 1): 
     enabled: true,
     slots,
     modules: [],
+    x: position.x,
+    y: position.y,
     coalMode: !def.canElectrify && Boolean(def.coalPerSlot) ? true : undefined,
     powerConfigured: Boolean(def.powerSlots),
     fuelType: type === 'boiler' ? 'coal' : undefined
@@ -318,8 +425,10 @@ export function addBuilding(state: PlanetFactory, type: BuildingId, level = 1): 
 }
 
 /** 免费追加一座建筑实例（任务奖励用，不扣成本，受全星球实例数上限约束） */
-export function grantBuilding(state: PlanetFactory, type: BuildingId, level = 1): boolean {
+export function grantBuilding(state: PlanetFactory, type: BuildingId, level = 1, x?: number, y?: number): boolean {
   if (state.buildings.length >= MAX_INSTANCES) return false
+  const position = x !== undefined && y !== undefined ? { x, y } : findFreeCell(state)
+  if (!position || !canPlaceBuilding(state, position.x, position.y)) return false
   const slots = Array.from({ length: slotsOf(level, type) }, emptySlot)
   state.buildings.push({
     id: nextId(),
@@ -328,6 +437,8 @@ export function grantBuilding(state: PlanetFactory, type: BuildingId, level = 1)
     enabled: true,
     slots,
     modules: [],
+    x: position.x,
+    y: position.y,
     coalMode: !BUILDINGS[type].canElectrify && Boolean(BUILDINGS[type].coalPerSlot) ? true : undefined,
     powerConfigured: Boolean(BUILDINGS[type].powerSlots),
     fuelType: type === 'boiler' ? 'coal' : undefined
@@ -384,6 +495,52 @@ export function removeBuilding(state: PlanetFactory, instanceId: string): boolea
   for (const m of inst.modules) state.stock[moduleCount[m]] = (state.stock[moduleCount[m]] ?? 0) + 1
   state.buildings.splice(idx, 1)
   return true
+}
+
+/** 移动单座建筑到指定格子 */
+export function moveBuilding(state: PlanetFactory, instanceId: string, x: number, y: number): boolean {
+  const inst = state.buildings.find(b => b.id === instanceId)
+  if (!inst || !canPlaceBuilding(state, x, y, instanceId)) return false
+  inst.x = x
+  inst.y = y
+  return true
+}
+
+export type BuildingBatchAction = 'enable' | 'disable' | 'clearSlots' | 'demolish'
+
+/** 对一组实例执行批量操作；返回实际处理的实例数 */
+export function batchBuildings(state: PlanetFactory, ids: string[], action: BuildingBatchAction): number {
+  const validIds = [...new Set(ids)].filter(id => state.buildings.some(inst => inst.id === id))
+  if (validIds.length === 0) return 0
+
+  if (action === 'demolish') {
+    for (const id of validIds) removeBuilding(state, id)
+    return validIds.length
+  }
+
+  for (const id of validIds) {
+    const inst = state.buildings.find(building => building.id === id)
+    if (!inst) continue
+    if (action === 'enable') {
+      inst.enabled = true
+      continue
+    }
+    if (action === 'disable') {
+      inst.enabled = false
+      continue
+    }
+    for (const slot of inst.slots) {
+      if (slot.techId) delete state.researchProgress[slot.techId]
+      slot.recipeId = null
+      slot.powerMachine = undefined
+      slot.techId = undefined
+      slot.outputItem = undefined
+      slot.progress = 0
+      slot.productivityCarry = 0
+      slot.status = 'idle'
+    }
+  }
+  return validIds.length
 }
 
 /** 分配槽位配方 */

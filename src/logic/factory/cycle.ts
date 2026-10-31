@@ -75,7 +75,9 @@ export function resetFactory(
         level: inst.level,
         enabled: true,
         slots: Array.from({ length: Math.max(1, inst.level) }, () => ({ recipeId: null, progress: 0, status: 'idle' as const })),
-        modules: []
+        modules: [],
+        x: inst.x ?? 0,
+        y: inst.y ?? 0
       }
     ]
   }

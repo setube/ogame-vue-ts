@@ -6,8 +6,12 @@ import assert from 'node:assert/strict'
 import {
   addBuilding,
   assignRecipe,
+  batchBuildings,
   createFactoryState,
   grantBuilding,
+  layoutBuildings,
+  moveBuilding,
+  normalizeFactoryState,
   setOreSlot,
   setSlot,
   tickFactory,
@@ -17,7 +21,7 @@ import {
   upgradeDeltaCost
 } from '@/logic/factory/engine'
 import type { FactoryContext } from '@/logic/factory/engine'
-import { DAY_SECONDS, NIGHT_SECONDS } from '@/config/factory/balance'
+import { DAY_SECONDS, MAX_INSTANCES, NIGHT_SECONDS } from '@/config/factory/balance'
 import { equipAccount, equipmentEffects, unequipAccount } from '@/logic/factory/equipment'
 import { createFactoryAccount, tickFactoryAccount } from '@/logic/factory/account'
 import { applyTemplateAccount, bindTechAccount, cancelResearchAccount, saveTemplateAccount } from '@/logic/factory/actions'
@@ -114,6 +118,66 @@ function ctx(now = 0): FactoryContext {
   assert.equal(lab.slots[0]!.techId, undefined, '取消后槽位应释放')
   assert.equal(account.factory.researchProgress.power, undefined, '取消后研究进度应清空')
   assert.ok(bindTechAccount(account, lab.id, 0, 'power'), '取消后可以重新研究同一科技')
+}
+
+// ---------- 0.75 36×36 格子布局：坐标、碰撞、移动、批量与旧存档补位 ----------
+{
+  assert.equal(MAX_INSTANCES, 36 * 36, '实体总数上限应与 36×36 格子一致')
+  const state = createFactoryState('standard')
+  state.stock.ironPlate = 2000
+  state.stock.stone = 1000
+  const mineA = addBuilding(state, 'mine')!
+  const mineB = addBuilding(state, 'mine')!
+  assert.equal(mineA.x, 0, '首座建筑应落在 (0,0)')
+  assert.equal(mineA.y, 0, '首座建筑应落在 (0,0)')
+  assert.equal(mineB.x, 1, '第二座建筑应自动顺延到 (1,0)')
+  assert.equal(addBuilding(state, 'mine', 1, 0, 0), null, '已占用格子不能重复建造')
+
+  const assembler = addBuilding(state, 'assembler', 1, 5, 7)!
+  assert.equal(assembler.x, 5, '应能指定格子坐标')
+  assert.equal(assembler.y, 7, '应能指定格子坐标')
+  assert.equal(moveBuilding(state, assembler.id, 6, 7), true, '应能移动到空格')
+  assert.equal(moveBuilding(state, assembler.id, 0, 0), false, '不能移动到已占用格')
+
+  assert.equal(
+    layoutBuildings(state, [
+      { instanceId: mineA.id, x: 2, y: 2 },
+      { instanceId: mineB.id, x: 3, y: 2 }
+    ]),
+    true,
+    '应能批量落位'
+  )
+  assert.equal(mineA.x, 2, '批量落位后坐标应更新')
+  assert.equal(mineB.x, 3, '批量落位后坐标应更新')
+  assert.equal(
+    layoutBuildings(state, [
+      { instanceId: mineA.id, x: 2, y: 2 },
+      { instanceId: mineB.id, x: 2, y: 2 }
+    ]),
+    false,
+    '批量落位不能互相重叠'
+  )
+
+  assert.equal(batchBuildings(state, [mineA.id, mineB.id], 'disable'), 2, '应能批量停用')
+  assert.equal(mineA.enabled, false, '批量停用应生效')
+  assert.equal(batchBuildings(state, [mineA.id], 'demolish'), 1, '应能批量拆除')
+  assert.ok(!state.buildings.some(inst => inst.id === mineA.id), '拆除后实例应移除')
+
+  const legacy = createFactoryState('standard')
+  legacy.stock.ironPlate = 100
+  legacy.stock.stone = 100
+  const oldMine = addBuilding(legacy, 'mine')!
+  delete (oldMine as { x?: number }).x
+  delete (oldMine as { y?: number }).y
+  const normalized = normalizeFactoryState(legacy)
+  assert.equal(normalized.buildings[0]!.x, 0, '旧存档建筑应补到 (0,0)')
+  assert.equal(normalized.buildings[0]!.y, 0, '旧存档建筑应补到 (0,0)')
+
+  const full = createFactoryState('standard')
+  for (let i = 0; i < MAX_INSTANCES; i++) assert.ok(grantBuilding(full, 'mine'), `第 ${i + 1} 座建筑应能放下`)
+  assert.equal(full.buildings.length, MAX_INSTANCES, '应能放满 36×36 格')
+  assert.equal(new Set(full.buildings.map(inst => `${inst.x},${inst.y}`)).size, MAX_INSTANCES, '格子坐标不应重复')
+  assert.equal(grantBuilding(full, 'mine'), false, '格子满后不能再建造')
 }
 
 // ---------- 0.8 升级扣除必须与展示的增量成本一致 ----------

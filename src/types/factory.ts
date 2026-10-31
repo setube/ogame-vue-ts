@@ -318,6 +318,9 @@ export interface BuildingInstance {
   enabled: boolean
   slots: Slot[]
   modules: ModuleType[]
+  /** 36×36 生产格子图坐标（左上角，0 起） */
+  x: number
+  y: number
   /** 燃煤驱动标记，仅矿井与装配机可切换 */
   coalMode?: boolean
   /** 火力发电厂当前燃料 */

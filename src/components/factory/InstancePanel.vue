@@ -7,6 +7,7 @@
             <FactoryIcon :id="instance.type" size="md" class="text-foreground" />
             {{ def.name }}
             <Badge variant="secondary">Lv {{ instance.level }}</Badge>
+            <Badge variant="outline" class="text-[10px] font-normal">格 ({{ instance.x }}, {{ instance.y }})</Badge>
             <Badge v-if="instance.type === 'lab'" variant="outline" class="text-[10px] font-normal">
               研究速度 ×{{ labSpeed.toFixed(2) }}
             </Badge>
