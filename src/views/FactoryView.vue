@@ -288,7 +288,16 @@
           槽位 {{ activeSlotCount(tooltipInstance) }} / {{ tooltipInstance.slots.length }}
           <span v-if="tooltipInstance.modules.length"> · 模块 {{ tooltipInstance.modules.length }}</span>
         </div>
-        <div v-if="tooltipRecipeNames.length" class="mt-1 truncate text-[10px] text-foreground/80">{{ tooltipRecipeNames.join(' · ') }}</div>
+        <div class="mt-1.5 grid grid-cols-8 gap-0.5">
+          <div
+            v-for="(slot, index) in tooltipSlotCells"
+            :key="index"
+            class="flex h-5 items-center justify-center rounded border"
+            :class="slotCellClass(slot)"
+          >
+            <FactoryIcon v-if="slotIconId(slot)" :id="slotIconId(slot)!" size="xs" />
+          </div>
+        </div>
         <div class="mt-1.5 flex items-center justify-between border-t pt-1 text-[9px] text-muted-foreground">
           <span>双击打开配置</span>
           <span>右键更多</span>
@@ -432,7 +441,7 @@
   import { RECIPES } from '@/config/factory/recipes'
   import { TECH_MAP } from '@/config/factory/techs'
   import { isInsideGrid, storageCap } from '@/logic/factory/engine'
-  import type { BuildingId, BuildingInstance, MaterialId, ModuleType, PowerMachine } from '@/types/factory'
+  import type { BuildingId, BuildingInstance, MaterialId, ModuleType, PowerMachine, Slot } from '@/types/factory'
 
   const props = defineProps<{ embedded?: boolean }>()
   const store = useFactoryStore()
@@ -690,23 +699,35 @@
     if (typeof window === 'undefined') return {}
     return {
       left: `${Math.max(8, Math.min(tooltipPoint.value.x + 14, window.innerWidth - 252))}px`,
-      top: `${Math.max(8, Math.min(tooltipPoint.value.y + 14, window.innerHeight - 150))}px`
+      top: `${Math.max(8, Math.min(tooltipPoint.value.y + 14, window.innerHeight - 210))}px`
     }
   })
-  const tooltipRecipeNames = computed(() => {
-    const inst = tooltipInstance.value
-    if (!inst) return []
-    const names = new Set<string>()
-    for (const slot of inst.slots) {
-      if (slot.recipeId) {
-        const recipe = RECIPE_MAP[slot.recipeId]
-        if (recipe) names.add(recipe.name)
-        else if (MATERIALS[slot.recipeId as MaterialId]) names.add(MATERIALS[slot.recipeId as MaterialId].name)
-      }
-      if (slot.techId) names.add(TECH_MAP[slot.techId]?.name ?? slot.techId)
-    }
-    return [...names].slice(0, 4)
+  const tooltipSlotCells = computed<Array<Slot | null>>(() => {
+    const cells: Array<Slot | null> = (tooltipInstance.value?.slots ?? []).slice(0, 16)
+    while (cells.length < 16) cells.push(null)
+    return cells
   })
+
+  function slotIconId(slot: Slot | null): string | null {
+    if (!slot) return null
+    if (slot.recipeId) {
+      if (MATERIALS[slot.recipeId as MaterialId]) return slot.recipeId
+      const recipe = RECIPE_MAP[slot.recipeId]
+      const output = recipe ? Object.keys(recipe.outputs)[0] : undefined
+      return output ?? slot.outputItem ?? null
+    }
+    if (slot.techId) return 'automationPack'
+    if (slot.powerMachine) return slot.powerMachine
+    return null
+  }
+
+  function slotCellClass(slot: Slot | null): string {
+    if (!slot) return 'border-dashed border-border/40 bg-muted/10'
+    if (slot.recipeId) return 'border-primary/30 bg-primary/10'
+    if (slot.techId) return 'border-sky-500/30 bg-sky-500/10'
+    if (slot.powerMachine) return 'border-amber-500/30 bg-amber-500/10'
+    return 'border-border/50 bg-muted/20'
+  }
   const contextMenuInstance = computed(() => (contextMenu.value ? buildings.value.find(inst => inst.id === contextMenu.value!.instanceId) ?? null : null))
   const contextSelectionTargets = computed(() => {
     const data = clipboard.value
