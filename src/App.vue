@@ -197,23 +197,7 @@
 
     <!-- 主内容区 -->
     <SidebarInset>
-      <div class="flex h-[100svh] flex-col" :class="isFactoryPage ? '' : 'pt-[60px]'">
-        <!-- 顶部资源栏 - 固定定位；生产页改用右下角统计按钮 -->
-        <header
-          v-if="planet && !isFactoryPage"
-          ref="header"
-          class="fixed top-0 right-0 left-0 z-40 bg-card border-b px-4 sm:px-6 shadow-md"
-          :class="[
-            sidebarOpen ? 'md:left-[var(--sidebar-width)]' : 'md:left-[var(--sidebar-width-icon)]',
-            'py-3'
-          ]"
-        >
-          <div class="flex items-center gap-2 sm:gap-3">
-            <SidebarTrigger class="h-9 w-9 shrink-0 [&_svg]:h-5 [&_svg]:w-5" data-tutorial="mobile-menu" />
-            <ResourceBar :sidebar-open="sidebarOpen" class="min-w-0 flex-1" />
-          </div>
-        </header>
-
+      <div class="flex h-[100svh] flex-col">
         <!-- 内容区域 -->
         <main class="min-h-0 flex-1">
           <Transition name="page" mode="out-in">
@@ -245,10 +229,15 @@
       </div>
     </SidebarInset>
 
+    <!-- 非基地页的移动端侧栏入口（基地页由各标题卡提供） -->
+    <div v-if="showFloatingSidebarTrigger" class="fixed left-3 top-3 z-50 md:hidden">
+      <SidebarTrigger class="h-8 w-8 bg-card shadow-sm" data-tutorial="mobile-menu" />
+    </div>
+
     <!-- 右下角固定通知按钮 -->
     <div class="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
-      <!-- 生产页：资源/生产统计（替代顶部资源栏） -->
-      <FactoryStatsButton v-if="isFactoryPage" />
+      <!-- 资源/生产统计：全站唯一入口 -->
+      <FactoryStatsButton />
 
       <!-- 返回顶部 -->
       <BackToTop />
@@ -361,7 +350,6 @@
     SidebarProvider,
     SidebarTrigger
   } from '@/components/ui/sidebar'
-  import ResourceBar from '@/components/layout/ResourceBar.vue'
   import { LOGO_URL } from '@/config/assets'
   import {
     AlertDialog,
@@ -461,10 +449,7 @@
 
   // 判断是否为首页
   const isHomePage = computed(() => router.currentRoute.value.path === '/')
-  const isFactoryPage = computed(() => {
-    const current = router.currentRoute.value
-    return current.path === '/base' && String(current.query.tab ?? 'factory') === 'factory'
-  })
+  const showFloatingSidebarTrigger = computed(() => !['/base', '/overview', '/settings'].includes(router.currentRoute.value.path))
 
   // 定义 planet computed（需要在 watch 之前定义）
   const planet = computed(() => gameStore.currentPlanet)

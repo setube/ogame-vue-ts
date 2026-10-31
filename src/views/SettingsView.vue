@@ -1,8 +1,13 @@
 <template>
   <div class="container mx-auto p-4 sm:p-6 space-y-6">
-    <div class="flex items-center justify-end">
-      <Button variant="outline" size="sm" @click="router.push('/')">
-        <LayoutGrid class="mr-2 h-4 w-4" />
+    <div class="flex flex-wrap items-center gap-2 rounded-xl border bg-gradient-to-br from-primary/[0.09] via-card to-card px-2.5 py-1.5">
+      <SidebarTrigger class="h-7 w-7 shrink-0 [&_svg]:h-4 [&_svg]:w-4" data-tutorial="mobile-menu" />
+      <div class="flex h-7 w-7 items-center justify-center rounded-lg border border-primary/15 bg-primary/10 text-primary">
+        <Settings2 class="h-4 w-4" />
+      </div>
+      <span class="text-sm font-semibold">{{ t('nav.settings') }}</span>
+      <Button variant="outline" size="sm" class="ml-auto h-7 text-[10px]" @click="router.push('/')">
+        <LayoutGrid class="mr-1.5 h-3.5 w-3.5" />
         {{ t('online.mainMenu') }}
       </Button>
     </div>
@@ -389,6 +394,7 @@
   import { useI18n } from '@/composables/useI18n'
   import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
   import { Button } from '@/components/ui/button'
+  import { SidebarTrigger } from '@/components/ui/sidebar'
   import { Switch } from '@/components/ui/switch'
   import { Label } from '@/components/ui/label'
   import {

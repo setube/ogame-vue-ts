@@ -1,20 +1,22 @@
 <template>
   <div :class="props.embedded ? 'flex h-full min-h-0 flex-col gap-2 overflow-hidden' : 'container mx-auto flex h-[calc(100svh-3.75rem)] flex-col gap-3 overflow-hidden p-4 sm:p-6'">
-    <!-- 紧凑标题栏：生产页优先把高度留给 36×36 格子图 -->
-    <div class="flex shrink-0 flex-wrap items-center gap-2 rounded-xl border bg-gradient-to-br from-primary/[0.09] via-card to-card px-2.5 py-1.5">
-      <SidebarTrigger class="h-7 w-7 shrink-0 [&_svg]:h-4 [&_svg]:w-4" />
-      <div class="flex items-center gap-2">
-        <div class="flex h-7 w-7 items-center justify-center rounded-lg border border-primary/15 bg-primary/10 text-primary">
-          <Factory class="h-4 w-4" />
-        </div>
-        <span class="text-sm font-semibold">生产中心</span>
-      </div>
-      <Badge variant="outline" class="text-[10px]">{{ runningCount }} 运行中</Badge>
-      <Badge variant="outline" class="text-[10px]">实体 {{ buildings.length }} / {{ MAX_INSTANCES }}</Badge>
-      <span class="hidden items-center gap-1 text-[10px] text-muted-foreground sm:flex"><Zap class="h-3 w-3 text-amber-500" />{{ formatPower(totalUsed) }} / {{ formatPower(totalInstalled) }}</span>
-      <span class="hidden items-center gap-1 text-[10px] text-muted-foreground md:flex"><Warehouse class="h-3 w-3 text-sky-500" />{{ formatNumber(storage) }}</span>
-      <span class="hidden items-center gap-1 text-[10px] text-muted-foreground lg:flex"><FlaskConical class="h-3 w-3 text-emerald-500" />{{ store.factory.techs.length }} / 42</span>
-      <div class="ml-auto flex flex-wrap items-center gap-1">
+    <!-- 紧凑标题栏：与科技/前线等页面共用 -->
+    <FactoryPageHeader
+      class="shrink-0"
+      title="生产中心"
+      description="36×36 格子生产区：选择左侧建筑后点击空格放置；拖拽空白框选，Shift 多选，双击建筑打开配置。"
+      :icon="Factory"
+    >
+      <template #badges>
+        <Badge variant="outline" class="text-[10px]">{{ runningCount }} 运行中</Badge>
+        <Badge variant="outline" class="text-[10px]">实体 {{ buildings.length }} / {{ MAX_INSTANCES }}</Badge>
+      </template>
+      <template #stats>
+        <span class="hidden items-center gap-1 text-[10px] text-muted-foreground sm:flex"><Zap class="h-3 w-3 text-amber-500" />{{ formatPower(totalUsed) }} / {{ formatPower(totalInstalled) }}</span>
+        <span class="hidden items-center gap-1 text-[10px] text-muted-foreground md:flex"><Warehouse class="h-3 w-3 text-sky-500" />{{ formatNumber(storage) }}</span>
+        <span class="hidden items-center gap-1 text-[10px] text-muted-foreground lg:flex"><FlaskConical class="h-3 w-3 text-emerald-500" />{{ store.factory.techs.length }} / 42</span>
+      </template>
+      <template #actions>
         <FactoryToolDialog label="配给" title="配给优先级" :icon="ListOrdered">
           <FactoryPriority bare />
         </FactoryToolDialog>
@@ -24,8 +26,8 @@
         <FactoryToolDialog label="诊断" title="生产诊断" :icon="Activity">
           <FactoryDiagnostics bare />
         </FactoryToolDialog>
-      </div>
-    </div>
+      </template>
+    </FactoryPageHeader>
 
     <div class="flex min-h-0 flex-1 gap-2">
       <!-- 建筑库 -->
@@ -119,6 +121,12 @@
             <Button size="sm" variant="outline" class="h-6 gap-1 px-2 text-[10px]" :title="paletteVisible ? '收起建筑库' : '展开建筑库'" @click="togglePalette">
               <LayoutGrid class="h-3 w-3" />建筑库
             </Button>
+            <Button size="sm" :variant="tool === 'select' ? 'secondary' : 'ghost'" class="h-6 gap-1 px-2 text-[10px]" title="框选/放置模式" @click="tool = 'select'">
+              <MousePointer2 class="h-3 w-3" />选择
+            </Button>
+            <Button size="sm" :variant="tool === 'pan' ? 'secondary' : 'ghost'" class="h-6 gap-1 px-2 text-[10px]" title="拖动平移画布" @click="tool = 'pan'">
+              <Hand class="h-3 w-3" />平移
+            </Button>
             <Badge variant="secondary" class="h-6 gap-1 text-[10px]">
               <Check class="h-3 w-3" />已选 {{ selectedIds.length }}
             </Badge>
@@ -147,9 +155,27 @@
             <Button size="sm" variant="outline" class="h-6 gap-1 px-2 text-[10px]" :disabled="buildings.length === 0" @click="autoSort">
               <Move class="h-3 w-3" />自动整理
             </Button>
+            <Button size="sm" variant="outline" class="h-6 gap-1 px-2 text-[10px]" :disabled="selectedIds.length === 0" @click="batchConfigOpen = true">
+              <Settings2 class="h-3 w-3" />批量配置
+            </Button>
+            <Button size="sm" variant="outline" class="h-6 gap-1 px-2 text-[10px]" :disabled="selectedIds.length === 0" @click="batchUpgrade">
+              <ArrowUpCircle class="h-3 w-3" />批量升级
+            </Button>
             <Button v-if="selectedBuildings.length === 1" size="sm" variant="outline" class="h-6 px-2 text-[10px]" @click="openSelected">
               配置
             </Button>
+            <div class="ml-auto flex items-center gap-0.5">
+              <Button size="sm" variant="ghost" class="h-6 w-6 p-0" title="缩小" @click="zoomBy(-4)">
+                <ZoomOut class="h-3.5 w-3.5" />
+              </Button>
+              <span class="w-9 text-center text-[10px] tabular-nums text-muted-foreground">{{ zoomPercent }}%</span>
+              <Button size="sm" variant="ghost" class="h-6 w-6 p-0" title="放大" @click="zoomBy(4)">
+                <ZoomIn class="h-3.5 w-3.5" />
+              </Button>
+              <Button size="sm" variant="ghost" class="h-6 gap-1 px-1.5 text-[10px]" title="完整显示 36×36" @click="fitGrid">
+                <Scan class="h-3 w-3" />全览
+              </Button>
+            </div>
           </div>
 
           <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
@@ -160,62 +186,73 @@
               </button>
             </span>
             <span v-if="hoverCell" class="tabular-nums">坐标 ({{ hoverCell.x }}, {{ hoverCell.y }})</span>
-            <span>左键选择 · Shift 多选 · 空白拖动框选 · 方向键移动 · 双击配置 · Esc 取消</span>
+            <span>左键选择 · Shift 多选 · 空白拖动框选 · 方向键移动 · 空格/平移模式拖动 · 滚轮缩放 · 双击配置 · Esc 取消</span>
           </div>
         </div>
 
-        <!-- 36×36 格子图 -->
-        <Card class="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <CardContent class="flex min-h-0 flex-1 p-1">
-            <div ref="gridScroll" class="relative flex h-full min-h-0 w-full items-center justify-center overflow-hidden rounded-lg border bg-muted/20 p-1">
-              <div
-                ref="gridEl"
-                class="relative touch-none select-none"
-                :style="gridStyle"
-                role="grid"
-                aria-label="36×36 生产格子图"
-                @pointerdown="onGridPointerDown"
-                @pointermove="onGridPointerMove"
-                @pointerup="onGridPointerUp"
-                @pointercancel="resetPointer"
-                @pointerleave="hoverCell = null"
-                @contextmenu.prevent
-              >
-                <button
-                  v-for="inst in visibleBuildings"
-                  :key="inst.id"
-                  type="button"
-                  class="absolute z-10 flex flex-col items-center justify-center gap-0.5 overflow-hidden rounded-md border text-[9px] leading-none transition-colors [&_img]:max-h-full [&_img]:max-w-full"
-                  :class="[statusClass(inst), selectedSet.has(inst.id) ? 'ring-2 ring-primary ring-offset-1 ring-offset-background' : '']"
-                  :style="buildingStyle(inst)"
-                  :title="buildingTitle(inst)"
-                  @pointerdown.stop="onBuildingPointerDown(inst, $event)"
-                  @dblclick.stop="openPanel(inst)"
-                >
-                  <FactoryIcon :id="inst.type" :size="cellSize >= 26 ? 'md' : cellSize >= 16 ? 'sm' : 'xs'" />
-                  <span v-if="cellSize >= 26" class="tabular-nums opacity-80">Lv{{ inst.level }}</span>
-                  <span class="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full" :class="statusDotClass(inst)" />
-                </button>
+        <!-- 36×36 格子画布：不套外层 Card，直接铺满剩余空间 -->
+        <div
+          ref="gridScroll"
+          class="relative min-h-0 flex-1 touch-none select-none overflow-hidden bg-muted/10"
+          style="background-image: radial-gradient(color-mix(in srgb, var(--border) 45%, transparent) 1px, transparent 1px); background-size: 24px 24px"
+          :class="panMode ? (panning ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'"
+          @pointerdown="onCanvasPointerDown"
+          @pointermove="onCanvasPointerMove"
+          @pointerup="onCanvasPointerUp"
+          @pointercancel="onCanvasPointerUp"
+          @pointerleave="onCanvasPointerLeave"
+          @wheel.prevent="onCanvasWheel"
+          @contextmenu.prevent
+        >
+          <div
+            ref="gridEl"
+            class="absolute left-0 top-0 touch-none select-none will-change-transform"
+            :style="gridStyle"
+            role="grid"
+            aria-label="36×36 生产格子图"
+          >
+            <button
+              v-for="inst in visibleBuildings"
+              :key="inst.id"
+              type="button"
+              class="absolute z-10 flex flex-col items-center justify-center gap-0.5 overflow-hidden rounded-md border text-[9px] leading-none transition-colors [&_img]:max-h-full [&_img]:max-w-full"
+              :class="[statusClass(inst), selectedSet.has(inst.id) ? 'ring-2 ring-primary ring-offset-1 ring-offset-background' : '']"
+              :style="buildingStyle(inst)"
+              :title="buildingTitle(inst)"
+              @pointerdown="onBuildingPointerDown(inst, $event)"
+              @dblclick.stop="openPanel(inst)"
+            >
+              <FactoryIcon :id="inst.type" :size="cellSize >= 26 ? 'md' : cellSize >= 16 ? 'sm' : 'xs'" />
+              <span v-if="cellSize >= 26" class="tabular-nums opacity-80">Lv{{ inst.level }}</span>
+              <span class="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full" :class="statusDotClass(inst)" />
+            </button>
 
-                <div v-if="marquee" class="pointer-events-none absolute z-20 border-2 border-primary bg-primary/10" :style="marqueeStyle" />
-                <div v-if="selectedType && hoverCell" class="pointer-events-none absolute z-20 border-2 border-primary/70 bg-primary/10" :style="hoverStyle" />
+            <div v-if="marquee" class="pointer-events-none absolute z-20 border-2 border-primary bg-primary/10" :style="marqueeStyle" />
+            <div v-if="selectedType && hoverCell" class="pointer-events-none absolute z-20 border-2 border-primary/70 bg-primary/10" :style="hoverStyle" />
+          </div>
 
-                <div
-                  v-if="buildings.length === 0 && !selectedType"
-                  class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center p-6 text-center"
-                >
-                  <div class="rounded-lg border border-dashed bg-background/80 px-4 py-3 text-xs text-muted-foreground">
-                    {{ paletteVisible ? '从左侧建筑库选择一种建筑，然后点击格子开始建造' : '点击工具栏「建筑库」选择建筑，然后点击格子开始建造' }}
-                  </div>
-                </div>
-              </div>
+          <div
+            v-if="buildings.length === 0 && !selectedType"
+            class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center p-6 text-center"
+          >
+            <div class="rounded-lg border border-dashed bg-background/80 px-4 py-3 text-xs text-muted-foreground">
+              {{ paletteVisible ? '从左侧建筑库选择一种建筑，然后点击格子开始建造' : '点击工具栏「建筑库」选择建筑，然后点击格子开始建造' }}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     </div>
 
     <InstancePanel v-model:open="panelOpen" :instance-id="activeId" />
+    <BatchConfigDialog
+      v-model:open="batchConfigOpen"
+      :buildings="selectedBuildings"
+      @recipe="batchRecipe"
+      @ore="batchOre"
+      @module="batchModule"
+      @copy="batchCopyConfig"
+      @upgrade="batchUpgrade"
+    />
 
     <AlertDialog :open="demolishOpen" @update:open="demolishOpen = $event">
       <AlertDialogContent>
@@ -239,28 +276,34 @@
   import { toast } from 'vue-sonner'
   import {
     Activity,
+    ArrowUpCircle,
     Check,
     Eraser,
     Factory,
     FlaskConical,
+    Hand,
     LayoutGrid,
     LayoutTemplate,
     ListOrdered,
     Lock,
+    MousePointer2,
     Move,
     Plus,
     Power,
     PowerOff,
+    Scan,
     Search,
+    Settings2,
     Trash2,
     Warehouse,
     X,
-    Zap
+    Zap,
+    ZoomIn,
+    ZoomOut
   } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-  import { SidebarTrigger } from '@/components/ui/sidebar'
   import { Input } from '@/components/ui/input'
   import {
     AlertDialog,
@@ -273,6 +316,8 @@
     AlertDialogTitle
   } from '@/components/ui/alert-dialog'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
+  import FactoryPageHeader from '@/components/factory/FactoryPageHeader.vue'
+  import BatchConfigDialog from '@/components/factory/BatchConfigDialog.vue'
   import MaterialToken from '@/components/factory/MaterialToken.vue'
   import InstancePanel from '@/components/factory/InstancePanel.vue'
   import FactoryDiagnostics from '@/components/factory/FactoryDiagnostics.vue'
@@ -281,11 +326,12 @@
   import FactoryToolDialog from '@/components/factory/FactoryToolDialog.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { BUILDINGS, BUILDING_GROUP, FACTORY_GRID_SIZE, MAX_INSTANCES } from '@/config/factory'
+  import { RECIPE_MAP } from '@/config/factory/recipes'
   import { MATERIALS } from '@/config/factory/materials'
   import { RECIPES } from '@/config/factory/recipes'
   import { TECH_MAP } from '@/config/factory/techs'
   import { storageCap } from '@/logic/factory/engine'
-  import type { BuildingId, BuildingInstance, MaterialId } from '@/types/factory'
+  import type { BuildingId, BuildingInstance, MaterialId, ModuleType } from '@/types/factory'
 
   const props = defineProps<{ embedded?: boolean }>()
   const store = useFactoryStore()
@@ -406,6 +452,7 @@
   }
 
   function onBuildingPointerDown(inst: BuildingInstance, event: PointerEvent): void {
+    if (panMode.value || event.button === 1 || event.button === 2) return
     event.stopPropagation()
     if (event.button !== 0) return
     if (event.shiftKey || event.metaKey || event.ctrlKey) {
@@ -441,20 +488,33 @@
     if (first) openPanel(first)
   }
 
-  /* ------------------------------- 格子图 ------------------------------- */
-  const MIN_CELL = 8
-  const MAX_CELL = 44
-  const cellSize = ref(20)
+  /* ------------------------------- 格子画布 ------------------------------- */
+  type CanvasTool = 'select' | 'pan'
+  const MIN_CELL = 6
+  const MAX_CELL = 64
+  const cellSize = ref(24)
+  const tool = ref<CanvasTool>('select')
+  const spaceDown = ref(false)
+  const manualZoom = ref(false)
   const gridScroll = ref<HTMLElement | null>(null)
   const gridEl = ref<HTMLElement | null>(null)
+  const viewportSize = ref({ w: 0, h: 0 })
+  const offset = ref({ x: 0, y: 0 })
+  const panning = ref<{ pointerId: number; startX: number; startY: number; originX: number; originY: number } | null>(null)
   const hoverCell = ref<{ x: number; y: number } | null>(null)
   const marqueeStart = ref<{ x: number; y: number } | null>(null)
   const marqueeEnd = ref<{ x: number; y: number } | null>(null)
 
   const gridPixels = computed(() => gridSize * cellSize.value)
+  const fitCell = computed(() => Math.max(MIN_CELL, Math.floor(Math.min(viewportSize.value.w, viewportSize.value.h) / gridSize)))
+  const coverCell = computed(() => Math.max(MIN_CELL, Math.ceil(Math.max(viewportSize.value.w, viewportSize.value.h) / gridSize)))
+  const zoomPercent = computed(() => Math.max(100, Math.round((cellSize.value / fitCell.value) * 100)))
+  const panMode = computed(() => tool.value === 'pan' || spaceDown.value)
+
   const gridStyle = computed(() => ({
     width: `${gridPixels.value}px`,
     height: `${gridPixels.value}px`,
+    transform: `translate3d(${offset.value.x}px, ${offset.value.y}px, 0)`,
     backgroundImage: [
       'linear-gradient(to right, color-mix(in srgb, var(--border) 90%, transparent) 1px, transparent 1px)',
       'linear-gradient(to bottom, color-mix(in srgb, var(--border) 90%, transparent) 1px, transparent 1px)',
@@ -516,7 +576,7 @@
     }
   })
 
-  function cellFromEvent(event: PointerEvent): { x: number; y: number } | null {
+  function cellFromEvent(event: PointerEvent | WheelEvent): { x: number; y: number } | null {
     const el = gridEl.value
     if (!el) return null
     const rect = el.getBoundingClientRect()
@@ -524,6 +584,153 @@
     const y = Math.floor((event.clientY - rect.top) / cellSize.value)
     if (x < 0 || y < 0 || x >= gridSize || y >= gridSize) return null
     return { x, y }
+  }
+
+  /** 限制平移：小于视口时居中，大于视口时不允许拖出空白 */
+  function clampOffset(x: number, y: number): { x: number; y: number } {
+    const vw = viewportSize.value.w
+    const vh = viewportSize.value.h
+    const size = gridPixels.value
+    const nextX = size <= vw ? (vw - size) / 2 : Math.min(0, Math.max(vw - size, x))
+    const nextY = size <= vh ? (vh - size) / 2 : Math.min(0, Math.max(vh - size, y))
+    return { x: nextX, y: nextY }
+  }
+
+  function applyOffset(x: number, y: number): void {
+    offset.value = clampOffset(x, y)
+  }
+
+  function updateViewport(): void {
+    const el = gridScroll.value
+    if (!el) return
+    viewportSize.value = { w: el.clientWidth, h: el.clientHeight }
+    if (!manualZoom.value) {
+      cellSize.value = fitCell.value
+      offset.value = clampOffset(0, 0)
+      return
+    }
+    cellSize.value = Math.max(fitCell.value, Math.min(MAX_CELL, cellSize.value))
+    offset.value = clampOffset(offset.value.x, offset.value.y)
+  }
+
+  /** 适应画布：完整显示 36×36 */
+  function fitGrid(): void {
+    const el = gridScroll.value
+    if (!el) return
+    viewportSize.value = { w: el.clientWidth, h: el.clientHeight }
+    manualZoom.value = false
+    cellSize.value = fitCell.value
+    offset.value = clampOffset(0, 0)
+  }
+
+  /** 默认铺满画布：避免出现大面积不可点击的空白边 */
+  function coverCanvas(): void {
+    const el = gridScroll.value
+    if (!el) return
+    viewportSize.value = { w: el.clientWidth, h: el.clientHeight }
+    manualZoom.value = true
+    cellSize.value = coverCell.value
+    offset.value = clampOffset(0, 0)
+  }
+
+  /** 以锚点为中心缩放，并在缩放后重新夹紧边界 */
+  function zoomTo(nextCell: number, anchorX?: number, anchorY?: number): void {
+    const el = gridScroll.value
+    if (!el) return
+    const rect = el.getBoundingClientRect()
+    const oldCell = cellSize.value
+    const next = Math.max(fitCell.value, Math.min(MAX_CELL, Math.round(nextCell)))
+    if (next === oldCell) return
+    const ax = anchorX ?? rect.left + rect.width / 2
+    const ay = anchorY ?? rect.top + rect.height / 2
+    const gx = (ax - rect.left - offset.value.x) / oldCell
+    const gy = (ay - rect.top - offset.value.y) / oldCell
+    cellSize.value = next
+    manualZoom.value = next > fitCell.value
+    offset.value = clampOffset(ax - rect.left - gx * next, ay - rect.top - gy * next)
+  }
+
+  function zoomBy(delta: number): void {
+    zoomTo(cellSize.value + delta)
+  }
+
+  function onCanvasWheel(event: WheelEvent): void {
+    const factor = Math.exp(-event.deltaY * 0.0015)
+    zoomTo(cellSize.value * factor, event.clientX, event.clientY)
+  }
+
+  function startPan(event: PointerEvent): void {
+    if (!gridScroll.value) return
+    panning.value = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: offset.value.x,
+      originY: offset.value.y
+    }
+    gridScroll.value.setPointerCapture(event.pointerId)
+    event.preventDefault()
+  }
+
+  function onCanvasPointerDown(event: PointerEvent): void {
+    if (event.button === 1 || event.button === 2 || panMode.value) {
+      startPan(event)
+      return
+    }
+    if (event.button !== 0) return
+    const cell = cellFromEvent(event)
+    if (!cell) {
+      // 全览时格子外的画布留白仍可操作：点击空白处清空选择
+      selectedIds.value = []
+      resetPointer()
+      return
+    }
+    hoverCell.value = cell
+    if (selectedType.value) {
+      placeAt(cell.x, cell.y)
+      event.preventDefault()
+      return
+    }
+    marqueeStart.value = cell
+    marqueeEnd.value = cell
+    gridScroll.value?.setPointerCapture(event.pointerId)
+    event.preventDefault()
+  }
+
+  function onCanvasPointerMove(event: PointerEvent): void {
+    if (panning.value) {
+      applyOffset(panning.value.originX + event.clientX - panning.value.startX, panning.value.originY + event.clientY - panning.value.startY)
+      return
+    }
+    const cell = cellFromEvent(event)
+    hoverCell.value = cell
+    if (marqueeStart.value && cell) marqueeEnd.value = cell
+  }
+
+  function onCanvasPointerUp(event: PointerEvent): void {
+    if (panning.value) {
+      if (gridScroll.value?.hasPointerCapture(event.pointerId)) gridScroll.value.releasePointerCapture(event.pointerId)
+      panning.value = null
+      return
+    }
+    const rect = marquee.value
+    if (!rect) {
+      resetPointer()
+      return
+    }
+    const inside = visibleBuildings.value.filter(inst => inst.x >= rect.minX && inst.x <= rect.maxX && inst.y >= rect.minY && inst.y <= rect.maxY)
+    if (event.shiftKey) {
+      const next = new Set(selectedIds.value)
+      for (const inst of inside) next.add(inst.id)
+      selectedIds.value = [...next]
+    } else {
+      selectedIds.value = inside.map(inst => inst.id)
+    }
+    resetPointer()
+  }
+
+  function onCanvasPointerLeave(): void {
+    if (!panning.value) hoverCell.value = null
   }
 
   function placeAt(x: number, y: number): void {
@@ -549,45 +756,6 @@
     }
   }
 
-  function onGridPointerDown(event: PointerEvent): void {
-    if (event.button !== 0) return
-    const cell = cellFromEvent(event)
-    if (!cell) return
-    hoverCell.value = cell
-    if (selectedType.value) {
-      placeAt(cell.x, cell.y)
-      event.preventDefault()
-      return
-    }
-    marqueeStart.value = cell
-    marqueeEnd.value = cell
-    gridEl.value?.setPointerCapture(event.pointerId)
-    event.preventDefault()
-  }
-
-  function onGridPointerMove(event: PointerEvent): void {
-    const cell = cellFromEvent(event)
-    hoverCell.value = cell
-    if (marqueeStart.value && cell) marqueeEnd.value = cell
-  }
-
-  function onGridPointerUp(event: PointerEvent): void {
-    const rect = marquee.value
-    if (!rect) {
-      resetPointer()
-      return
-    }
-    const inside = visibleBuildings.value.filter(inst => inst.x >= rect.minX && inst.x <= rect.maxX && inst.y >= rect.minY && inst.y <= rect.maxY)
-    if (event.shiftKey) {
-      const next = new Set(selectedIds.value)
-      for (const inst of inside) next.add(inst.id)
-      selectedIds.value = [...next]
-    } else {
-      selectedIds.value = inside.map(inst => inst.id)
-    }
-    resetPointer()
-  }
-
   function resetPointer(): void {
     marqueeStart.value = null
     marqueeEnd.value = null
@@ -596,15 +764,7 @@
 
   function togglePalette(): void {
     paletteVisible.value = !paletteVisible.value
-    void nextTick(fitGrid)
-  }
-
-  /** 同时按宽高适配，保证 36×36 完整落在一屏内且不出现滚动条 */
-  function fitGrid(): void {
-    const el = gridScroll.value
-    if (!el) return
-    const available = Math.max(0, Math.min(el.clientWidth, el.clientHeight) - 8)
-    cellSize.value = Math.max(MIN_CELL, Math.min(MAX_CELL, Math.floor(available / gridSize)))
+    void nextTick(updateViewport)
   }
 
   /* ------------------------------- 状态样式 ------------------------------- */
@@ -670,6 +830,7 @@
   const pendingDemolishIds = ref<string[]>([])
   const panelOpen = ref(false)
   const activeId = ref<string | null>(null)
+  const batchConfigOpen = ref(false)
 
   function applyBatch(action: 'enable' | 'disable' | 'clearSlots'): void {
     if (selectedIds.value.length === 0) return
@@ -684,6 +845,93 @@
     if (selectedIds.value.length === 0) return
     pendingDemolishIds.value = [...selectedIds.value]
     demolishOpen.value = true
+  }
+
+  function batchUpgrade(): void {
+    let count = 0
+    for (const inst of selectedBuildings.value) {
+      if (store.upgrade(inst.id).ok) count += 1
+    }
+    if (count > 0) toast.success(`已升级 ${count} 座建筑`)
+    else toast.error('批量升级失败', { description: '材料不足，或所选建筑都已满级' })
+  }
+
+  function batchRecipe(recipeId: string, slotMode: 'all' | 'empty'): void {
+    const recipe = RECIPE_MAP[recipeId]
+    if (!recipe) return
+    let applied = 0
+    let compatible = 0
+    for (const inst of selectedBuildings.value) {
+      const def = BUILDINGS[inst.type]
+      if (!def.categories.includes(recipe.category)) continue
+      compatible += 1
+      for (let index = 0; index < inst.slots.length; index += 1) {
+        if (slotMode === 'empty' && inst.slots[index]!.recipeId !== null) continue
+        if (store.setSlot(inst.id, index, recipeId).ok) applied += 1
+      }
+    }
+    if (applied > 0) toast.success(`已为 ${compatible} 座建筑设置 ${recipe.name}`, { description: `共 ${applied} 个槽位` })
+    else toast.error('批量配方未生效', { description: '所选建筑没有兼容槽位，或配方尚未解锁' })
+  }
+
+  function batchOre(ore: MaterialId): void {
+    let applied = 0
+    for (const inst of selectedBuildings.value) {
+      if (inst.type !== 'mine' && inst.type !== 'waterPump' && inst.type !== 'oilWell' && inst.type !== 'ventValve') continue
+      for (let index = 0; index < inst.slots.length; index += 1) {
+        if (store.assignOre(inst.id, index, ore).ok) applied += 1
+      }
+    }
+    if (applied > 0) toast.success(`已设置 ${applied} 个采掘槽为 ${MATERIALS[ore].name}`)
+    else toast.error('批量矿种未生效', { description: '所选建筑没有可用的采掘槽' })
+  }
+
+  function batchModule(type: ModuleType, count: number): void {
+    let applied = 0
+    for (const inst of selectedBuildings.value) {
+      if (!BUILDINGS[inst.type].moduleSlots) continue
+      if (store.setModule(inst.id, type, count).ok) applied += 1
+    }
+    if (applied > 0) toast.success(`已为 ${applied} 座建筑配置模块`, { description: count > 0 ? '会从仓库扣除对应模块' : '已移除该类型模块' })
+    else toast.error('批量模块未生效', { description: '仓库模块不足，或所选建筑没有模块槽' })
+  }
+
+  function batchCopyConfig(): void {
+    const source = selectedBuildings.value[0]
+    if (!source) return
+    const targets = selectedBuildings.value.filter(inst => inst.id !== source.id && inst.type === source.type)
+    if (targets.length === 0) {
+      toast.error('没有同类型目标', { description: '复制配置只会作用于与第一座建筑同类型的选中建筑' })
+      return
+    }
+    let applied = 0
+    for (const target of targets) {
+      const def = BUILDINGS[target.type]
+      let changed = false
+      const slots = Math.min(source.slots.length, target.slots.length)
+      for (let index = 0; index < slots; index += 1) {
+        const from = source.slots[index]!
+        const to = target.slots[index]!
+        if (from.recipeId) {
+          const result =
+            def.yieldPerSlot || target.type === 'ventValve'
+              ? store.assignOre(target.id, index, from.recipeId as MaterialId).ok
+              : RECIPE_MAP[from.recipeId]
+                ? store.setSlot(target.id, index, from.recipeId).ok
+                : false
+          if (result) changed = true
+        } else if (to.recipeId) {
+          const result = def.yieldPerSlot || target.type === 'ventValve' ? store.assignOre(target.id, index, null).ok : store.setSlot(target.id, index, null).ok
+          if (result) changed = true
+        }
+        if (def.powerSlots && from.powerMachine) {
+          if (store.setPowerMachine(target.id, index, from.powerMachine)) changed = true
+        }
+      }
+      if (changed) applied += 1
+    }
+    if (applied > 0) toast.success(`已把配置复制到 ${applied} 座 ${BUILDINGS[source.type].name}`)
+    else toast.error('复制配置未生效', { description: '目标建筑没有可用的兼容槽位' })
   }
 
   function confirmDemolish(): void {
@@ -732,6 +980,11 @@
   function onKeydown(event: KeyboardEvent): void {
     const target = event.target as HTMLElement | null
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return
+    if (event.code === 'Space') {
+      spaceDown.value = true
+      event.preventDefault()
+      return
+    }
     if (event.key === 'Escape') {
       if (selectedType.value) selectedType.value = null
       else selectedIds.value = []
@@ -768,22 +1021,28 @@
     if (!result.ok) toast.error('无法移动选中建筑', { description: '目标格子越界或已被占用' })
   }
 
+  function onKeyup(event: KeyboardEvent): void {
+    if (event.code === 'Space') spaceDown.value = false
+  }
+
   let resizeObserver: ResizeObserver | null = null
 
   onMounted(() => {
     store.normalize()
     store.touchActivity()
     void nextTick(() => {
-      fitGrid()
-      resizeObserver = new ResizeObserver(fitGrid)
+      coverCanvas()
+      resizeObserver = new ResizeObserver(updateViewport)
       if (gridScroll.value) resizeObserver.observe(gridScroll.value)
     })
     window.addEventListener('keydown', onKeydown)
+    window.addEventListener('keyup', onKeyup)
   })
 
   onUnmounted(() => {
     resizeObserver?.disconnect()
     store.touchActivity()
     window.removeEventListener('keydown', onKeydown)
+    window.removeEventListener('keyup', onKeyup)
   })
 </script>

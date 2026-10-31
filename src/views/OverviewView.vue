@@ -1,42 +1,22 @@
 <template>
   <div v-if="planet" class="w-full space-y-5 p-4 sm:p-6">
-    <!-- 顶部总览 -->
-    <section class="overflow-hidden rounded-2xl border bg-gradient-to-br from-primary/10 via-card to-card p-5 shadow-sm sm:p-6">
-      <div class="flex flex-wrap items-start justify-between gap-4">
-        <div class="min-w-0">
-          <div class="mb-1 flex items-center gap-2 text-[11px] uppercase tracking-widest text-muted-foreground">
-            <Globe class="h-3.5 w-3.5 text-primary" />
-            当前星球
-          </div>
-          <h1 class="truncate text-2xl font-bold tracking-tight sm:text-3xl">{{ planet.name }}</h1>
-          <p class="mt-1 text-xs text-muted-foreground sm:text-sm">
-            [{{ planet.position.galaxy }}:{{ planet.position.system }}:{{ planet.position.position }}]
-            · 第 {{ store.cycle.cycle }} 周目
-          </p>
+    <!-- 紧凑总览标题 -->
+    <section class="relative overflow-hidden rounded-xl border bg-gradient-to-br from-primary/10 via-card to-card px-2.5 py-1.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <SidebarTrigger class="h-7 w-7 shrink-0 [&_svg]:h-4 [&_svg]:w-4" data-tutorial="mobile-menu" />
+        <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-primary/15 bg-primary/10 text-primary">
+          <Globe class="h-4 w-4" />
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <Badge variant="secondary" class="gap-1">
-            <Calendar class="h-3.5 w-3.5" />第 {{ store.cycle.cycle }} 周目
-          </Badge>
-          <Badge variant="outline" class="gap-1">
-            <Zap class="h-3.5 w-3.5 text-emerald-500" />电力 {{ formatPower(totalUsed) }} / {{ formatPower(totalInstalled) }}
-          </Badge>
+        <h1 class="truncate text-sm font-semibold">{{ planet.name }}</h1>
+        <Badge variant="outline" class="text-[10px]">[{{ planet.position.galaxy }}:{{ planet.position.system }}:{{ planet.position.position }}]</Badge>
+        <Badge variant="secondary" class="gap-1 text-[10px]"><Calendar class="h-3 w-3" />第 {{ store.cycle.cycle }} 周目</Badge>
+        <Badge variant="outline" class="gap-1 text-[10px]"><Zap class="h-3 w-3 text-emerald-500" />{{ formatPower(totalUsed) }} / {{ formatPower(totalInstalled) }}</Badge>
+        <div class="ml-auto flex flex-wrap items-center gap-1">
+          <Button size="sm" class="h-7 text-[10px]" @click="go('factory')"><Factory class="mr-1 h-3.5 w-3.5" />进入生产</Button>
+          <Button size="sm" variant="outline" class="h-7 text-[10px]" @click="go('tech')"><FlaskConical class="mr-1 h-3.5 w-3.5" />继续研究</Button>
+          <Button size="sm" variant="outline" class="h-7 text-[10px]" @click="go('combat')"><Swords class="mr-1 h-3.5 w-3.5" />前线</Button>
+          <Button size="sm" variant="outline" class="h-7 text-[10px]" @click="go('market')"><Store class="mr-1 h-3.5 w-3.5" />市场</Button>
         </div>
-      </div>
-
-      <div class="mt-5 flex flex-wrap gap-2">
-        <Button size="sm" @click="go('factory')">
-          <Factory class="mr-1.5 h-4 w-4" />进入生产
-        </Button>
-        <Button size="sm" variant="outline" @click="go('tech')">
-          <FlaskConical class="mr-1.5 h-4 w-4" />继续研究
-        </Button>
-        <Button size="sm" variant="outline" @click="go('combat')">
-          <Swords class="mr-1.5 h-4 w-4" />前线
-        </Button>
-        <Button size="sm" variant="outline" @click="go('market')">
-          <Store class="mr-1.5 h-4 w-4" />市场
-        </Button>
       </div>
     </section>
 
@@ -325,6 +305,7 @@
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+  import { SidebarTrigger } from '@/components/ui/sidebar'
   import { Progress } from '@/components/ui/progress'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
   import { useGameStore } from '@/stores/gameStore'
