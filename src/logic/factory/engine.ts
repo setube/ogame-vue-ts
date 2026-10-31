@@ -988,13 +988,15 @@ export function tickFactory(state: PlanetFactory, ctx: FactoryContext, dt = 1): 
         continue
       }
       const units = RESEARCH_UNITS_PER_SLOT * dt * labResearchSpeed(inst) * researchPower
-      const affordable = Math.min(...packs.map(p => Math.floor((state.stock[p] ?? 0) / units)))
-      if (affordable < 1) {
+      // 科技包不足一个 tick 的需求时，按剩余量推进，避免研究永远卡在 0 进度
+      const available = Math.min(...packs.map(p => state.stock[p] ?? 0))
+      if (available <= 0) {
         slot.status = 'starved'
         continue
       }
-      for (const p of packs) state.stock[p] = (state.stock[p] ?? 0) - units
-      const next = (state.researchProgress[techId] ?? 0) + units
+      const consumedUnits = Math.min(units, available)
+      for (const p of packs) state.stock[p] = Math.max(0, (state.stock[p] ?? 0) - consumedUnits)
+      const next = (state.researchProgress[techId] ?? 0) + consumedUnits
       if (next >= tech.cost) {
         state.researchProgress[techId] = 0
         state.techs.push(techId)

@@ -41,7 +41,12 @@
         <CardHeader class="pb-2">
           <CardTitle class="flex items-center justify-between text-sm">
             <span class="flex items-center gap-2"><span class="h-2 w-2 animate-pulse rounded-full bg-primary" />{{ row.name }}</span>
-            <Badge variant="outline" class="text-[10px]">{{ row.slots }} 槽</Badge>
+            <div class="flex items-center gap-1">
+              <Badge v-if="row.state !== 'running'" variant="outline" class="text-[10px] text-amber-600">
+                {{ row.stateLabel }}
+              </Badge>
+              <Badge variant="outline" class="text-[10px]">{{ row.slots }} 槽</Badge>
+            </div>
           </CardTitle>
         </CardHeader>
         <CardContent class="space-y-2">
@@ -140,7 +145,15 @@
             <div class="text-xs leading-relaxed text-muted-foreground">
               解锁：<span class="text-foreground">{{ tech.unlocks.join('、') }}</span>
             </div>
-            <Progress v-if="statusOf(tech).researching" :model-value="statusOf(tech).percent" class="h-1.5" />
+            <div v-if="statusOf(tech).researching" class="space-y-1">
+              <Progress :model-value="statusOf(tech).percent" class="h-1.5" />
+              <div class="flex items-center justify-between text-[10px] text-muted-foreground">
+                <span class="tabular-nums">{{ Math.floor(statusOf(tech).progress) }} / {{ tech.cost }}</span>
+                <span :class="statusOf(tech).state !== 'running' ? 'text-amber-600 dark:text-amber-400' : ''">
+                  {{ statusOf(tech).stateLabel }}
+                </span>
+              </div>
+            </div>
             <div class="mt-auto pt-1">
               <template v-if="statusOf(tech).available">
                 <Button size="sm" class="w-full" @click="start(tech.id)">开始研究</Button>
@@ -204,7 +217,7 @@
   import { INFINITE_RESEARCH, LAYER_PACKS, TECH_MAP, TECHS } from '@/config/factory/techs'
   import { MATERIALS } from '@/config/factory/materials'
   import { materialToastIcon } from '@/utils/toastIcons'
-  import type { InfiniteResearchId, MaterialId, TechId } from '@/types/factory'
+  import type { InfiniteResearchId, MaterialId, SlotStatus, TechId } from '@/types/factory'
 
   const props = defineProps<{ embedded?: boolean }>()
   const store = useFactoryStore()
@@ -218,6 +231,45 @@
   const boundSlots = computed(() =>
     store.factory.buildings.filter(b => b.type === 'lab').reduce((a, b) => a + b.slots.filter(s => s.techId).length, 0)
   )
+
+  type ResearchState = SlotStatus | 'disabled'
+
+  const RESEARCH_STATE_LABEL: Record<ResearchState, string> = {
+    running: '研究中',
+    starved: '等待科技包',
+    blocked: '输出堵塞',
+    undervolt: '电力不足',
+    throttled: '限流',
+    idle: '等待中',
+    standby: '备用',
+    disabled: '实验室已停用'
+  }
+
+  /** 实验室槽位里实际绑定的科技；研究进度可能还是 0，不能只用进度判断“研究中” */
+  const researchSlots = computed(() => {
+    const map = new Map<TechId, Array<{ status: SlotStatus; enabled: boolean }>>()
+    for (const inst of store.factory.buildings) {
+      if (inst.type !== 'lab') continue
+      for (const slot of inst.slots) {
+        if (!slot.techId) continue
+        const list = map.get(slot.techId) ?? []
+        list.push({ status: slot.status, enabled: inst.enabled })
+        map.set(slot.techId, list)
+      }
+    }
+    return map
+  })
+
+  function researchStateOf(techId: TechId): ResearchState {
+    const slots = researchSlots.value.get(techId) ?? []
+    const enabled = slots.filter(slot => slot.enabled)
+    if (enabled.length === 0) return 'disabled'
+    if (enabled.some(slot => slot.status === 'running')) return 'running'
+    if (enabled.some(slot => slot.status === 'undervolt')) return 'undervolt'
+    if (enabled.some(slot => slot.status === 'starved')) return 'starved'
+    if (enabled.some(slot => slot.status === 'blocked')) return 'blocked'
+    return 'idle'
+  }
 
   const infiniteUnlocked = computed(() => store.factory.techs.includes('infiniteResearch'))
   const search = ref('')
@@ -233,8 +285,10 @@
   function statusOf(tech: (typeof TECHS)[number]) {
     const done = store.factory.techs.includes(tech.id)
     const progress = store.factory.researchProgress[tech.id] ?? 0
-    const researching = !done && progress > 0
+    // 槽位一旦绑定就算“研究中”，即使因为缺电/缺科技包导致进度仍为 0
+    const researching = !done && (researchSlots.value.get(tech.id)?.length ?? 0) > 0
     const available = !done && !researching && tech.requires.every(r => store.factory.techs.includes(r))
+    const state = researching ? researchStateOf(tech.id) : 'idle'
     return {
       done,
       researching,
@@ -242,14 +296,25 @@
       locked: !done && !researching && !available,
       progress,
       percent: Math.min(100, (progress / tech.cost) * 100),
-      cost: tech.cost
+      cost: tech.cost,
+      state,
+      stateLabel: researching ? RESEARCH_STATE_LABEL[state] : ''
     }
   }
 
   const activeResearch = computed(() =>
     TECHS.map(t => ({ ...t, ...statusOf(t) }))
       .filter(t => t.researching)
-      .map(t => ({ techId: t.id, name: t.name, cost: t.cost, progress: Math.floor(t.progress), percent: t.percent, slots: slotCountOf(t.id) }))
+      .map(t => ({
+        techId: t.id,
+        name: t.name,
+        cost: t.cost,
+        progress: Math.floor(t.progress),
+        percent: t.percent,
+        slots: slotCountOf(t.id),
+        state: t.state,
+        stateLabel: t.stateLabel
+      }))
   )
 
   const visibleLayers = computed(() => {

@@ -329,6 +329,19 @@ function ctx(now = 0): FactoryContext {
   assert.ok((state.researchProgress.automation ?? 0) > 0, '有电后实验室应推进研究')
 }
 
+// ---------- 2.7b 科技包不足一个 tick 时也要按剩余量推进 ----------
+{
+  const state = createFactoryState('standard')
+  assert.ok(grantBuilding(state, 'lab', 2), '应能创建 Lv2 实验室')
+  const lab = state.buildings.find(building => building.type === 'lab')!
+  lab.slots[0]!.techId = 'automation'
+  state.stock.automationPack = 1
+  tickFactory(state, ctx(0))
+  assert.ok((state.researchProgress.automation ?? 0) > 0, '科技包不足一个 tick 时应按剩余量推进研究')
+  tickFactory(state, ctx(1))
+  assert.equal(lab.slots[0]!.status, 'starved', '科技包耗尽后实验室应断料')
+}
+
 // ---------- 2.8 太阳能卫星计入光电 ----------
 {
   const state = createFactoryState('standard')
