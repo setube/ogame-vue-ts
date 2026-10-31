@@ -58,6 +58,7 @@ export type GameCommand =
   // 工厂（§14.1：全部通过命令层，服务端与单机共用）
   | { type: 'factory.build'; buildingType: BuildingId; level?: number; x?: number; y?: number }
   | { type: 'factory.move'; instanceId: string; x: number; y: number }
+  | { type: 'factory.swap'; firstId: string; secondId: string }
   | { type: 'factory.layout'; placements: Array<{ instanceId: string; x: number; y: number }> }
   | { type: 'factory.selection'; ids: string[]; action: 'enable' | 'disable' | 'clearSlots' | 'demolish' }
   | { type: 'factory.upgrade'; instanceId: string }
@@ -406,6 +407,11 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
     }
     case 'factory.move': {
       return factoryActions.moveBuildingAccount(player.factory, command.instanceId, command.x, command.y)
+        ? succeed()
+        : fail('errors.requirementsNotMet')
+    }
+    case 'factory.swap': {
+      return factoryActions.swapBuildingsAccount(player.factory, command.firstId, command.secondId)
         ? succeed()
         : fail('errors.requirementsNotMet')
     }

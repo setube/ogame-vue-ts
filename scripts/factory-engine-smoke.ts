@@ -14,6 +14,7 @@ import {
   normalizeFactoryState,
   setOreSlot,
   setSlot,
+  swapBuildingPositions,
   tickFactory,
   fluidCap,
   fluidThroughput,
@@ -139,6 +140,10 @@ function ctx(now = 0): FactoryContext {
   assert.equal(assembler.y, 7, '应能指定格子坐标')
   assert.equal(moveBuilding(state, assembler.id, 6, 7), true, '应能移动到空格')
   assert.equal(moveBuilding(state, assembler.id, 0, 0), false, '不能移动到已占用格')
+  assert.equal(swapBuildingPositions(state, mineA.id, mineB.id), true, '应能交换两座建筑的位置')
+  assert.equal(mineA.x, 1, '交换后第一座应到第二座的位置')
+  assert.equal(mineB.x, 0, '交换后第二座应到第一座的位置')
+  assert.equal(swapBuildingPositions(state, mineA.id, mineB.id), true, '应能再次交换复位')
 
   assert.equal(
     layoutBuildings(state, [

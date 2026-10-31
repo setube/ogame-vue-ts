@@ -25,6 +25,7 @@ import {
   setOreSlot,
   setSlot,
   storageCap,
+  swapBuildingPositions,
   upgradeBuilding,
   type BuildingBatchAction
 } from './engine'
@@ -220,6 +221,9 @@ export const buildBuildingAccount = (account: FactoryAccount, type: BuildingId, 
 
 export const moveBuildingAccount = (account: FactoryAccount, instanceId: string, x: number, y: number): boolean =>
   moveBuilding(account.factory, instanceId, x, y)
+
+export const swapBuildingsAccount = (account: FactoryAccount, firstId: string, secondId: string): boolean =>
+  swapBuildingPositions(account.factory, firstId, secondId)
 
 export const layoutBuildingsAccount = (
   account: FactoryAccount,

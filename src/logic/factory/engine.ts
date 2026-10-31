@@ -506,6 +506,21 @@ export function moveBuilding(state: PlanetFactory, instanceId: string, x: number
   return true
 }
 
+/** 交换两座建筑的位置（画布拖拽到已占用格时使用） */
+export function swapBuildingPositions(state: PlanetFactory, firstId: string, secondId: string): boolean {
+  if (firstId === secondId) return false
+  const first = state.buildings.find(b => b.id === firstId)
+  const second = state.buildings.find(b => b.id === secondId)
+  if (!first || !second) return false
+  const x = first.x
+  const y = first.y
+  first.x = second.x
+  first.y = second.y
+  second.x = x
+  second.y = y
+  return true
+}
+
 export type BuildingBatchAction = 'enable' | 'disable' | 'clearSlots' | 'demolish'
 
 /** 对一组实例执行批量操作；返回实际处理的实例数 */

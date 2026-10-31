@@ -148,6 +148,10 @@ export const useFactoryStore = defineStore('factory', {
       return dispatchCommand({ type: 'factory.move', instanceId, x, y })
     },
 
+    swap(firstId: string, secondId: string) {
+      return dispatchCommand({ type: 'factory.swap', firstId, secondId })
+    },
+
     layout(placements: Array<{ instanceId: string; x: number; y: number }>) {
       return dispatchCommand({ type: 'factory.layout', placements })
     },

@@ -165,15 +165,15 @@
               配置
             </Button>
             <div class="ml-auto flex items-center gap-0.5">
-              <Button size="sm" variant="ghost" class="h-6 w-6 p-0" title="缩小" @click="zoomBy(-4)">
+              <Button size="sm" variant="ghost" class="h-6 w-6 p-0" title="缩小（不小于铺满视口）" :disabled="cellSize <= coverCell" @click="zoomBy(-4)">
                 <ZoomOut class="h-3.5 w-3.5" />
               </Button>
               <span class="w-9 text-center text-[10px] tabular-nums text-muted-foreground">{{ zoomPercent }}%</span>
               <Button size="sm" variant="ghost" class="h-6 w-6 p-0" title="放大" @click="zoomBy(4)">
                 <ZoomIn class="h-3.5 w-3.5" />
               </Button>
-              <Button size="sm" variant="ghost" class="h-6 gap-1 px-1.5 text-[10px]" title="完整显示 36×36" @click="fitGrid">
-                <Scan class="h-3 w-3" />全览
+              <Button size="sm" variant="ghost" class="h-6 gap-1 px-1.5 text-[10px]" title="复位画布（铺满视口）" @click="resetCanvas">
+                <Scan class="h-3 w-3" />复位
               </Button>
             </div>
           </div>
@@ -216,17 +216,23 @@
               :key="inst.id"
               type="button"
               class="absolute z-10 flex flex-col items-center justify-center gap-0.5 overflow-hidden rounded-md border text-[9px] leading-none transition-colors [&_img]:max-h-full [&_img]:max-w-full"
-              :class="[statusClass(inst), selectedSet.has(inst.id) ? 'ring-2 ring-primary ring-offset-1 ring-offset-background' : '']"
+              :class="[
+                statusClass(inst),
+                selectedSet.has(inst.id) ? 'ring-2 ring-primary ring-offset-1 ring-offset-background' : '',
+                dragTargetId === inst.id ? 'ring-2 ring-amber-500 ring-offset-1 ring-offset-background' : ''
+              ]"
               :style="buildingStyle(inst)"
               :title="buildingTitle(inst)"
-              @pointerdown="onBuildingPointerDown(inst, $event)"
+              :data-instance-id="inst.id"
               @dblclick.stop="openPanel(inst)"
+              @contextmenu.prevent.stop="openContextMenu(inst, $event)"
             >
               <FactoryIcon :id="inst.type" :size="cellSize >= 26 ? 'md' : cellSize >= 16 ? 'sm' : 'xs'" />
               <span v-if="cellSize >= 26" class="tabular-nums opacity-80">Lv{{ inst.level }}</span>
               <span class="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full" :class="statusDotClass(inst)" />
             </button>
 
+            <div v-if="dragState?.moved && dragCell" class="pointer-events-none absolute z-30 rounded-md border-2 border-primary bg-primary/15" :style="dragGhostStyle" />
             <div v-if="marquee" class="pointer-events-none absolute z-20 border-2 border-primary bg-primary/10" :style="marqueeStyle" />
             <div v-if="selectedType && hoverCell" class="pointer-events-none absolute z-20 border-2 border-primary/70 bg-primary/10" :style="hoverStyle" />
           </div>
@@ -254,6 +260,64 @@
       @upgrade="batchUpgrade"
     />
 
+    <!-- 建筑实例右键菜单 -->
+    <Teleport to="body">
+      <div v-if="contextMenu" class="fixed inset-0 z-[90]" @pointerdown.self="closeContextMenu">
+        <div class="fixed w-56 rounded-xl border bg-popover p-1 text-popover-foreground shadow-xl" :style="{ left: `${contextMenu.x}px`, top: `${contextMenu.y}px` }" @contextmenu.prevent>
+          <div class="flex items-center gap-1.5 px-2 py-1.5 text-[11px] font-medium">
+            <FactoryIcon v-if="contextMenuInstance" :id="contextMenuInstance.type" size="sm" />
+            <span class="truncate">{{ contextMenuInstance ? BUILDINGS[contextMenuInstance.type].name : '' }}</span>
+            <Badge variant="outline" class="ml-auto text-[9px]">格 ({{ contextMenuInstance?.x }}, {{ contextMenuInstance?.y }})</Badge>
+          </div>
+          <div class="my-1 h-px bg-border" />
+          <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] hover:bg-accent" @click="openContextInstance">
+            <Settings2 class="h-3.5 w-3.5" />打开配置
+          </button>
+          <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] hover:bg-accent" @click="copyContextConfig">
+            <Copy class="h-3.5 w-3.5" />复制配置
+          </button>
+          <button
+            type="button"
+            class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] hover:bg-accent disabled:opacity-40"
+            :disabled="!canPasteContext"
+            @click="pasteContextConfig"
+          >
+            <ClipboardPaste class="h-3.5 w-3.5" />粘贴配置
+          </button>
+          <button
+            type="button"
+            class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] hover:bg-accent disabled:opacity-40"
+            :disabled="contextSelectionTargets.length === 0"
+            @click="pasteContextToSelection"
+          >
+            <ClipboardPaste class="h-3.5 w-3.5" />粘贴到选中同类型
+          </button>
+          <div class="my-1 h-px bg-border" />
+          <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] hover:bg-accent" @click="toggleContextEnabled">
+            <Power v-if="contextMenuInstance?.enabled" class="h-3.5 w-3.5" />
+            <PowerOff v-else class="h-3.5 w-3.5" />
+            {{ contextMenuInstance?.enabled ? '停用' : '启用' }}
+          </button>
+          <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] hover:bg-accent" @click="upgradeContext">
+            <ArrowUpCircle class="h-3.5 w-3.5" />升级
+          </button>
+          <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] hover:bg-accent" @click="clearContextSlots">
+            <Eraser class="h-3.5 w-3.5" />清空槽位
+          </button>
+          <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] hover:bg-accent" @click="selectContextType">
+            <LayoutGrid class="h-3.5 w-3.5" />选择同种类型
+          </button>
+          <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] hover:bg-accent" @click="focusContextInstance">
+            <Crosshair class="h-3.5 w-3.5" />居中显示
+          </button>
+          <div class="my-1 h-px bg-border" />
+          <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] text-destructive hover:bg-destructive/10" @click="demolishContext">
+            <Trash2 class="h-3.5 w-3.5" />拆除
+          </button>
+        </div>
+      </div>
+    </Teleport>
+
     <AlertDialog :open="demolishOpen" @update:open="demolishOpen = $event">
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -278,6 +342,9 @@
     Activity,
     ArrowUpCircle,
     Check,
+    ClipboardPaste,
+    Copy,
+    Crosshair,
     Eraser,
     Factory,
     FlaskConical,
@@ -331,7 +398,7 @@
   import { RECIPES } from '@/config/factory/recipes'
   import { TECH_MAP } from '@/config/factory/techs'
   import { storageCap } from '@/logic/factory/engine'
-  import type { BuildingId, BuildingInstance, MaterialId, ModuleType } from '@/types/factory'
+  import type { BuildingId, BuildingInstance, MaterialId, ModuleType, PowerMachine } from '@/types/factory'
 
   const props = defineProps<{ embedded?: boolean }>()
   const store = useFactoryStore()
@@ -451,17 +518,8 @@
     if (selectedType.value) selectedIds.value = []
   }
 
-  function onBuildingPointerDown(inst: BuildingInstance, event: PointerEvent): void {
-    if (panMode.value || event.button === 1 || event.button === 2) return
-    event.stopPropagation()
-    if (event.button !== 0) return
-    if (event.shiftKey || event.metaKey || event.ctrlKey) {
-      selectedIds.value = selectedSet.value.has(inst.id)
-        ? selectedIds.value.filter(id => id !== inst.id)
-        : [...selectedIds.value, inst.id]
-    } else {
-      selectedIds.value = [inst.id]
-    }
+  function toggleSelected(id: string): void {
+    selectedIds.value = selectedSet.value.has(id) ? selectedIds.value.filter(item => item !== id) : [...selectedIds.value, id]
   }
 
   function clearSelection(): void {
@@ -495,7 +553,6 @@
   const cellSize = ref(24)
   const tool = ref<CanvasTool>('select')
   const spaceDown = ref(false)
-  const manualZoom = ref(false)
   const gridScroll = ref<HTMLElement | null>(null)
   const gridEl = ref<HTMLElement | null>(null)
   const viewportSize = ref({ w: 0, h: 0 })
@@ -504,11 +561,16 @@
   const hoverCell = ref<{ x: number; y: number } | null>(null)
   const marqueeStart = ref<{ x: number; y: number } | null>(null)
   const marqueeEnd = ref<{ x: number; y: number } | null>(null)
+  const marqueeCandidate = ref<string | null>(null)
+  const marqueeMoved = ref(false)
+  const dragState = ref<{ id: string; fromX: number; fromY: number; pointerId: number; moved: boolean } | null>(null)
+  const dragCell = ref<{ x: number; y: number } | null>(null)
+  const contextMenu = ref<{ instanceId: string; x: number; y: number } | null>(null)
+  const clipboard = ref<{ type: BuildingId; slots: Array<{ recipeId: string | null; powerMachine?: PowerMachine }> } | null>(null)
 
   const gridPixels = computed(() => gridSize * cellSize.value)
-  const fitCell = computed(() => Math.max(MIN_CELL, Math.floor(Math.min(viewportSize.value.w, viewportSize.value.h) / gridSize)))
   const coverCell = computed(() => Math.max(MIN_CELL, Math.ceil(Math.max(viewportSize.value.w, viewportSize.value.h) / gridSize)))
-  const zoomPercent = computed(() => Math.max(100, Math.round((cellSize.value / fitCell.value) * 100)))
+  const zoomPercent = computed(() => Math.round((cellSize.value / coverCell.value) * 100))
   const panMode = computed(() => tool.value === 'pan' || spaceDown.value)
 
   const gridStyle = computed(() => ({
@@ -543,6 +605,27 @@
       height: `${cellSize.value - gap * 2}px`
     }
   }
+
+  const dragTarget = computed(() => (dragCell.value ? buildingMap.value.get(`${dragCell.value.x},${dragCell.value.y}`) ?? null : null))
+  const dragTargetId = computed(() => (dragTarget.value && dragTarget.value.id !== dragState.value?.id ? dragTarget.value.id : null))
+  const dragGhostStyle = computed(() => {
+    const cell = dragCell.value
+    if (!cell) return {}
+    return {
+      left: `${cell.x * cellSize.value + 1}px`,
+      top: `${cell.y * cellSize.value + 1}px`,
+      width: `${cellSize.value - 2}px`,
+      height: `${cellSize.value - 2}px`
+    }
+  })
+  const contextMenuInstance = computed(() => (contextMenu.value ? buildings.value.find(inst => inst.id === contextMenu.value!.instanceId) ?? null : null))
+  const contextSelectionTargets = computed(() => {
+    const source = contextMenuInstance.value
+    const data = clipboard.value
+    if (!source || !data) return []
+    return selectedBuildings.value.filter(inst => inst.id !== source.id && inst.type === data.type)
+  })
+  const canPasteContext = computed(() => Boolean(contextMenuInstance.value && clipboard.value && clipboard.value.type === contextMenuInstance.value.type))
 
   const marquee = computed(() => {
     const start = marqueeStart.value
@@ -604,31 +687,15 @@
     const el = gridScroll.value
     if (!el) return
     viewportSize.value = { w: el.clientWidth, h: el.clientHeight }
-    if (!manualZoom.value) {
-      cellSize.value = fitCell.value
-      offset.value = clampOffset(0, 0)
-      return
-    }
-    cellSize.value = Math.max(fitCell.value, Math.min(MAX_CELL, cellSize.value))
+    cellSize.value = Math.max(coverCell.value, Math.min(MAX_CELL, cellSize.value))
     offset.value = clampOffset(offset.value.x, offset.value.y)
   }
 
-  /** 适应画布：完整显示 36×36 */
-  function fitGrid(): void {
+  /** 复位画布：铺满视口，避免左右或上下出现大片不可操作空白 */
+  function resetCanvas(): void {
     const el = gridScroll.value
     if (!el) return
     viewportSize.value = { w: el.clientWidth, h: el.clientHeight }
-    manualZoom.value = false
-    cellSize.value = fitCell.value
-    offset.value = clampOffset(0, 0)
-  }
-
-  /** 默认铺满画布：避免出现大面积不可点击的空白边 */
-  function coverCanvas(): void {
-    const el = gridScroll.value
-    if (!el) return
-    viewportSize.value = { w: el.clientWidth, h: el.clientHeight }
-    manualZoom.value = true
     cellSize.value = coverCell.value
     offset.value = clampOffset(0, 0)
   }
@@ -639,14 +706,13 @@
     if (!el) return
     const rect = el.getBoundingClientRect()
     const oldCell = cellSize.value
-    const next = Math.max(fitCell.value, Math.min(MAX_CELL, Math.round(nextCell)))
+    const next = Math.max(coverCell.value, Math.min(MAX_CELL, Math.round(nextCell)))
     if (next === oldCell) return
     const ax = anchorX ?? rect.left + rect.width / 2
     const ay = anchorY ?? rect.top + rect.height / 2
     const gx = (ax - rect.left - offset.value.x) / oldCell
     const gy = (ay - rect.top - offset.value.y) / oldCell
     cellSize.value = next
-    manualZoom.value = next > fitCell.value
     offset.value = clampOffset(ax - rect.left - gx * next, ay - rect.top - gy * next)
   }
 
@@ -672,29 +738,63 @@
     event.preventDefault()
   }
 
+  function capturePointer(event: PointerEvent): void {
+    gridScroll.value?.setPointerCapture(event.pointerId)
+  }
+
+  function releasePointer(event: PointerEvent): void {
+    if (gridScroll.value?.hasPointerCapture(event.pointerId)) gridScroll.value.releasePointerCapture(event.pointerId)
+  }
+
+  function beginMarquee(cell: { x: number; y: number }, candidate: string | null, event: PointerEvent): void {
+    marqueeStart.value = cell
+    marqueeEnd.value = cell
+    marqueeCandidate.value = candidate
+    marqueeMoved.value = false
+    capturePointer(event)
+    event.preventDefault()
+  }
+
   function onCanvasPointerDown(event: PointerEvent): void {
-    if (event.button === 1 || event.button === 2 || panMode.value) {
+    if (event.button === 1 || panMode.value) {
       startPan(event)
       return
     }
     if (event.button !== 0) return
     const cell = cellFromEvent(event)
     if (!cell) {
-      // 全览时格子外的画布留白仍可操作：点击空白处清空选择
       selectedIds.value = []
       resetPointer()
       return
     }
     hoverCell.value = cell
+    const target = buildingMap.value.get(`${cell.x},${cell.y}`) ?? null
+
+    // Shift + 拖动：在画布任意位置（包括建筑上）框选
+    if (event.shiftKey) {
+      beginMarquee(cell, target?.id ?? null, event)
+      return
+    }
+
     if (selectedType.value) {
       placeAt(cell.x, cell.y)
       event.preventDefault()
       return
     }
-    marqueeStart.value = cell
-    marqueeEnd.value = cell
-    gridScroll.value?.setPointerCapture(event.pointerId)
-    event.preventDefault()
+
+    if (target) {
+      if (event.ctrlKey || event.metaKey) {
+        toggleSelected(target.id)
+        return
+      }
+      selectedIds.value = [target.id]
+      dragState.value = { id: target.id, fromX: cell.x, fromY: cell.y, pointerId: event.pointerId, moved: false }
+      dragCell.value = { ...cell }
+      capturePointer(event)
+      return
+    }
+
+    beginMarquee(cell, null, event)
   }
 
   function onCanvasPointerMove(event: PointerEvent): void {
@@ -703,16 +803,50 @@
       return
     }
     const cell = cellFromEvent(event)
+    if (dragState.value) {
+      hoverCell.value = cell
+      if (cell) {
+        dragCell.value = cell
+        if (cell.x !== dragState.value.fromX || cell.y !== dragState.value.fromY) dragState.value.moved = true
+      }
+      return
+    }
     hoverCell.value = cell
-    if (marqueeStart.value && cell) marqueeEnd.value = cell
+    if (marqueeStart.value && cell) {
+      marqueeEnd.value = cell
+      if (cell.x !== marqueeStart.value.x || cell.y !== marqueeStart.value.y) marqueeMoved.value = true
+    }
   }
 
   function onCanvasPointerUp(event: PointerEvent): void {
     if (panning.value) {
-      if (gridScroll.value?.hasPointerCapture(event.pointerId)) gridScroll.value.releasePointerCapture(event.pointerId)
+      releasePointer(event)
       panning.value = null
       return
     }
+
+    if (dragState.value) {
+      const drag = dragState.value
+      const cell = cellFromEvent(event)
+      dragState.value = null
+      dragCell.value = null
+      releasePointer(event)
+      if (!cell || (!drag.moved && cell.x === drag.fromX && cell.y === drag.fromY)) return
+      if (cell.x === drag.fromX && cell.y === drag.fromY) return
+      const target = buildingMap.value.get(`${cell.x},${cell.y}`) ?? null
+      if (target) {
+        if (target.id === drag.id) return
+        const result = store.swap(drag.id, target.id)
+        if (result.ok) toast.success(`已与「${BUILDINGS[target.type].name}」交换位置`)
+        else toast.error('交换位置失败')
+      } else {
+        const result = store.move(drag.id, cell.x, cell.y)
+        if (result.ok) toast.success(`已移动到 (${cell.x}, ${cell.y})`)
+        else toast.error('移动失败', { description: '目标格不可用' })
+      }
+      return
+    }
+
     const rect = marquee.value
     if (!rect) {
       resetPointer()
@@ -720,9 +854,13 @@
     }
     const inside = visibleBuildings.value.filter(inst => inst.x >= rect.minX && inst.x <= rect.maxX && inst.y >= rect.minY && inst.y <= rect.maxY)
     if (event.shiftKey) {
-      const next = new Set(selectedIds.value)
-      for (const inst of inside) next.add(inst.id)
-      selectedIds.value = [...next]
+      if (!marqueeMoved.value && marqueeCandidate.value) {
+        toggleSelected(marqueeCandidate.value)
+      } else {
+        const next = new Set(selectedIds.value)
+        for (const inst of inside) next.add(inst.id)
+        selectedIds.value = [...next]
+      }
     } else {
       selectedIds.value = inside.map(inst => inst.id)
     }
@@ -730,7 +868,7 @@
   }
 
   function onCanvasPointerLeave(): void {
-    if (!panning.value) hoverCell.value = null
+    if (!panning.value && !dragState.value) hoverCell.value = null
   }
 
   function placeAt(x: number, y: number): void {
@@ -759,6 +897,8 @@
   function resetPointer(): void {
     marqueeStart.value = null
     marqueeEnd.value = null
+    marqueeCandidate.value = null
+    marqueeMoved.value = false
     hoverCell.value = null
   }
 
@@ -896,16 +1036,15 @@
     else toast.error('批量模块未生效', { description: '仓库模块不足，或所选建筑没有模块槽' })
   }
 
-  function batchCopyConfig(): void {
-    const source = selectedBuildings.value[0]
-    if (!source) return
-    const targets = selectedBuildings.value.filter(inst => inst.id !== source.id && inst.type === source.type)
-    if (targets.length === 0) {
-      toast.error('没有同类型目标', { description: '复制配置只会作用于与第一座建筑同类型的选中建筑' })
-      return
-    }
+  interface ConfigSource {
+    type: BuildingId
+    slots: Array<{ recipeId: string | null; powerMachine?: PowerMachine }>
+  }
+
+  function applyConfigToTargets(source: ConfigSource, targets: BuildingInstance[]): number {
     let applied = 0
     for (const target of targets) {
+      if (target.type !== source.type) continue
       const def = BUILDINGS[target.type]
       let changed = false
       const slots = Math.min(source.slots.length, target.slots.length)
@@ -930,8 +1069,120 @@
       }
       if (changed) applied += 1
     }
+    return applied
+  }
+
+  function batchCopyConfig(): void {
+    const source = selectedBuildings.value[0]
+    if (!source) return
+    const targets = selectedBuildings.value.filter(inst => inst.id !== source.id && inst.type === source.type)
+    if (targets.length === 0) {
+      toast.error('没有同类型目标', { description: '复制配置只会作用于与第一座建筑同类型的选中建筑' })
+      return
+    }
+    const applied = applyConfigToTargets(source, targets)
     if (applied > 0) toast.success(`已把配置复制到 ${applied} 座 ${BUILDINGS[source.type].name}`)
     else toast.error('复制配置未生效', { description: '目标建筑没有可用的兼容槽位' })
+  }
+
+  /* ------------------------------- 右键菜单 ------------------------------- */
+  function openContextMenu(inst: BuildingInstance, event: MouseEvent): void {
+    if (!selectedSet.value.has(inst.id)) selectedIds.value = [inst.id]
+    contextMenu.value = {
+      instanceId: inst.id,
+      x: Math.max(8, Math.min(event.clientX, window.innerWidth - 236)),
+      y: Math.max(8, Math.min(event.clientY, window.innerHeight - 420))
+    }
+  }
+
+  function closeContextMenu(): void {
+    contextMenu.value = null
+  }
+
+  function openContextInstance(): void {
+    const inst = contextMenuInstance.value
+    closeContextMenu()
+    if (inst) openPanel(inst)
+  }
+
+  function copyContextConfig(): void {
+    const inst = contextMenuInstance.value
+    if (!inst) return
+    clipboard.value = { type: inst.type, slots: inst.slots.map(slot => ({ recipeId: slot.recipeId, powerMachine: slot.powerMachine })) }
+    closeContextMenu()
+    toast.success(`已复制 ${BUILDINGS[inst.type].name} 的槽位配置`)
+  }
+
+  function pasteContextConfig(): void {
+    const target = contextMenuInstance.value
+    const data = clipboard.value
+    closeContextMenu()
+    if (!target || !data || target.type !== data.type) return
+    const applied = applyConfigToTargets(data, [target])
+    if (applied > 0) toast.success('配置已粘贴')
+    else toast.error('粘贴失败', { description: '没有可覆盖的兼容槽位' })
+  }
+
+  function pasteContextToSelection(): void {
+    const data = clipboard.value
+    const targets = contextSelectionTargets.value
+    closeContextMenu()
+    if (!data || targets.length === 0) return
+    const applied = applyConfigToTargets(data, targets)
+    if (applied > 0) toast.success(`已粘贴配置到 ${applied} 座建筑`)
+    else toast.error('批量粘贴失败', { description: '没有可覆盖的兼容槽位' })
+  }
+
+  function toggleContextEnabled(): void {
+    const inst = contextMenuInstance.value
+    closeContextMenu()
+    if (!inst) return
+    const result = store.batchSelection([inst.id], inst.enabled ? 'disable' : 'enable')
+    if (!result.ok) toast.error('切换启用状态失败')
+  }
+
+  function upgradeContext(): void {
+    const inst = contextMenuInstance.value
+    closeContextMenu()
+    if (!inst) return
+    if (store.upgrade(inst.id).ok) toast.success(`已升级 ${BUILDINGS[inst.type].name}`)
+    else toast.error('升级失败', { description: '材料不足或已满级' })
+  }
+
+  function clearContextSlots(): void {
+    const inst = contextMenuInstance.value
+    closeContextMenu()
+    if (!inst) return
+    if (store.batchSelection([inst.id], 'clearSlots').ok) toast.success('已清空槽位')
+    else toast.error('清空槽位失败')
+  }
+
+  function selectContextType(): void {
+    const inst = contextMenuInstance.value
+    closeContextMenu()
+    if (!inst) return
+    selectedIds.value = buildings.value.filter(item => item.type === inst.type).map(item => item.id)
+  }
+
+  function focusContextInstance(): void {
+    const inst = contextMenuInstance.value
+    closeContextMenu()
+    if (!inst) return
+    const el = gridScroll.value
+    if (!el) return
+    const vw = el.clientWidth
+    const vh = el.clientHeight
+    const targetX = vw / 2 - (inst.x + 0.5) * cellSize.value
+    const targetY = vh / 2 - (inst.y + 0.5) * cellSize.value
+    applyOffset(targetX, targetY)
+  }
+
+  function demolishContext(): void {
+    const inst = contextMenuInstance.value
+    closeContextMenu()
+    if (!inst) return
+    selectedIds.value = [inst.id]
+    requestDemolish()
   }
 
   function confirmDemolish(): void {
@@ -986,6 +1237,15 @@
       return
     }
     if (event.key === 'Escape') {
+      if (contextMenu.value) {
+        closeContextMenu()
+        return
+      }
+      if (dragState.value) {
+        dragState.value = null
+        dragCell.value = null
+        return
+      }
       if (selectedType.value) selectedType.value = null
       else selectedIds.value = []
       resetPointer()
@@ -1031,7 +1291,7 @@
     store.normalize()
     store.touchActivity()
     void nextTick(() => {
-      coverCanvas()
+      resetCanvas()
       resizeObserver = new ResizeObserver(updateViewport)
       if (gridScroll.value) resizeObserver.observe(gridScroll.value)
     })
