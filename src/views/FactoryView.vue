@@ -95,7 +95,7 @@
                   size="icon-sm"
                   class="h-7 w-7"
                   :class="locked(b.id) || atLimit(b.id) ? 'opacity-40 grayscale' : ''"
-                  :title="locked(b.id) ? `需要研究 ${techName(b.unlockedBy)}` : atLimit(b.id) ? '建筑数量已达上限' : '新建建筑'"
+                  :title="buildTitle(b.id)"
                   @click="onBuild(b.id)"
                 >
                   <Plus class="h-3.5 w-3.5" />
@@ -105,6 +105,9 @@
             <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
               <MaterialToken v-for="(n, id) in b.baseCost" :key="id" :id="id as MaterialId" :amount="n" size="xs" />
             </div>
+            <p v-if="missingCost(b.id).length" class="mt-1 text-[10px] leading-relaxed text-amber-600 dark:text-amber-400">
+              缺料：{{ missingCost(b.id).join('、') }}
+            </p>
             <CardDescription class="mt-2 text-xs">{{ b.description }}</CardDescription>
             <div v-if="countOf(b.id) > 0" class="mt-2 flex flex-wrap items-center gap-1">
               <Button
@@ -200,9 +203,10 @@
   import FactoryMetric from '@/components/factory/FactoryMetric.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
   import { BUILDINGS, BUILDING_GROUP } from '@/config/factory/buildings'
+  import { MATERIALS } from '@/config/factory/materials'
   import { EQUIPMENT_ICON, SUIT_ICON } from '@/config/factory/equipment'
   import { PAYLOAD_ICON } from '@/config/factory/payloads'
-  import { RECIPE_MAP } from '@/config/factory/recipes'
+  import { RECIPES, RECIPE_MAP } from '@/config/factory/recipes'
   import { TECH_MAP } from '@/config/factory/techs'
   import { MAX_INSTANCES, MAX_INSTANCES_PER_TYPE } from '@/config/factory/balance'
   import { storageCap } from '@/logic/factory/engine'
@@ -338,6 +342,27 @@
     return Object.entries(cost).every(([id, n]) => (store.factory.stock[id as MaterialId] ?? 0) >= (n as number))
   }
 
+  /** 建筑缺料明细；如果材料配方还要科技，顺带说明缺哪个科技 */
+  function missingCost(id: BuildingId): string[] {
+    const stock = store.factory.stock
+    return Object.entries(BUILDINGS[id].baseCost)
+      .filter(([material, need]) => (stock[material as MaterialId] ?? 0) < need)
+      .map(([material, need]) => {
+        const short = Math.ceil(need - (stock[material as MaterialId] ?? 0))
+        const recipe = RECIPES.find(item => Object.keys(item.outputs).includes(material))
+        const techHint =
+          recipe?.unlockedBy && !store.factory.techs.includes(recipe.unlockedBy) ? `（需研究「${techName(recipe.unlockedBy)}」）` : ''
+        return `${MATERIALS[material as MaterialId]?.name ?? material} ×${short}${techHint}`
+      })
+  }
+
+  function buildTitle(id: BuildingId): string {
+    if (locked(id)) return `需要研究 ${techName(BUILDINGS[id].unlockedBy)}`
+    if (atLimit(id)) return '建筑数量已达上限'
+    const missing = missingCost(id)
+    return missing.length > 0 ? `材料不足：还缺 ${missing.join('、')}` : '新建建筑'
+  }
+
   function onBuild(id: BuildingId) {
     if (locked(id)) {
       toast.error('建筑尚未解锁', { description: `需要先研究「${techName(BUILDINGS[id].unlockedBy)}」` })
@@ -351,8 +376,9 @@
       toast.error('建筑实例已达上限', { description: `当前最多同时存在 ${MAX_INSTANCES} 座建筑` })
       return
     }
-    if (!affordable(BUILDINGS[id].baseCost)) {
-      toast.error('材料不足', { description: `无法建造 ${BUILDINGS[id].name}` })
+    const missing = missingCost(id)
+    if (missing.length > 0) {
+      toast.error('材料不足', { description: `还缺：${missing.join('、')}` })
       return
     }
     store.build(id)
