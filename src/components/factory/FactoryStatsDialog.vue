@@ -2,20 +2,15 @@
   <Dialog v-model:open="open">
     <DialogContent class="flex max-h-[92vh] w-[min(1180px,96vw)] max-w-none flex-col gap-0 overflow-hidden p-0">
       <DialogHeader class="border-b px-4 py-3">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <DialogTitle class="flex flex-wrap items-center gap-2 text-base">
-              <ChartSpline class="h-4 w-4 text-primary" />生产统计
-              <Badge variant="outline" class="text-[10px]">本次会话</Badge>
-              <span class="text-[11px] font-normal text-muted-foreground">{{ rangeLabel }} · 每分钟</span>
-            </DialogTitle>
-            <DialogDescription class="mt-0.5 text-[11px]">
-              生产、消耗与电力按游戏时间累计；页面重载后从本次会话重新开始。
-            </DialogDescription>
-          </div>
-          <DialogClose as-child>
-            <Button variant="ghost" size="icon" class="h-7 w-7 shrink-0"><X class="h-4 w-4" /></Button>
-          </DialogClose>
+        <div class="pr-8">
+          <DialogTitle class="flex flex-wrap items-center gap-2 text-base">
+            <ChartSpline class="h-4 w-4 text-primary" />生产统计
+            <Badge variant="outline" class="text-[10px]">本次会话</Badge>
+            <span class="text-[11px] font-normal text-muted-foreground">{{ rangeLabel }} · 每分钟</span>
+          </DialogTitle>
+          <DialogDescription class="mt-0.5 text-[11px]">
+            生产、消耗与电力按游戏时间累计；页面重载后从本次会话重新开始。
+          </DialogDescription>
         </div>
       </DialogHeader>
 
@@ -211,10 +206,10 @@
 <script setup lang="ts">
   import { computed, onUnmounted, ref, watch } from 'vue'
   import type { Component } from 'vue'
-  import { ChartSpline, Factory, Flame, Search, Swords, TrendingUp, X, Zap } from 'lucide-vue-next'
+  import { ChartSpline, Factory, Flame, Search, Swords, TrendingUp, Zap } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
-  import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+  import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
   import { Input } from '@/components/ui/input'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
   import StatChart from '@/components/factory/StatChart.vue'
