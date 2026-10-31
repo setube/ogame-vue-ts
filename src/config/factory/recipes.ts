@@ -24,7 +24,7 @@ export const RECIPES: RecipeDef[] = [
   { id: 'engineUnit', name: '引擎单元', category: 'craft', inputs: { steel: 1, ironGear: 1, pipe: 2 }, outputs: { engineUnit: 1 }, time: 10, energy: 150, unlockedBy: 'engineEngineering' },
   { id: 'electricEngine', name: '电引擎单元', category: 'craft', inputs: { engineUnit: 1, advancedCircuit: 2, lubricant: 15 }, outputs: { electricEngine: 1 }, time: 10, energy: 150, unlockedBy: 'electricEngine' },
   { id: 'lowDensityStructure', name: '低密度结构', category: 'craft', inputs: { copperPlate: 20, steel: 5, plastic: 2 }, outputs: { lowDensityStructure: 1 }, time: 15, energy: 210, unlockedBy: 'precision' },
-  { id: 'solarPanel', name: '太阳能板', category: 'craft', inputs: { copperPlate: 5, circuit: 15, steel: 5 }, outputs: { solarPanel: 1 }, time: 10, energy: 150, unlockedBy: 'solarPower' },
+  { id: 'solarPanel', name: '太阳能板', category: 'craft', inputs: { copperPlate: 5, circuit: 3 }, outputs: { solarPanel: 1 }, time: 10, energy: 150, unlockedBy: 'solarPower' },
   { id: 'accumulator', name: '蓄电器', category: 'craft', inputs: { battery: 5, ironPlate: 2 }, outputs: { accumulator: 1 }, time: 10, energy: 150, unlockedBy: 'batteryTech' },
   { id: 'rocketFuel', name: '火箭燃料', category: 'craft', inputs: { solidFuel: 10, lightOil: 10 }, outputs: { rocketFuel: 1 }, time: 15, energy: 210, unlockedBy: 'rocketTech' },
   { id: 'rocketControlUnit', name: '火箭控制单元', category: 'craft', inputs: { processingUnit: 1, speedModule: 1 }, outputs: { rocketControlUnit: 1 }, time: 30, energy: 210, unlockedBy: 'rocketTech' },
@@ -106,7 +106,7 @@ export const RECIPES: RecipeDef[] = [
   { id: 'automationPack', name: '自动化包', category: 'science', inputs: { copperPlate: 1, ironGear: 1 }, outputs: { automationPack: 1 }, time: 5, energy: 75 },
   { id: 'logisticPack', name: '物流包', category: 'science', inputs: { ironPlate: 1, ironGear: 1 }, outputs: { logisticPack: 1 }, time: 6, energy: 75, unlockedBy: 'logistics' },
   { id: 'militaryPack', name: '军事包', category: 'science', inputs: { copperPlate: 1, stoneBrick: 1 }, outputs: { militaryPack: 1 }, time: 6, energy: 75, unlockedBy: 'basicMilitary' },
-  { id: 'chemicalPack', name: '化工包', category: 'science', inputs: { advancedCircuit: 3, engineUnit: 2, sulfur: 1 }, outputs: { chemicalPack: 2 }, time: 24, energy: 150, unlockedBy: 'engineEngineering' },
+  { id: 'chemicalPack', name: '化工包', category: 'science', inputs: { circuit: 2, engineUnit: 1 }, outputs: { chemicalPack: 1 }, time: 24, energy: 150, unlockedBy: 'engineEngineering' },
   { id: 'productionPack', name: '生产包', category: 'science', inputs: { electricEngine: 1, processingUnit: 1, steel: 2 }, outputs: { productionPack: 1 }, time: 24, energy: 210, unlockedBy: 'electricEngine' },
   { id: 'utilityPack', name: '效能包', category: 'science', inputs: { processingUnit: 1, speedModule: 1 }, outputs: { utilityPack: 1 }, time: 21, energy: 210, unlockedBy: 'modules' },
 

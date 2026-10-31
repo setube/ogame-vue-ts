@@ -22,7 +22,8 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     id: 'waterPump',
     name: '抽水站',
     description: '无限产出水',
-    baseCost: { ironPlate: 15, pipe: 5 },
+    // 抽水站是通电前的必需建筑，不能依赖机械传动解锁的管道
+    baseCost: { ironPlate: 20 },
     categories: [],
     yieldPerSlot: 2000,
     powerPerSlot: 0,

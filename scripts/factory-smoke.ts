@@ -63,7 +63,7 @@ for (const r of RECIPES) {
   check(recipe('heavyCracking')?.time === 2 && recipe('lightCracking')?.time === 2, '重油/轻油裂解耗时应为 2s')
   check(recipe('coalLiquefaction')?.outputs.heavyOil === 90, '煤液化应产出 90 重油')
   const solar = recipe('solarPanel')
-  check(solar?.inputs.circuit === 15 && solar.inputs.steel === 5, '太阳能板应为 15 电路 + 5 钢材 + 5 铜板')
+  check(solar?.inputs.circuit === 3 && solar.inputs.copperPlate === 5 && solar.inputs.steel === undefined, '太阳能板应为 3 电路 + 5 铜板，不能依赖第 2 层钢材')
 }
 
 // ---------- 建筑 ----------
@@ -129,9 +129,8 @@ for (const [layerStr, packs] of Object.entries(LAYER_PACKS)) {
         const l = techOfRecipe.get(p.id)
         if (l !== undefined) earliest = Math.min(earliest, l)
       }
-      // 化工包与 Factorio 一致，需要同层的高级电路/硫磺；任务链已保证先解锁
-      const sameLayer = pack === 'chemicalPack' && ['advancedCircuit', 'sulfur'].includes(input)
-      check(earliest < layer || sameLayer, `第 ${layer} 层科技包 ${pack} 需要的 ${MATERIALS[input as keyof typeof MATERIALS].name} 最早在第 ${earliest} 层解锁`)
+      // 科技包的每一种输入都必须由更低层的科技制成，否则会形成跨层闭环
+      check(earliest < layer, `第 ${layer} 层科技包 ${pack} 需要的 ${MATERIALS[input as keyof typeof MATERIALS].name} 最早在第 ${earliest} 层解锁`)
     }
   }
 }
