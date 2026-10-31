@@ -15,7 +15,7 @@ const ICON_IDS = new Set([
   'electricEngine', 'battery', 'explosives', 'lubricant',
   'speedModule', 'productivityModule', 'efficiencyModule',
   'lowDensityStructure', 'rocketFuel', 'rocketControlUnit', 'rocketPart',
-  'solarPanel', 'accumulator', 'nuclearFuelCell', 'uraniumOre',
+  'solarPanel', 'accumulator', 'nuclearFuelCell', 'depletedNuclearFuelCell', 'uraniumOre',
   'uranium238', 'uranium235', 'automationPack', 'logisticPack',
   'chemicalPack', 'militaryPack', 'productionPack', 'utilityPack',
   'magazine', 'piercingMagazine', 'artilleryShell', 'wallSegment',
@@ -39,6 +39,11 @@ const ICON_IDS = new Set([
 /** 混合图片格式的尝试顺序；同一 id 有多个格式时排在前面的优先 */
 export const ICON_EXTENSIONS = ['png', 'svg', 'webp', 'jpg', 'jpeg', 'avif', 'gif'] as const
 
+/** 复用已有图标：乏燃料棒暂无独立素材，先用核燃料棒图标加名称区分 */
+const ICON_ALIASES: Record<string, string> = {
+  depletedNuclearFuelCell: 'nuclearFuelCell'
+}
+
 const BASE = import.meta.env.BASE_URL
 const ICON_DIR = `${BASE}icons/factory/`
 
@@ -47,7 +52,8 @@ const ICON_DIR = `${BASE}icons/factory/`
  * ironOre -> Iron_ore，water -> Water，rocketSilo -> Rocket_silo
  */
 export function iconFileName(id: string): string {
-  const base = ICON_IDS.has(id) ? id : 'placeholder'
+  const canonical = ICON_ALIASES[id] ?? id
+  const base = ICON_IDS.has(canonical) ? canonical : 'placeholder'
   return base
     .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
     .split('_')
@@ -60,7 +66,7 @@ export function iconCandidates(id: string): string[] {
   const base = iconFileName(id)
   const urls = ICON_EXTENSIONS.map(ext => `${ICON_DIR}${base}.${ext}`)
   // 兼容旧的 camelCase 文件名，例如 ironOre.png
-  if (ICON_IDS.has(id)) urls.push(...ICON_EXTENSIONS.map(ext => `${ICON_DIR}${id}.${ext}`))
+  if (ICON_IDS.has(ICON_ALIASES[id] ?? id)) urls.push(...ICON_EXTENSIONS.map(ext => `${ICON_DIR}${ICON_ALIASES[id] ?? id}.${ext}`))
   if (base !== 'Placeholder') {
     const placeholder = iconFileName('placeholder')
     urls.push(...ICON_EXTENSIONS.map(ext => `${ICON_DIR}${placeholder}.${ext}`))

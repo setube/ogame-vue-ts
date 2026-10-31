@@ -50,7 +50,7 @@ export const SOLAR_POWER_PER_LEVEL = 60
 export const SOLAR_DAY_RATIO = 14 / 20
 export const ACCUMULATOR_MJ_PER_LEVEL = 5
 export const REACTOR_POWER_PER_LEVEL = 40000
-export const REACTOR_FUEL_PER_SECOND = 0.02
+export const REACTOR_FUEL_PER_SECOND = 0.005
 export const DAY_SECONDS = 20 * 60
 export const NIGHT_SECONDS = 6 * 60
 

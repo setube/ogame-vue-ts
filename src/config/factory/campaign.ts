@@ -140,6 +140,8 @@ const QUESTS: CampaignQuest[] = [
   q('6-4', 6, '核燃料棒', produce('nuclearFuelCell', 0.08), [material('uranium235', 20)], mats({ nuclearFuelCell: 100 })),
   q('6-5', 6, '核反应堆', building('nuclearReactor'), [produce('nuclearFuelCell', 0.05), powerMachine('steamTurbine', 1)], level({ nuclearReactor: 1 })),
   q('6-6', 6, '核能', research('nuclear'), [buildingLevel('nuclearReactor', 1), powerMachine('steamTurbine', 1)], level({ nuclearReactor: 1 })),
+  q('6-6a', 6, '铀增殖', research('kovarex'), [material('uranium235', 40)], mats({ uranium235: 80 })),
+  q('6-6b', 6, '闭式核循环', research('nuclearReprocessing'), [material('depletedNuclearFuelCell', 5), produce('uranium238', 0.02)], mats({ uranium238: 500, nuclearFuelCell: 100 })),
   q('6-7', 6, '太阳能', buildingLevel('solarArray', 10), [produce('solarPanel', 0.5)], level({ solarArray: 2 })),
   q('6-8', 6, '蓄电', buildingLevel('accumulatorBank', 6), [produce('battery', 1)], level({ accumulatorBank: 2 })),
   q('6-9', 6, '黄瓶', produce('utilityPack', 0.08), [buildingLevel('lab', 8)], mats({ utilityPack: 300 })),

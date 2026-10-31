@@ -1,7 +1,7 @@
 import type { TechDef, TechId } from '@/types/factory'
 
 /**
- * 42 项科技，分 6 层。cost 单位为研究单位。
+ * 44 项科技，分 6 层。cost 单位为研究单位。
  * 第 N 层的科技每个研究单位消耗 N 种科技包各 1 个。
  */
 export const TECHS: TechDef[] = [
@@ -91,10 +91,12 @@ export const TECHS: TechDef[] = [
   { id: 'robotLogistics', name: '机器人物流', index: 38, layer: 5, cost: 1600, requires: ['advancedAssembly'], unlocks: ['全部建筑模块槽位 +1、流体吞吐 +25%'], unlockRecipes: ['personalRobot'] },
 
   // 第 6 层
-  { id: 'nuclear', name: '核能', index: 39, layer: 6, cost: 2400, requires: ['precision'], unlocks: ['离心机、核反应堆、铀浓缩、核燃料棒'], unlockBuildings: ['centrifuge', 'nuclearReactor'], unlockRecipes: ['uraniumEnrich', 'nuclearFuelCell', 'portableReactor'] },
-  { id: 'rocketTech', name: '火箭', index: 40, layer: 6, cost: 3200, requires: ['nuclear'], unlocks: ['火箭燃料、火箭控制单元、火箭部件'], unlockRecipes: ['rocketFuel', 'rocketControlUnit', 'rocketPart'] },
-  { id: 'silo', name: '发射井', index: 41, layer: 6, cost: 3800, requires: ['rocketTech'], unlocks: ['火箭发射井、五种载荷'], unlockBuildings: ['rocketSilo'], unlockRecipes: ['seedPod', 'dataCore', 'industrialSeed', 'cargoPod', 'starChart'] },
-  { id: 'infiniteResearch', name: '无限研究', index: 42, layer: 6, cost: 4500, requires: ['silo'], unlocks: ['无限研究四项'] }
+  { id: 'nuclear', name: '核能', index: 39, layer: 6, cost: 2400, requires: ['precision'], unlocks: ['离心机、核反应堆、铀处理、铀燃料棒'], unlockBuildings: ['centrifuge', 'nuclearReactor'], unlockRecipes: ['uraniumEnrich', 'nuclearFuelCell', 'portableReactor'] },
+  { id: 'kovarex', name: '铀增殖', index: 40, layer: 6, cost: 2600, requires: ['nuclear'], unlocks: ['铀增殖处理'], unlockRecipes: ['kovarexEnrich'] },
+  { id: 'nuclearReprocessing', name: '乏燃料后处理', index: 41, layer: 6, cost: 2400, requires: ['nuclear'], unlocks: ['乏燃料后处理'], unlockRecipes: ['nuclearFuelReprocessing'] },
+  { id: 'rocketTech', name: '火箭', index: 42, layer: 6, cost: 3200, requires: ['nuclear'], unlocks: ['火箭燃料、火箭控制单元、火箭部件'], unlockRecipes: ['rocketFuel', 'rocketControlUnit', 'rocketPart'] },
+  { id: 'silo', name: '发射井', index: 43, layer: 6, cost: 3800, requires: ['rocketTech'], unlocks: ['火箭发射井、五种载荷'], unlockBuildings: ['rocketSilo'], unlockRecipes: ['seedPod', 'dataCore', 'industrialSeed', 'cargoPod', 'starChart'] },
+  { id: 'infiniteResearch', name: '无限研究', index: 44, layer: 6, cost: 4500, requires: ['silo'], unlocks: ['无限研究四项'] }
 ]
 
 export const TECH_MAP: Record<TechId, TechDef> = Object.fromEntries(TECHS.map(t => [t.id, t])) as Record<TechId, TechDef>

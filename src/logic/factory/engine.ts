@@ -976,6 +976,7 @@ interface SourceConsumption {
   solidFuel: number
   petroleumGas: number
   nuclearFuelCell: number
+  depletedNuclearFuelCell: number
 }
 
 const emptySourceConsumption = (): SourceConsumption => ({
@@ -983,7 +984,8 @@ const emptySourceConsumption = (): SourceConsumption => ({
   coal: 0,
   solidFuel: 0,
   petroleumGas: 0,
-  nuclearFuelCell: 0
+  nuclearFuelCell: 0,
+  depletedNuclearFuelCell: 0
 })
 
 /** 电力：按资源支持计算各来源装机/可用容量，实际燃料在调度后结算 */
@@ -1053,8 +1055,10 @@ function powerSources(state: PlanetFactory, ctx: FactoryContext, dt: number) {
         }
         state.fluids.water = (state.fluids.water ?? 0) - waterNeed
         state.stock.nuclearFuelCell = (state.stock.nuclearFuelCell ?? 0) - fuelNeed
+        state.stock.depletedNuclearFuelCell = (state.stock.depletedNuclearFuelCell ?? 0) + fuelNeed
         consumed.nuclear.water += waterNeed
         consumed.nuclear.nuclearFuelCell += fuelNeed
+        consumed.nuclear.depletedNuclearFuelCell += fuelNeed
       }
       stats[source].available += perMachine
       slot.status = 'running'
@@ -1084,6 +1088,7 @@ function settlePowerConsumption(
         state.fluids.petroleumGas = (state.fluids.petroleumGas ?? 0) + c.petroleumGas * unused
       } else {
         state.stock.nuclearFuelCell = (state.stock.nuclearFuelCell ?? 0) + c.nuclearFuelCell * unused
+        state.stock.depletedNuclearFuelCell = Math.max(0, (state.stock.depletedNuclearFuelCell ?? 0) - c.depletedNuclearFuelCell * unused)
       }
     }
     if (usedPercent >= 0.999) continue

@@ -129,6 +129,7 @@
     craft: '制造',
     chem: '化工',
     oil: '炼油',
+    centrifuge: '离心',
     science: '科技包',
     military: '军事',
     salvage: '拆解',

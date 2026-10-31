@@ -37,9 +37,11 @@ export const RECIPES: RecipeDef[] = [
   { id: 'battery', name: '电池', category: 'chem', inputs: { sulfur: 1, ironPlate: 1, copperPlate: 1, sulfuricAcid: 10 }, outputs: { battery: 1 }, time: 4, energy: 210, unlockedBy: 'batteryTech' },
   { id: 'explosives', name: '爆炸物', category: 'chem', inputs: { sulfur: 1, coal: 1, water: 1 }, outputs: { explosives: 2 }, time: 4, energy: 210, unlockedBy: 'explosionTech' },
 
-  // 铀浓缩
-  { id: 'uraniumEnrich', name: '铀浓缩', category: 'chem', inputs: { uraniumOre: 1000 }, outputs: { uranium238: 993, uranium235: 7 }, time: 120, energy: 350, unlockedBy: 'nuclear' },
-  { id: 'nuclearFuelCell', name: '核燃料棒', category: 'chem', inputs: { uranium235: 1, uranium238: 19, ironPlate: 10 }, outputs: { nuclearFuelCell: 10 }, time: 10, energy: 210, unlockedBy: 'nuclear' },
+  // 铀处理与增殖（离心机）
+  { id: 'uraniumEnrich', name: '铀处理', category: 'centrifuge', inputs: { uraniumOre: 1000 }, outputs: { uranium238: 993, uranium235: 7 }, time: 120, energy: 350, unlockedBy: 'nuclear' },
+  { id: 'kovarexEnrich', name: '铀增殖处理', category: 'centrifuge', inputs: { uranium235: 40, uranium238: 5 }, outputs: { uranium235: 41, uranium238: 2 }, time: 60, energy: 350, unlockedBy: 'kovarex' },
+  { id: 'nuclearFuelReprocessing', name: '乏燃料后处理', category: 'centrifuge', inputs: { depletedNuclearFuelCell: 5 }, outputs: { uranium238: 3 }, time: 60, energy: 350, unlockedBy: 'nuclearReprocessing' },
+  { id: 'nuclearFuelCell', name: '铀燃料棒', category: 'craft', inputs: { uranium235: 1, uranium238: 19, ironPlate: 10 }, outputs: { nuclearFuelCell: 10 }, time: 10, energy: 210, unlockedBy: 'nuclear' },
 
   // 炼油
   { id: 'basicRefining', name: '基础炼油', category: 'oil', inputs: { crudeOil: 100 }, outputs: { petroleumGas: 60 }, time: 5, energy: 180, unlockedBy: 'refining' },

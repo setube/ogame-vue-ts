@@ -29,6 +29,8 @@ import {
 } from '@/logic/factory/engine'
 import type { FactoryContext } from '@/logic/factory/engine'
 import { DAY_SECONDS, MAX_INSTANCES, NIGHT_SECONDS } from '@/config/factory/balance'
+import { BUILDINGS } from '@/config/factory/buildings'
+import { RECIPE_MAP } from '@/config/factory/recipes'
 import { equipAccount, equipmentEffects, unequipAccount } from '@/logic/factory/equipment'
 import { createFactoryAccount, tickFactoryAccount } from '@/logic/factory/account'
 import { statsHistoryOf } from '@/logic/factory/statsHistory'
@@ -390,9 +392,40 @@ function ctx(now = 0): FactoryContext {
   reactorInstance.slots[0]!.powerMachine = 'steamTurbine'
   nuclear.fluids.water = 10_000
   nuclear.stock.nuclearFuelCell = 10
+  const reactorLoad = grantBuilding(nuclear, 'mine')
+  assert.ok(reactorLoad, '核反应堆测试应能放置负载矿井')
+  setOreSlot(nuclear, nuclear.buildings.find(b => b.type === 'mine')!.id, 0, 'ironOre')
   tickFactory(nuclear, ctx(3))
   assert.equal(nuclear.powerStats?.nuclear.installed, 40000, '汽轮机装机容量应为 40MW')
   assert.equal(nuclear.powerStats?.nuclear.available, 40000, '核燃料与冷却水充足时应可用')
+  assert.ok((nuclear.stock.depletedNuclearFuelCell ?? 0) > 0, '反应堆燃烧燃料应产生乏燃料棒')
+
+  // 离心机配方链：铀处理、铀增殖、乏燃料后处理
+  assert.deepEqual(BUILDINGS.centrifuge.categories, ['centrifuge'], '离心机应只跑离心配方')
+  assert.equal(RECIPE_MAP.uraniumEnrich?.category, 'centrifuge', '铀处理应在离心机中运行')
+  assert.equal(RECIPE_MAP.kovarexEnrich?.category, 'centrifuge', '铀增殖应在离心机中运行')
+  assert.equal(RECIPE_MAP.nuclearFuelReprocessing?.category, 'centrifuge', '乏燃料后处理应在离心机中运行')
+
+  const kovarex = createFactoryState('standard')
+  kovarex.techs.push('nuclear', 'kovarex')
+  assert.ok(grantBuilding(kovarex, 'centrifuge'), '应能放置离心机')
+  const kovarexCentrifuge = kovarex.buildings.find(b => b.type === 'centrifuge')!
+  kovarex.stock.uranium235 = 40
+  kovarex.stock.uranium238 = 5
+  assignRecipe(kovarex, kovarexCentrifuge.id, 'kovarexEnrich', 1)
+  tickFactory(kovarex, { ...ctx(4), satellitePower: 100_000 }, 60)
+  assert.equal(kovarex.stock.uranium235, 41, '铀增殖应净增 1 铀-235')
+  assert.equal(kovarex.stock.uranium238, 2, '铀增殖应净耗 3 铀-238')
+
+  const reprocess = createFactoryState('standard')
+  reprocess.techs.push('nuclear', 'nuclearReprocessing')
+  grantBuilding(reprocess, 'centrifuge')
+  const reprocessCentrifuge = reprocess.buildings.find(b => b.type === 'centrifuge')!
+  reprocess.stock.depletedNuclearFuelCell = 5
+  assignRecipe(reprocess, reprocessCentrifuge.id, 'nuclearFuelReprocessing', 1)
+  tickFactory(reprocess, { ...ctx(5), satellitePower: 100_000 }, 60)
+  assert.equal(reprocess.stock.depletedNuclearFuelCell, 0, '后处理应消耗 5 根乏燃料棒')
+  assert.equal(reprocess.stock.uranium238, 3, '后处理应回收 3 铀-238')
 
   const stored = createFactoryState('standard')
   const storedMine = addBuilding(stored, 'mine')!

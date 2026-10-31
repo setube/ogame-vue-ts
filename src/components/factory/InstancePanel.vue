@@ -133,6 +133,9 @@
             当前燃料：{{ currentFuelLabel }} · 库存 {{ formatNumber(currentFuelStock) }}
             <span v-if="currentFuelStock <= 0"> — 请先补充燃料</span>
           </div>
+          <div v-if="def.powerSlots === 'steamTurbine'" class="mt-1 text-[10px] text-muted-foreground">
+            乏燃料：{{ formatNumber(depletedFuelStock) }} 根 · 可在离心机中回收铀-238
+          </div>
         </div>
 
         <div class="grid grid-cols-2 gap-2 text-[11px]">
@@ -410,8 +413,9 @@
     if (currentFuel.value === 'petroleumGas') return store.factory.fluids.petroleumGas ?? 0
     return store.factory.stock[currentFuel.value] ?? 0
   })
+  const depletedFuelStock = computed(() => store.factory.stock.depletedNuclearFuelCell ?? 0)
   const fuelRateText = computed(() => {
-    if (def.value.powerSlots === 'steamTurbine') return `${REACTOR_FUEL_PER_SECOND.toFixed(2)} 根/秒/台`
+    if (def.value.powerSlots === 'steamTurbine') return `${REACTOR_FUEL_PER_SECOND.toFixed(3)} 根/秒/台`
     const rate = currentFuel.value === 'petroleumGas' ? BOILER_GAS_PER_SECOND : currentFuel.value === 'solidFuel' ? BOILER_SOLID_FUEL_PER_SECOND : BOILER_COAL_PER_SECOND
     return `${rate.toFixed(3)} 单位/秒/台`
   })
@@ -516,6 +520,7 @@
     craft: '制造',
     chem: '化工',
     oil: '炼油',
+    centrifuge: '离心',
     science: '科技包',
     military: '军事',
     salvage: '拆解',

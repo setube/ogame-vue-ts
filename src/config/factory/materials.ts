@@ -56,6 +56,7 @@ export const MATERIALS: Record<MaterialId, MaterialDef> = {
   solarPanel: { id: 'solarPanel', name: '太阳能板', tier: 'T5', icon: 'sun' },
   accumulator: { id: 'accumulator', name: '蓄电器', tier: 'T5', icon: 'battery' },
   nuclearFuelCell: { id: 'nuclearFuelCell', name: '核燃料棒', tier: 'T5', icon: 'radiation' },
+  depletedNuclearFuelCell: { id: 'depletedNuclearFuelCell', name: '乏核燃料棒', tier: 'T6', icon: 'radiation' },
 
   // T6 铀
   uraniumOre: { id: 'uraniumOre', name: '铀矿石', tier: 'T6', raw: true, icon: 'gem' },

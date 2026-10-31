@@ -19,14 +19,14 @@ const emptyCtx = (factory = createFactoryState('standard')): CampaignContext => 
 })
 
 // ---------- 表规模 ----------
-assert.equal(CAMPAIGN_QUESTS.length, 130, `任务总数应为 130，实际 ${CAMPAIGN_QUESTS.length}`)
+assert.equal(CAMPAIGN_QUESTS.length, 132, `任务总数应为 132，实际 ${CAMPAIGN_QUESTS.length}`)
 assert.deepEqual(
   CAMPAIGN_CHAPTERS.map(c => c.quests.length),
-  [16, 18, 20, 18, 18, 20, 20],
-  '各章任务数应为 16/18/20/18/18/20/20'
+  [16, 18, 20, 18, 18, 22, 20],
+  '各章任务数应为 16/18/20/18/18/22/20'
 )
 const ids = new Set(CAMPAIGN_QUESTS.map(q => q.id))
-assert.equal(ids.size, 130, '任务 id 应唯一')
+assert.equal(ids.size, 132, '任务 id 应唯一')
 
 // ---------- 目标判定 ----------
 {
@@ -164,4 +164,4 @@ assert.equal(ids.size, 130, '任务 id 应唯一')
   assert.equal(account.ships['大型货船'], 2, '舰船奖励')
 }
 
-console.log('战役冒烟通过：130 条任务表、目标判定、状态机、奖励发放')
+console.log('战役冒烟通过：132 条任务表、目标判定、状态机、奖励发放')

@@ -97,9 +97,9 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   centrifuge: {
     id: 'centrifuge',
     name: '离心机',
-    description: '铀浓缩',
+    description: '铀处理、铀增殖与乏燃料后处理',
     baseCost: { steel: 100, processingUnit: 50 },
-    categories: ['chem'],
+    categories: ['centrifuge'],
     speed: 1,
     unlockedBy: 'nuclear'
   },
@@ -148,7 +148,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   nuclearReactor: {
     id: 'nuclearReactor',
     name: '核反应堆',
-    description: '消耗水与核燃料棒驱动汽轮机发电；槽位安装汽轮机',
+    description: '消耗水与核燃料棒驱动汽轮机发电，产生乏燃料棒；槽位安装汽轮机',
     baseCost: { steel: 300, processingUnit: 200 },
     categories: [],
     powerPerLevel: 40000,

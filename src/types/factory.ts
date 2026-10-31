@@ -59,6 +59,7 @@ export type MaterialId =
   | 'solarPanel'
   | 'accumulator'
   | 'nuclearFuelCell'
+  | 'depletedNuclearFuelCell'
   // T6 铀
   | 'uraniumOre'
   | 'uranium238'
@@ -153,7 +154,7 @@ export type BuildingId =
   | 'ventValve'
   | 'fluidTank'
 
-export type RecipeCategory = 'smelt' | 'craft' | 'chem' | 'oil' | 'science' | 'military' | 'salvage' | 'payload' | 'equipment'
+export type RecipeCategory = 'smelt' | 'craft' | 'chem' | 'oil' | 'centrifuge' | 'science' | 'military' | 'salvage' | 'payload' | 'equipment'
 
 export type TechId =
   | 'power'
@@ -195,6 +196,8 @@ export type TechId =
   | 'shipWeapons'
   | 'robotLogistics'
   | 'nuclear'
+  | 'kovarex'
+  | 'nuclearReprocessing'
   | 'rocketTech'
   | 'silo'
   | 'infiniteResearch'
