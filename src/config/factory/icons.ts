@@ -15,7 +15,7 @@ const ICON_IDS = new Set([
   'electricEngine', 'battery', 'explosives', 'lubricant',
   'speedModule', 'productivityModule', 'efficiencyModule',
   'lowDensityStructure', 'rocketFuel', 'rocketControlUnit', 'rocketPart',
-  'solarPanel', 'accumulator', 'nuclearFuelCell', 'depletedNuclearFuelCell', 'uraniumOre',
+  'solarPanel', 'accumulator', 'nuclearFuelCell', 'depletedNuclearFuelCell', 'uraniumProcessing', 'kovarexEnrichmentProcess', 'nuclearFuelReprocessing', 'uraniumOre',
   'uranium238', 'uranium235', 'automationPack', 'logisticPack',
   'chemicalPack', 'militaryPack', 'productionPack', 'utilityPack',
   'magazine', 'piercingMagazine', 'artilleryShell', 'wallSegment',

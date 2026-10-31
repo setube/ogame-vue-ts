@@ -153,6 +153,7 @@
 
   function mainOutput(id: string): string {
     const recipe = RECIPE_MAP[id]
+    if (recipe?.icon) return recipe.icon
     if (recipe?.equipmentOutput) return EQUIPMENT_ICON[recipe.equipmentOutput] ?? 'placeholder'
     if (recipe?.payloadOutput) return PAYLOAD_ICON[recipe.payloadOutput] ?? 'placeholder'
     if (recipe?.suitOutput) return SUIT_ICON[recipe.suitOutput] ?? 'placeholder'

@@ -222,6 +222,8 @@ export interface MaterialDef {
 export interface RecipeDef {
   id: string
   name: string
+  /** 覆盖配方主图标；缺省取第一个产出 */
+  icon?: string
   category: RecipeCategory
   inputs: Partial<Record<MaterialId, number>>
   outputs: Partial<Record<MaterialId, number>>
