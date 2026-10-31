@@ -13,6 +13,7 @@ import { ACHIEVEMENT_MAP } from '@/config/factory/achievements'
 import { SOLAR_SATELLITE_MAX_COUNT, WAVE_COOLDOWN_MINUTES } from '@/config/factory/balance'
 import { addRep, REP_BONUS_DIVISOR, type FactionId, type FreeFleetEvent } from './factions'
 import { darkMatterRatePerHour, solarSatellitePower } from './ships'
+import { statsHistoryOf } from './statsHistory'
 import type { MaterialId } from '@/types/factory'
 
 /**
@@ -234,6 +235,7 @@ export const tickFactoryAccount = (account: FactoryAccount, seconds: number): vo
     account.productionRates = window.snapshotRates()
     account.productionMaterialRates = window.snapshotMaterialRates()
     account.lastTickAt += step
+    statsHistoryOf(account).record(account.lastTickAt, step, report, account.factory.powerStats)
     trackAchievementsAccount(account, report, step)
 
     if (account.wave.battle && !account.wave.battle.finished) {

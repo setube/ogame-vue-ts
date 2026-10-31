@@ -197,10 +197,10 @@
 
     <!-- 主内容区 -->
     <SidebarInset>
-      <div class="flex flex-col h-full pt-[60px]">
-        <!-- 顶部资源栏 - 固定定位 -->
+      <div class="flex h-[100svh] flex-col" :class="isFactoryPage ? '' : 'pt-[60px]'">
+        <!-- 顶部资源栏 - 固定定位；生产页改用右下角统计按钮 -->
         <header
-          v-if="planet"
+          v-if="planet && !isFactoryPage"
           ref="header"
           class="fixed top-0 right-0 left-0 z-40 bg-card border-b px-4 sm:px-6 shadow-md"
           :class="[
@@ -215,7 +215,7 @@
         </header>
 
         <!-- 内容区域 -->
-        <main class="flex-1">
+        <main class="min-h-0 flex-1">
           <Transition name="page" mode="out-in">
             <div :key="$route.fullPath" class="h-full">
               <!-- 背景动画开启时 -->
@@ -247,6 +247,9 @@
 
     <!-- 右下角固定通知按钮 -->
     <div class="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
+      <!-- 生产页：资源/生产统计（替代顶部资源栏） -->
+      <FactoryStatsButton v-if="isFactoryPage" />
+
       <!-- 返回顶部 -->
       <BackToTop />
 
@@ -377,6 +380,7 @@
   import { useFloatingPanel } from '@/composables/useFloatingPanel'
   import { useAppUpdate } from '@/composables/useAppUpdate'
   import FactoryEquipment from '@/components/factory/FactoryEquipment.vue'
+  import FactoryStatsButton from '@/components/factory/FactoryStatsButton.vue'
   import FactoryCampaign from '@/components/factory/FactoryCampaign.vue'
   import FactoryAchievements from '@/components/factory/FactoryAchievements.vue'
   import FactoryLeaderboard from '@/components/factory/FactoryLeaderboard.vue'
@@ -457,6 +461,10 @@
 
   // 判断是否为首页
   const isHomePage = computed(() => router.currentRoute.value.path === '/')
+  const isFactoryPage = computed(() => {
+    const current = router.currentRoute.value
+    return current.path === '/base' && String(current.query.tab ?? 'factory') === 'factory'
+  })
 
   // 定义 planet computed（需要在 watch 之前定义）
   const planet = computed(() => gameStore.currentPlanet)

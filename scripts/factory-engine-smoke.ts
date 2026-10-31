@@ -24,6 +24,7 @@ import type { FactoryContext } from '@/logic/factory/engine'
 import { DAY_SECONDS, MAX_INSTANCES, NIGHT_SECONDS } from '@/config/factory/balance'
 import { equipAccount, equipmentEffects, unequipAccount } from '@/logic/factory/equipment'
 import { createFactoryAccount, tickFactoryAccount } from '@/logic/factory/account'
+import { statsHistoryOf } from '@/logic/factory/statsHistory'
 import { applyTemplateAccount, bindTechAccount, cancelResearchAccount, saveTemplateAccount } from '@/logic/factory/actions'
 import { nextAutoWaveAccount } from '@/logic/factory/actions'
 import { buildShipBatchAccount, deleteOutpostAccount, dismantleShipAccount, setPowerFuelAccount } from '@/logic/factory/actions'
@@ -690,4 +691,16 @@ console.log('工厂引擎冒烟通过：自举链路、电力满足率、研究�
   assert.equal(state.templates!.length, 2, '模板应保存两套')
 }
 
-console.log('工厂引擎冒烟通过：自举链路、电力满足率、研究推进、库存上限、波次结算、诊断面板、配给优先级、工程服装备、产线模板')
+// ---------- 10. 生产统计历史：分钟桶、速率与曲线 ----------
+{
+  const account = createFactoryAccount('standard')
+  const history = statsHistoryOf(account)
+  history.record(60, 60, { powerRatio: 1, produced: { ironPlate: 60 }, consumed: { ironOre: 60 }, researched: [] }, account.factory.powerStats)
+  const summary = history.summarize('1m')
+  assert.equal(summary.seconds, 60, '统计窗口应累计 60 秒')
+  assert.equal(summary.produced.ironPlate, 60, '统计应记录产量')
+  assert.equal(Math.round((summary.produced.ironPlate / summary.seconds) * 60), 60, '每分钟产量应为 60')
+  assert.ok(history.series('1m', 'produced', 'ironPlate').length > 0, '统计曲线应有点')
+}
+
+console.log('工厂引擎冒烟通过：自举链路、电力满足率、研究推进、库存上限、波次结算、诊断面板、配给优先级、工程服装备、产线模板、生产统计')

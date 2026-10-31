@@ -2,6 +2,7 @@
   <div :class="props.embedded ? 'flex h-full min-h-0 flex-col gap-2 overflow-hidden' : 'container mx-auto flex h-[calc(100svh-3.75rem)] flex-col gap-3 overflow-hidden p-4 sm:p-6'">
     <!-- 紧凑标题栏：生产页优先把高度留给 36×36 格子图 -->
     <div class="flex shrink-0 flex-wrap items-center gap-2 rounded-xl border bg-gradient-to-br from-primary/[0.09] via-card to-card px-2.5 py-1.5">
+      <SidebarTrigger class="h-7 w-7 shrink-0 [&_svg]:h-4 [&_svg]:w-4" />
       <div class="flex items-center gap-2">
         <div class="flex h-7 w-7 items-center justify-center rounded-lg border border-primary/15 bg-primary/10 text-primary">
           <Factory class="h-4 w-4" />
@@ -259,6 +260,7 @@
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
   import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+  import { SidebarTrigger } from '@/components/ui/sidebar'
   import { Input } from '@/components/ui/input'
   import {
     AlertDialog,
