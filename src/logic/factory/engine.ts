@@ -404,6 +404,7 @@ export function createZone(
   cells: string[],
   name: string,
   color: string,
+  icon?: string,
   mergeInto?: string
 ): FactoryZone | null {
   const valid = [...new Set(cells.filter(key => {
@@ -429,10 +430,12 @@ export function createZone(
   // 一个格子只归属一个区域；未选择合并时从旧区域中移除被重新划分的格子
   for (const zone of zones) zone.cells = zone.cells.filter(key => !selected.has(key))
   const remaining = zones.filter(zone => zone.cells.length > 0)
+  const validIcon = icon && (MATERIALS[icon as MaterialId] || BUILDINGS[icon as BuildingId]) ? icon : undefined
   const zone: FactoryZone = {
     id: `zone-${Date.now().toString(36)}-${zoneSequence += 1}`,
-    name: name.trim().slice(0, 24) || `区域 ${remaining.length + 1}`,
+    name: name.trim().slice(0, 24) || (validIcon ? (MATERIALS[validIcon as MaterialId]?.name ?? BUILDINGS[validIcon as BuildingId]?.name ?? `区域 ${remaining.length + 1}`) : `区域 ${remaining.length + 1}`),
     color: /^#[0-9a-f]{6}$/i.test(color) ? color : '#3b82f6',
+    icon: validIcon,
     cells: valid.sort()
   }
   state.zones = [...remaining, zone]
@@ -464,6 +467,7 @@ export function normalizeZones(state: PlanetFactory): void {
       id: String(zone.id || `zone-${result.length + 1}`),
       name: String(zone.name || `区域 ${result.length + 1}`).slice(0, 24),
       color: /^#[0-9a-f]{6}$/i.test(String(zone.color)) ? zone.color : '#3b82f6',
+      icon: zone.icon && (MATERIALS[zone.icon as MaterialId] || BUILDINGS[zone.icon as BuildingId]) ? zone.icon : undefined,
       cells: cells.sort()
     })
   }

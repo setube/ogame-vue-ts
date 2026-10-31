@@ -68,7 +68,7 @@ export type GameCommand =
   | { type: 'factory.batchOre'; ids: string[]; ore: MaterialId | null }
   | { type: 'factory.batchModule'; ids: string[]; moduleType: ModuleType; count: number }
   | { type: 'factory.swapGroups'; placements: Array<{ instanceId: string; x: number; y: number }> }
-  | { type: 'factory.zone.create'; cells: string[]; name: string; color: string; mergeInto?: string }
+  | { type: 'factory.zone.create'; cells: string[]; name: string; color: string; icon?: string; mergeInto?: string }
   | { type: 'factory.zone.delete'; zoneId: string }
   | { type: 'factory.upgrade'; instanceId: string }
   | { type: 'factory.demolish'; instanceId: string }
@@ -470,7 +470,7 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
       return result.buildings > 0 ? succeed({ batchAction: result }) : fail('errors.requirementsNotMet')
     }
     case 'factory.zone.create': {
-      const zone = factoryActions.createZoneAccount(player.factory, command.cells, command.name, command.color, command.mergeInto)
+      const zone = factoryActions.createZoneAccount(player.factory, command.cells, command.name, command.color, command.icon, command.mergeInto)
       return zone ? succeed({ zoneId: zone.id }) : fail('errors.requirementsNotMet')
     }
     case 'factory.zone.delete': {

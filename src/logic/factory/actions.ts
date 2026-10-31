@@ -282,8 +282,9 @@ export const createZoneAccount = (
   cells: string[],
   name: string,
   color: string,
+  icon?: string,
   mergeInto?: string
-) => createZone(account.factory, cells, name, color, mergeInto)
+) => createZone(account.factory, cells, name, color, icon, mergeInto)
 
 export const deleteZoneAccount = (account: FactoryAccount, zoneId: string) => deleteZone(account.factory, zoneId)
 

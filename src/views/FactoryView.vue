@@ -179,10 +179,17 @@
               v-for="zone in zones"
               v-show="hoveredZoneId !== zone.id"
               :key="`zone-label-${zone.id}`"
-              class="pointer-events-none absolute z-[13] max-w-48 truncate rounded px-1.5 py-0.5 text-[10px] font-medium text-foreground shadow-sm"
-              :style="{ ...zoneLabelStyle(zone), backgroundColor: 'color-mix(in srgb, var(--background) 88%, transparent)', border: `1px solid ${zone.color}` }"
+              class="pointer-events-none absolute z-[13] flex max-w-48 items-center justify-center text-[10px] font-medium text-foreground"
+              :class="zone.icon ? 'p-0.5' : 'rounded px-1.5 py-0.5 shadow-sm'"
+              :style="{
+                ...zoneLabelStyle(zone),
+                backgroundColor: zone.icon ? 'transparent' : 'color-mix(in srgb, var(--background) 88%, transparent)',
+                border: zone.icon ? 'none' : `1px solid ${zone.color}`
+              }"
+              :title="zone.name"
             >
-              {{ zone.name }}
+              <FactoryIcon v-if="zone.icon" :id="zone.icon" size="2xl" class="drop-shadow-lg" />
+              <span v-else class="truncate">{{ zone.name }}</span>
             </div>
 
             <div
@@ -618,16 +625,21 @@
   }
 
   function zoneLabelStyle(zone: { cells: string[] }): Record<string, string> {
-    let anchor = zone.cells[0] ?? '0,0'
+    let minX = Infinity
+    let minY = Infinity
+    let maxX = -Infinity
+    let maxY = -Infinity
     for (const key of zone.cells) {
-      const [x, y] = key.split(',').map(Number)
-      const [ax, ay] = anchor.split(',').map(Number)
-      if ((y ?? 0) < (ay ?? 0) || ((y ?? 0) === (ay ?? 0) && (x ?? 0) < (ax ?? 0))) anchor = key
+      const [x = 0, y = 0] = key.split(',').map(Number)
+      minX = Math.min(minX, x)
+      minY = Math.min(minY, y)
+      maxX = Math.max(maxX, x)
+      maxY = Math.max(maxY, y)
     }
-    const [x, y] = anchor.split(',').map(Number)
+    if (!Number.isFinite(minX) || !Number.isFinite(minY)) return {}
     return {
-      left: `${((x ?? 0) + 0.5) * cellSize.value}px`,
-      top: `${((y ?? 0) + 0.5) * cellSize.value}px`,
+      left: `${((minX + maxX + 1) / 2) * cellSize.value}px`,
+      top: `${((minY + maxY + 1) / 2) * cellSize.value}px`,
       transform: 'translate(-50%, -50%)',
       maxWidth: `${Math.max(120, cellSize.value * 8)}px`
     }
@@ -664,8 +676,8 @@
     zoneDialogOpen.value = true
   }
 
-  function createZoneFromDialog(payload: { name: string; color: string; mergeInto?: string }): void {
-    const result = store.createZone(zoneCells.value, payload.name, payload.color, payload.mergeInto)
+  function createZoneFromDialog(payload: { name: string; color: string; icon?: string; mergeInto?: string }): void {
+    const result = store.createZone(zoneCells.value, payload.name, payload.color, payload.icon, payload.mergeInto)
     if (result.ok) toast.success(payload.mergeInto ? '已合并区域' : `已创建区域「${payload.name}」`)
     else toast.error('创建区域失败')
     zoneDialogOpen.value = false

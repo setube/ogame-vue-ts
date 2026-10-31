@@ -120,6 +120,8 @@ export interface FactoryZone {
   name: string
   /** 预设色板 hex，例如 #3b82f6 */
   color: string
+  /** 可选：用游戏材料/建筑图标代替文字名称 */
+  icon?: string
   cells: string[]
 }
 

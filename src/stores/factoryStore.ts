@@ -188,8 +188,8 @@ export const useFactoryStore = defineStore('factory', {
       return dispatchCommand({ type: 'factory.swapGroups', placements })
     },
 
-    createZone(cells: string[], name: string, color: string, mergeInto?: string) {
-      return dispatchCommand({ type: 'factory.zone.create', cells, name, color, mergeInto })
+    createZone(cells: string[], name: string, color: string, icon?: string, mergeInto?: string) {
+      return dispatchCommand({ type: 'factory.zone.create', cells, name, color, icon, mergeInto })
     },
 
     deleteZone(zoneId: string) {

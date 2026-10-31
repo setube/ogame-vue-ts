@@ -21,7 +21,7 @@
   import { computed, ref, watch } from 'vue'
   import { iconCandidates } from '@/config/factory/icons'
 
-  const props = withDefaults(defineProps<{ id: string; size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' }>(), { size: 'sm' })
+  const props = withDefaults(defineProps<{ id: string; size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' }>(), { size: 'sm' })
 
   const index = ref(0)
   const failed = ref(false)
@@ -50,7 +50,8 @@
         sm: 'h-3.5 w-3.5',
         md: 'h-4 w-4',
         lg: 'h-6 w-6',
-        xl: 'h-14 w-14'
+        xl: 'h-14 w-14',
+        '2xl': 'h-10 w-10'
       })[props.size]
   )
 </script>
