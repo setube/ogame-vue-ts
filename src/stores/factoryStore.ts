@@ -144,6 +144,10 @@ export const useFactoryStore = defineStore('factory', {
       return dispatchCommand({ type: 'factory.build', buildingType: type, level, x, y })
     },
 
+    buildBatch(type: BuildingId, cells: Array<{ x: number; y: number }>, level = 1) {
+      return dispatchCommand({ type: 'factory.buildBatch', buildingType: type, level, cells })
+    },
+
     move(instanceId: string, x: number, y: number) {
       return dispatchCommand({ type: 'factory.move', instanceId, x, y })
     },

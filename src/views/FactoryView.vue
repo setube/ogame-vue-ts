@@ -29,106 +29,21 @@
       </template>
     </FactoryPageHeader>
 
-    <div class="flex min-h-0 flex-1 gap-2">
-      <!-- 建筑库 -->
-      <Card v-if="paletteVisible" class="flex h-full min-h-0 w-[300px] shrink-0 flex-col">
-        <CardHeader class="pb-2">
-          <CardTitle class="flex items-center justify-between text-sm">
-            <span class="flex items-center gap-1.5"><LayoutGrid class="h-4 w-4 text-primary" />建筑库</span>
-            <Badge variant="secondary" class="text-[10px]">{{ paletteCount }} 种</Badge>
-          </CardTitle>
-        </CardHeader>
-        <CardContent class="flex min-h-0 flex-1 flex-col space-y-2">
-          <div class="relative">
-            <Search class="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input v-model="paletteSearch" placeholder="搜索建筑…" class="h-8 pl-8 text-xs" />
-          </div>
-          <div class="flex flex-wrap gap-1">
-            <Button
-              v-for="name in groupTabs"
-              :key="name"
-              size="sm"
-              :variant="activeGroup === name ? 'default' : 'outline'"
-              class="h-6 px-2 text-[10px]"
-              @click="activeGroup = name"
-            >
-              {{ name }}
-            </Button>
-          </div>
-          <div class="flex items-center gap-1">
-            <Button
-              v-for="filter in buildFilters"
-              :key="filter.value"
-              size="sm"
-              :variant="buildFilter === filter.value ? 'secondary' : 'ghost'"
-              class="h-6 text-[10px]"
-              @click="buildFilter = filter.value"
-            >
-              {{ filter.label }}
-            </Button>
-          </div>
-
-          <div class="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
-            <div v-for="group in paletteGroups" :key="group.name" class="space-y-1.5">
-              <div class="pt-1 text-[10px] font-medium text-muted-foreground">{{ group.name }}</div>
-              <button
-                v-for="b in group.items"
-                :key="b.id"
-                type="button"
-                class="w-full rounded-lg border p-2 text-left transition-colors"
-                :class="
-                  selectedType === b.id
-                    ? 'border-primary bg-primary/10'
-                    : isLocked(b.id)
-                      ? 'border-border/50 bg-muted/30 opacity-65'
-                      : 'border-border bg-card hover:border-primary/40 hover:bg-accent/40'
-                "
-                @click="selectPalette(b.id)"
-              >
-                <div class="flex items-center gap-2">
-                  <FactoryIcon :id="b.id" size="md" />
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-1.5">
-                      <span class="truncate text-xs font-medium">{{ b.name }}</span>
-                      <Lock v-if="isLocked(b.id)" class="h-3 w-3 shrink-0 text-muted-foreground" />
-                    </div>
-                    <div class="text-[10px] text-muted-foreground">
-                      已建 {{ buildingCount(b.id) }}
-                      <span v-if="isLocked(b.id)"> · 需「{{ techName(b.unlockedBy) }}」</span>
-                    </div>
-                  </div>
-                  <Plus v-if="selectedType === b.id" class="h-3.5 w-3.5 shrink-0 text-primary" />
-                </div>
-                <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <MaterialToken v-for="(n, id) in b.baseCost" :key="id" :id="id as MaterialId" :amount="n" size="xs" />
-                </div>
-                <p v-if="missingCost(b.id).length" class="mt-1 text-[9px] leading-relaxed text-amber-600 dark:text-amber-400">
-                  缺料：{{ missingCost(b.id).join('、') }}
-                </p>
-              </button>
-            </div>
-            <div v-if="paletteGroups.length === 0" class="rounded-md border border-dashed p-3 text-center text-[10px] text-muted-foreground">
-              没有匹配的建筑
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
         <!-- 选择与操作工具栏 -->
         <div class="shrink-0 rounded-xl border bg-card/70 p-2">
           <div class="flex flex-wrap items-center gap-1.5">
-            <Button size="sm" variant="outline" class="h-6 gap-1 px-2 text-[10px]" :title="paletteVisible ? '收起建筑库' : '展开建筑库'" @click="togglePalette">
-              <LayoutGrid class="h-3 w-3" />建筑库
+            <Button size="sm" variant="outline" class="h-6 gap-1 px-2 text-[10px]" :disabled="selectedCells.length === 0" @click="openBuildDialogForSelection">
+              <Plus class="h-3 w-3" />新建
             </Button>
-            <Button size="sm" :variant="tool === 'select' ? 'secondary' : 'ghost'" class="h-6 gap-1 px-2 text-[10px]" title="框选/放置模式" @click="tool = 'select'">
+            <Button size="sm" :variant="tool === 'select' ? 'secondary' : 'ghost'" class="h-6 gap-1 px-2 text-[10px]" title="框选模式" @click="tool = 'select'">
               <MousePointer2 class="h-3 w-3" />选择
             </Button>
             <Button size="sm" :variant="tool === 'pan' ? 'secondary' : 'ghost'" class="h-6 gap-1 px-2 text-[10px]" title="拖动平移画布" @click="tool = 'pan'">
               <Hand class="h-3 w-3" />平移
             </Button>
             <Badge variant="secondary" class="h-6 gap-1 text-[10px]">
-              <Check class="h-3 w-3" />已选 {{ selectedIds.length }}
+              <Check class="h-3 w-3" />已选 {{ selectedIds.length }}<span v-if="selectedCells.length"> · 空格 {{ selectedCells.length }}</span>
             </Badge>
             <Button size="sm" variant="outline" class="h-6 gap-1 px-2 text-[10px]" :disabled="selectedIds.length === 0" @click="selectSameType">
               <LayoutGrid class="h-3 w-3" />同种类型
@@ -136,7 +51,7 @@
             <Button size="sm" variant="outline" class="h-6 px-2 text-[10px]" :disabled="buildings.length === 0" @click="selectAll">
               全选
             </Button>
-            <Button size="sm" variant="ghost" class="h-6 px-2 text-[10px]" :disabled="selectedIds.length === 0" @click="clearSelection">
+            <Button size="sm" variant="ghost" class="h-6 px-2 text-[10px]" :disabled="selectedIds.length === 0 && selectedCells.length === 0" @click="clearSelection">
               清空选择
             </Button>
             <span class="mx-0.5 h-4 w-px bg-border" />
@@ -179,14 +94,11 @@
           </div>
 
           <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
-            <span v-if="selectedType" class="flex items-center gap-1 rounded-md border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-primary">
-              正在建造：{{ selectedTypeName }}
-              <button type="button" class="rounded p-0.5 hover:bg-primary/20" title="取消建造" @click="selectedType = null">
-                <X class="h-3 w-3" />
-              </button>
+            <span v-if="selectedCells.length" class="flex items-center gap-1 rounded-md border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-primary">
+              已选 {{ selectedCells.length }} 个空格，可批量新建
             </span>
             <span v-if="hoverCell" class="tabular-nums">坐标 ({{ hoverCell.x }}, {{ hoverCell.y }})</span>
-            <span>左键选择 · Shift 多选 · 空白拖动框选 · 方向键移动 · 空格/平移模式拖动 · 滚轮缩放 · 双击配置 · Esc 取消</span>
+            <span>左键选择 · Shift 多选/框选 · 双击空格新建 · 双击建筑配置 · 空格拖动平移 · 滚轮缩放 · Esc 取消</span>
           </div>
         </div>
 
@@ -203,7 +115,7 @@
           @pointerleave="onCanvasPointerLeave"
           @wheel.prevent="onCanvasWheel"
           @dblclick="onCanvasDoubleClick"
-          @contextmenu.prevent
+          @contextmenu.prevent="onCanvasContextMenu"
         >
           <div
             ref="gridEl"
@@ -241,23 +153,28 @@
               class="pointer-events-none absolute z-30 rounded-md border-2 border-primary bg-primary/15"
               :style="ghost.style"
             />
+            <div
+              v-for="cell in selectedCellList"
+              :key="cell.key"
+              class="pointer-events-none absolute z-[9] rounded-sm border-2 border-primary/60 bg-primary/10"
+              :style="cellOverlayStyle(cell)"
+            />
             <div v-if="marquee" class="pointer-events-none absolute z-20 border-2 border-primary bg-primary/10" :style="marqueeStyle" />
-            <div v-if="selectedType && hoverCell" class="pointer-events-none absolute z-20 border-2 border-primary/70 bg-primary/10" :style="hoverStyle" />
           </div>
 
           <div
-            v-if="buildings.length === 0 && !selectedType"
+            v-if="buildings.length === 0"
             class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center p-6 text-center"
           >
             <div class="rounded-lg border border-dashed bg-background/80 px-4 py-3 text-xs text-muted-foreground">
-              {{ paletteVisible ? '从左侧建筑库选择一种建筑，然后点击格子开始建造' : '点击工具栏「建筑库」选择建筑，然后点击格子开始建造' }}
+              双击空白格打开建筑库；也可以先框选多个空格再批量建造
             </div>
           </div>
         </div>
       </div>
-    </div>
 
     <InstancePanel v-model:open="panelOpen" :instance-id="activeId" />
+    <BuildLibraryDialog v-model:open="buildDialogOpen" :cells="buildCells" @build="buildFromLibrary" />
     <BatchConfigDialog
       v-model:open="batchConfigOpen"
       :buildings="selectedBuildings"
@@ -313,6 +230,14 @@
             <Badge variant="outline" class="ml-auto text-[9px]">格 ({{ contextMenuInstance?.x }}, {{ contextMenuInstance?.y }})</Badge>
           </div>
           <div class="my-1 h-px bg-border" />
+          <button
+            v-if="selectedCells.length"
+            type="button"
+            class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] hover:bg-accent"
+            @click="openBuildFromSelection"
+          >
+            <Plus class="h-3.5 w-3.5" />新建建筑（{{ selectedCells.length }} 空格）
+          </button>
           <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] hover:bg-accent" @click="openContextInstance">
             <Settings2 class="h-3.5 w-3.5" />打开配置
           </button>
@@ -361,6 +286,22 @@
       </div>
     </Teleport>
 
+    <!-- 空格右键菜单 -->
+    <Teleport to="body">
+      <div v-if="cellContextMenu" class="fixed inset-0 z-[90]" @pointerdown.self="closeCellContextMenu">
+        <div class="fixed w-52 rounded-xl border bg-popover p-1 text-popover-foreground shadow-xl" :style="{ left: `${cellContextMenu.x}px`, top: `${cellContextMenu.y}px` }" @contextmenu.prevent>
+          <div class="px-2 py-1.5 text-[11px] font-medium">空格 × {{ cellContextMenu.cells.length }}</div>
+          <div class="my-1 h-px bg-border" />
+          <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] hover:bg-accent" @click="openBuildFromCellMenu">
+            <Plus class="h-3.5 w-3.5" />新建建筑
+          </button>
+          <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] hover:bg-accent" @click="clearCellContextSelection">
+            <X class="h-3.5 w-3.5" />取消选择
+          </button>
+        </div>
+      </div>
+    </Teleport>
+
     <AlertDialog :open="demolishOpen" @update:open="demolishOpen = $event">
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -395,14 +336,12 @@
     LayoutGrid,
     LayoutTemplate,
     ListOrdered,
-    Lock,
     MousePointer2,
     Move,
     Plus,
     Power,
     PowerOff,
     Scan,
-    Search,
     Settings2,
     Trash2,
     Warehouse,
@@ -413,8 +352,6 @@
   } from 'lucide-vue-next'
   import { Badge } from '@/components/ui/badge'
   import { Button } from '@/components/ui/button'
-  import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-  import { Input } from '@/components/ui/input'
   import {
     AlertDialog,
     AlertDialogAction,
@@ -428,7 +365,7 @@
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
   import FactoryPageHeader from '@/components/factory/FactoryPageHeader.vue'
   import BatchConfigDialog from '@/components/factory/BatchConfigDialog.vue'
-  import MaterialToken from '@/components/factory/MaterialToken.vue'
+  import BuildLibraryDialog from '@/components/factory/BuildLibraryDialog.vue'
   import InstancePanel from '@/components/factory/InstancePanel.vue'
   import FactoryDiagnostics from '@/components/factory/FactoryDiagnostics.vue'
   import FactoryPriority from '@/components/factory/FactoryPriority.vue'
@@ -438,8 +375,6 @@
   import { BUILDINGS, BUILDING_GROUP, FACTORY_GRID_SIZE, MAX_INSTANCES } from '@/config/factory'
   import { RECIPE_MAP } from '@/config/factory/recipes'
   import { MATERIALS } from '@/config/factory/materials'
-  import { RECIPES } from '@/config/factory/recipes'
-  import { TECH_MAP } from '@/config/factory/techs'
   import { isInsideGrid, storageCap } from '@/logic/factory/engine'
   import type { BuildingId, BuildingInstance, MaterialId, ModuleType, PowerMachine, Slot } from '@/types/factory'
 
@@ -447,7 +382,6 @@
   const store = useFactoryStore()
 
   const gridSize = FACTORY_GRID_SIZE
-  const maxEntities = MAX_INSTANCES
   const buildings = computed(() => store.factory.buildings)
   const runningCount = computed(() => buildings.value.filter(inst => inst.enabled).length)
 
@@ -475,109 +409,59 @@
     return n.toFixed(1)
   }
 
-  /* ------------------------------- 建筑库 ------------------------------- */
-  const paletteVisible = ref(false)
-  const paletteSearch = ref('')
-  const activeGroup = ref('全部')
-  const buildFilters = [
-    { value: 'all', label: '全部' },
-    { value: 'available', label: '可建' }
-  ] as const
-  const buildFilter = ref<(typeof buildFilters)[number]['value']>('all')
-
-  const groupOrder = ['采掘', '冶炼', '制造', '电力', '科研', '军事', '物流', '特殊']
-  const groupTabs = computed(() => ['全部', ...groupOrder.filter(name => buildingsInGroup(name).length > 0)])
-  const paletteGroups = computed(() => {
-    const query = paletteSearch.value.trim().toLowerCase()
-    return groupOrder
-      .map(name => ({
-        name,
-        items: buildingsInGroup(name).filter(building => {
-          if (query && !building.name.toLowerCase().includes(query) && !building.description.toLowerCase().includes(query)) return false
-          if (buildFilter.value === 'available') return !isLocked(building.id) && missingCost(building.id).length === 0
-          return true
-        })
-      }))
-      .filter(group => group.items.length > 0)
-  })
-  const paletteCount = computed(() => paletteGroups.value.reduce((sum, group) => sum + group.items.length, 0))
-
-  function buildingsInGroup(name: string): (typeof BUILDINGS)[BuildingId][] {
-    return Object.values(BUILDINGS).filter(building => (BUILDING_GROUP[building.id] ?? '特殊') === name)
-  }
-
-  function buildingCount(id: BuildingId): number {
-    return buildings.value.filter(inst => inst.type === id).length
-  }
-
-  function techName(id?: string): string {
-    if (!id) return '未解锁'
-    return TECH_MAP[id as keyof typeof TECH_MAP]?.name ?? '未解锁'
-  }
-
-  function isLocked(id: BuildingId): boolean {
-    const def = BUILDINGS[id]
-    if (def.defaultUnlocked) return false
-    return !def.unlockedBy || !store.factory.techs.includes(def.unlockedBy)
-  }
-
-  /** 缺料明细；材料配方未解锁时顺带标出所需科技 */
-  function missingCost(id: BuildingId): string[] {
-    const stock = store.factory.stock
-    return Object.entries(BUILDINGS[id].baseCost)
-      .filter(([material, need]) => (stock[material as MaterialId] ?? 0) < need)
-      .map(([material, need]) => {
-        const short = Math.ceil(need - (stock[material as MaterialId] ?? 0))
-        const recipe = RECIPES.find(item => Object.keys(item.outputs).includes(material))
-        const techHint =
-          recipe?.unlockedBy && !store.factory.techs.includes(recipe.unlockedBy) ? `（需研究「${techName(recipe.unlockedBy)}」）` : ''
-        return `${MATERIALS[material as MaterialId]?.name ?? material} ×${short}${techHint}`
-      })
-  }
-
   /* ------------------------------- 选择与建造 ------------------------------- */
-  const selectedType = ref<BuildingId | null>(null)
-  const selectedTypeName = computed(() => (selectedType.value ? BUILDINGS[selectedType.value].name : ''))
   const selectedIds = ref<string[]>([])
   const selectedSet = computed(() => new Set(selectedIds.value))
   const selectedBuildings = computed(() => buildings.value.filter(inst => selectedSet.value.has(inst.id)))
+  const selectedCells = ref<string[]>([])
+  const selectedCellSet = computed(() => new Set(selectedCells.value))
+  const selectedCellList = computed(() => {
+    const occupied = new Set(buildings.value.map(inst => `${inst.x},${inst.y}`))
+    return selectedCells.value
+      .map(key => {
+        const [x, y] = key.split(',').map(Number)
+        return { key, x: x ?? 0, y: y ?? 0 }
+      })
+      .filter(cell => !occupied.has(cell.key))
+  })
+  const buildDialogOpen = ref(false)
+  const buildCells = ref<Array<{ x: number; y: number }>>([])
+  const cellContextMenu = ref<{ x: number; y: number; cells: Array<{ x: number; y: number }> } | null>(null)
+  const lastEmptyClick = ref<{ key: string; time: number } | null>(null)
 
   watch(buildings, list => {
     const alive = new Set(list.map(inst => inst.id))
     const next = selectedIds.value.filter(id => alive.has(id))
     if (next.length !== selectedIds.value.length) selectedIds.value = next
+    const occupied = new Set(list.map(inst => `${inst.x},${inst.y}`))
+    const cells = selectedCells.value.filter(key => !occupied.has(key))
+    if (cells.length !== selectedCells.value.length) selectedCells.value = cells
     if (tooltipInstance.value && !alive.has(tooltipInstance.value.id)) tooltipInstance.value = null
   })
-
-  function selectPalette(id: BuildingId): void {
-    if (isLocked(id)) {
-      toast.error('建筑尚未解锁', { description: `需要先研究「${techName(BUILDINGS[id].unlockedBy)}」` })
-      return
-    }
-    if (buildings.value.length >= maxEntities) {
-      toast.error('实体总数已满', { description: `36×36 格子最多容纳 ${maxEntities} 座建筑` })
-      return
-    }
-    selectedType.value = selectedType.value === id ? null : id
-    if (selectedType.value) selectedIds.value = []
-  }
 
   function toggleSelected(id: string): void {
     selectedIds.value = selectedSet.value.has(id) ? selectedIds.value.filter(item => item !== id) : [...selectedIds.value, id]
   }
 
+  function toggleCell(key: string): void {
+    selectedCells.value = selectedCellSet.value.has(key) ? selectedCells.value.filter(item => item !== key) : [...selectedCells.value, key]
+  }
+
   function clearSelection(): void {
     selectedIds.value = []
+    selectedCells.value = []
   }
 
   function selectAll(): void {
     selectedIds.value = buildings.value.map(inst => inst.id)
+    selectedCells.value = []
   }
 
   function selectSameType(): void {
     const first = selectedBuildings.value[0]
     if (!first) return
     selectedIds.value = buildings.value.filter(inst => inst.type === first.type).map(inst => inst.id)
+    selectedCells.value = []
   }
 
   function openPanel(inst: BuildingInstance): void {
@@ -606,6 +490,7 @@
   const marqueeStart = ref<{ x: number; y: number } | null>(null)
   const marqueeEnd = ref<{ x: number; y: number } | null>(null)
   const marqueeCandidate = ref<string | null>(null)
+  const marqueeCandidateCell = ref<string | null>(null)
   const marqueeMoved = ref(false)
   interface DragState {
     ids: string[]
@@ -650,6 +535,99 @@
     buildings.value.filter(inst => Number.isInteger(inst.x) && Number.isInteger(inst.y) && inst.x >= 0 && inst.x < gridSize && inst.y >= 0 && inst.y < gridSize)
   )
   const buildingMap = computed(() => new Map(visibleBuildings.value.map(inst => [`${inst.x},${inst.y}`, inst])))
+
+  function openBuildDialogForSelection(): void {
+    const cells = selectedCellList.value.map(cell => ({ x: cell.x, y: cell.y }))
+    if (cells.length === 0) {
+      toast.info('请先选择空白格')
+      return
+    }
+    buildCells.value = cells
+    buildDialogOpen.value = true
+  }
+
+  function openBuildDialogForCell(cell: { x: number; y: number }): void {
+    const key = `${cell.x},${cell.y}`
+    const cells = selectedCells.value.includes(key) && selectedCellList.value.length > 0
+      ? selectedCellList.value.map(item => ({ x: item.x, y: item.y }))
+      : [{ x: cell.x, y: cell.y }]
+    selectedCells.value = cells.map(item => `${item.x},${item.y}`)
+    selectedIds.value = []
+    buildCells.value = cells
+    buildDialogOpen.value = true
+  }
+
+  function buildFromLibrary(type: BuildingId): void {
+    const cells = buildCells.value.filter(cell => !buildingMap.value.has(`${cell.x},${cell.y}`))
+    if (cells.length === 0) {
+      buildDialogOpen.value = false
+      toast.info('没有可建造的空格')
+      return
+    }
+    const result = store.buildBatch(type, cells)
+    buildDialogOpen.value = false
+    if (result.ok) {
+      const built = result.batchBuild?.built ?? 0
+      const skipped = result.batchBuild?.skipped ?? 0
+      toast.success(`已建造 ${built} 座 ${BUILDINGS[type].name}`, skipped > 0 ? { description: `${skipped} 个格子已占用或材料不足` } : undefined)
+      selectedCells.value = []
+    } else {
+      toast.error('建造失败', { description: '材料不足、建筑未解锁或实体数量已达上限' })
+    }
+  }
+
+  function openBuildFromSelection(): void {
+    closeContextMenu()
+    openBuildDialogForSelection()
+  }
+
+  function openBuildFromCellMenu(): void {
+    const cells = cellContextMenu.value?.cells ?? []
+    closeCellContextMenu()
+    if (cells.length === 0) return
+    buildCells.value = cells
+    buildDialogOpen.value = true
+  }
+
+  function clearCellContextSelection(): void {
+    selectedCells.value = []
+    selectedIds.value = []
+    closeCellContextMenu()
+  }
+
+  function onCanvasContextMenu(event: MouseEvent): void {
+    const cell = cellFromEvent(event)
+    if (!cell) return
+    const key = `${cell.x},${cell.y}`
+    if (buildingMap.value.has(key)) return
+    let cells: Array<{ x: number; y: number }>
+    if (selectedCells.value.includes(key) && selectedCellList.value.length > 0) {
+      cells = selectedCellList.value.map(item => ({ x: item.x, y: item.y }))
+    } else {
+      selectedIds.value = []
+      selectedCells.value = [key]
+      cells = [{ x: cell.x, y: cell.y }]
+    }
+    closeContextMenu()
+    cellContextMenu.value = {
+      cells,
+      x: Math.max(8, Math.min(event.clientX, window.innerWidth - 230)),
+      y: Math.max(8, Math.min(event.clientY, window.innerHeight - 170))
+    }
+  }
+
+  function closeCellContextMenu(): void {
+    cellContextMenu.value = null
+  }
+
+  function cellOverlayStyle(cell: { x: number; y: number }): Record<string, string> {
+    return {
+      left: `${cell.x * cellSize.value + 0.5}px`,
+      top: `${cell.y * cellSize.value + 0.5}px`,
+      width: `${cellSize.value - 1}px`,
+      height: `${cellSize.value - 1}px`
+    }
+  }
 
   function buildingStyle(inst: BuildingInstance): Record<string, string> {
     const gap = 1
@@ -757,17 +735,6 @@
       height: `${(rect.maxY - rect.minY + 1) * cellSize.value}px`
     }
   })
-  const hoverStyle = computed(() => {
-    const cell = hoverCell.value
-    if (!cell) return {}
-    return {
-      left: `${cell.x * cellSize.value}px`,
-      top: `${cell.y * cellSize.value}px`,
-      width: `${cellSize.value}px`,
-      height: `${cellSize.value}px`
-    }
-  })
-
   function cellFromEvent(event: MouseEvent | PointerEvent | WheelEvent): { x: number; y: number } | null {
     const el = gridEl.value
     if (!el) return null
@@ -861,9 +828,9 @@
     marqueeStart.value = cell
     marqueeEnd.value = cell
     marqueeCandidate.value = candidate
+    marqueeCandidateCell.value = candidate ? null : `${cell.x},${cell.y}`
     marqueeMoved.value = false
     capturePointer(event)
-    event.preventDefault()
   }
 
   function onCanvasPointerDown(event: PointerEvent): void {
@@ -887,12 +854,6 @@
       return
     }
 
-    if (selectedType.value) {
-      placeAt(cell.x, cell.y)
-      event.preventDefault()
-      return
-    }
-
     if (target) {
       if (event.ctrlKey || event.metaKey) {
         toggleSelected(target.id)
@@ -900,6 +861,7 @@
       }
       const group = selectedSet.value.has(target.id) && selectedIds.value.length > 1
       if (!group) selectedIds.value = [target.id]
+      if (!group) selectedCells.value = []
       const ids = group ? selectedBuildings.value.map(inst => inst.id) : [target.id]
       const origins: Record<string, { x: number; y: number }> = {}
       for (const id of ids) {
@@ -1006,16 +968,37 @@
       return
     }
     const inside = visibleBuildings.value.filter(inst => inst.x >= rect.minX && inst.x <= rect.maxX && inst.y >= rect.minY && inst.y <= rect.maxY)
+    const emptyCells: string[] = []
+    for (let y = rect.minY; y <= rect.maxY; y += 1) {
+      for (let x = rect.minX; x <= rect.maxX; x += 1) {
+        const key = `${x},${y}`
+        if (!buildingMap.value.has(key)) emptyCells.push(key)
+      }
+    }
     if (event.shiftKey) {
       if (!marqueeMoved.value && marqueeCandidate.value) {
         toggleSelected(marqueeCandidate.value)
+      } else if (!marqueeMoved.value && marqueeCandidateCell.value) {
+        toggleCell(marqueeCandidateCell.value)
       } else {
         const next = new Set(selectedIds.value)
         for (const inst of inside) next.add(inst.id)
         selectedIds.value = [...next]
+        const nextCells = new Set(selectedCells.value)
+        for (const key of emptyCells) nextCells.add(key)
+        selectedCells.value = [...nextCells]
       }
     } else {
-      selectedIds.value = inside.map(inst => inst.id)
+      const singleKey = rect.minX === rect.maxX && rect.minY === rect.maxY ? `${rect.minX},${rect.minY}` : null
+      // 点击已选中的空格时保留多选，方便双击其中任意一格批量建造
+      const keepCellSelection = Boolean(singleKey && selectedCells.value.includes(singleKey) && selectedCells.value.length > 1)
+      if (!keepCellSelection) {
+        selectedIds.value = inside.map(inst => inst.id)
+        selectedCells.value = emptyCells
+      }
+      if (singleKey && !buildingMap.value.has(singleKey)) {
+        registerEmptyClick({ x: rect.minX, y: rect.minY })
+      }
     }
     resetPointer()
   }
@@ -1028,43 +1011,30 @@
     const cell = cellFromEvent(event)
     if (!cell) return
     const inst = buildingMap.value.get(`${cell.x},${cell.y}`)
-    if (inst) openPanel(inst)
+    if (inst) {
+      selectedCells.value = []
+      openPanel(inst)
+    }
   }
 
-  function placeAt(x: number, y: number): void {
-    const type = selectedType.value
-    if (!type) return
-    const occupied = buildingMap.value.get(`${x},${y}`)
-    if (occupied) {
-      selectedIds.value = [occupied.id]
+  function registerEmptyClick(cell: { x: number; y: number }): void {
+    const key = `${cell.x},${cell.y}`
+    const now = performance.now()
+    if (lastEmptyClick.value && lastEmptyClick.value.key === key && now - lastEmptyClick.value.time < 500) {
+      lastEmptyClick.value = null
+      openBuildDialogForCell(cell)
       return
     }
-    if (buildings.value.length >= maxEntities) {
-      toast.error('实体总数已满', { description: `最多 ${maxEntities} 座建筑` })
-      return
-    }
-    const missing = missingCost(type)
-    if (missing.length > 0) {
-      toast.error('材料不足', { description: `还缺：${missing.join('、')}` })
-      return
-    }
-    const result = store.build(type, 1, x, y)
-    if (!result.ok) {
-      toast.error('建造失败', { description: '该格子不可放置，或材料/上限条件已变化' })
-    }
+    lastEmptyClick.value = { key, time: now }
   }
 
   function resetPointer(): void {
     marqueeStart.value = null
     marqueeEnd.value = null
     marqueeCandidate.value = null
+    marqueeCandidateCell.value = null
     marqueeMoved.value = false
     hoverCell.value = null
-  }
-
-  function togglePalette(): void {
-    paletteVisible.value = !paletteVisible.value
-    void nextTick(updateViewport)
   }
 
   /* ------------------------------- 状态样式 ------------------------------- */
@@ -1357,10 +1327,12 @@
     }
   }
 
+  const autoSortGroupOrder = ['采掘', '冶炼', '制造', '电力', '科研', '军事', '物流', '特殊']
+
   function autoSort(): void {
     const list = [...buildings.value]
     if (list.length === 0) return
-    const groupIndex = new Map(groupOrder.map((name, index) => [name, index]))
+    const groupIndex = new Map(autoSortGroupOrder.map((name, index) => [name, index]))
     const typeIndex = new Map(Object.keys(BUILDINGS).map((id, index) => [id, index]))
     list.sort((a, b) => {
       const ga = groupIndex.get(BUILDING_GROUP[a.type] ?? '特殊') ?? 99
@@ -1404,8 +1376,12 @@
         dragCell.value = null
         return
       }
-      if (selectedType.value) selectedType.value = null
-      else selectedIds.value = []
+      if (cellContextMenu.value) {
+        closeCellContextMenu()
+        return
+      }
+      selectedIds.value = []
+      selectedCells.value = []
       resetPointer()
       return
     }

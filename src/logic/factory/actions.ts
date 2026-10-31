@@ -18,6 +18,7 @@ import {
   applyConfigToBuildings,
   assignRecipe,
   batchBuildings,
+  buildBuildingsAt,
   layoutBuildings,
   moveBuilding,
   normalizePowerPriority,
@@ -219,6 +220,16 @@ export const assignCargoAccount = (account: FactoryAccount, id: string, cargo: n
 export const buildBuildingAccount = (account: FactoryAccount, type: BuildingId, level = 1, x?: number, y?: number) => {
   if (!BUILDINGS[type]) return null
   return addBuilding(account.factory, type, level, x, y)
+}
+
+export const buildBuildingsAtAccount = (
+  account: FactoryAccount,
+  type: BuildingId,
+  cells: Array<{ x: number; y: number }>,
+  level = 1
+) => {
+  if (!BUILDINGS[type]) return { built: 0, skipped: cells.length }
+  return buildBuildingsAt(account.factory, type, cells, level)
 }
 
 export const moveBuildingAccount = (account: FactoryAccount, instanceId: string, x: number, y: number): boolean =>

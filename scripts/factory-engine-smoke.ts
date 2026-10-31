@@ -8,6 +8,7 @@ import {
   applyConfigToBuildings,
   assignRecipe,
   batchBuildings,
+  buildBuildingsAt,
   createFactoryState,
   grantBuilding,
   layoutBuildings,
@@ -155,6 +156,14 @@ function ctx(now = 0): FactoryContext {
   assert.equal(configStats.slots, configTargetA.slots.length * 2, '批量配置应覆盖所有槽位')
   assert.ok(configTargetA.slots.every(slot => slot.recipeId === 'ironOre'), '第一个目标的所有槽位都应写入')
   assert.ok(configTargetB.slots.every(slot => slot.recipeId === 'ironOre'), '第二个目标的所有槽位都应写入')
+
+  const batchBuild = buildBuildingsAt(state, 'mine', [
+    { x: 20, y: 20 },
+    { x: 21, y: 20 },
+    { x: 21, y: 20 }
+  ])
+  assert.equal(batchBuild.built, 2, '批量建造应跳过重复格并建造其余空格')
+  assert.equal(batchBuild.skipped, 1, '批量建造应统计重复/占用格')
 
   assert.equal(
     layoutBuildings(state, [

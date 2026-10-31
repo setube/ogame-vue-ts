@@ -425,9 +425,36 @@ export function addBuilding(
   return instance
 }
 
+export interface BatchBuildStats {
+  built: number
+  skipped: number
+}
+
+/** 一次命令在多个空格建造同一种建筑；已占用/材料不足/越界的格子跳过 */
+export function buildBuildingsAt(
+  state: PlanetFactory,
+  type: BuildingId,
+  cells: Array<{ x: number; y: number }>,
+  level = 1
+): BatchBuildStats {
+  let built = 0
+  let skipped = 0
+  const seen = new Set<string>()
+  for (const cell of cells) {
+    const key = cellKey(cell.x, cell.y)
+    if (seen.has(key)) {
+      skipped += 1
+      continue
+    }
+    seen.add(key)
+    if (addBuilding(state, type, level, cell.x, cell.y)) built += 1
+    else skipped += 1
+  }
+  return { built, skipped }
+}
+
 /** 免费追加一座建筑实例（任务奖励用，不扣成本，受全星球实例数上限约束） */
-export function grantBuilding(state: PlanetFactory, type: BuildingId, level = 1, x?: number, y?: number): boolean {
-  if (state.buildings.length >= MAX_INSTANCES) return false
+export function grantBuilding(state: PlanetFactory, type: BuildingId, level = 1, x?: number, y?: number): boolean {  if (state.buildings.length >= MAX_INSTANCES) return false
   const position = x !== undefined && y !== undefined ? { x, y } : findFreeCell(state)
   if (!position || !canPlaceBuilding(state, position.x, position.y)) return false
   const slots = Array.from({ length: slotsOf(level, type) }, emptySlot)
