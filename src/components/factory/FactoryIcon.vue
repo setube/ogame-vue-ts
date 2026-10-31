@@ -6,6 +6,8 @@
     alt=""
     aria-hidden="true"
     draggable="false"
+    loading="lazy"
+    decoding="async"
     @error="onError"
   />
   <span

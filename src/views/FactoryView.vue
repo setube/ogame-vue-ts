@@ -127,38 +127,26 @@
             role="grid"
             aria-label="36×36 生产格子图"
           >
-            <!-- 区域颜色遮罩：悬停区域时隐藏，让玩家看清该区域 -->
-            <div
-              v-for="zone in zones"
-              v-show="hoveredZoneId !== zone.id"
-              :key="`zone-fill-${zone.id}`"
-              class="pointer-events-none absolute inset-0 z-[1]"
-            >
-              <div v-for="key in zone.cells" :key="`${zone.id}-${key}`" class="absolute" :style="zoneCellStyle(key, zone.color)" />
-            </div>
+            <!-- 区域颜色遮罩：整块 SVG 路径，避免每个格子一个 DOM -->
+            <svg class="pointer-events-none absolute inset-0 z-[1]" :width="gridPixels" :height="gridPixels" :viewBox="`0 0 ${gridPixels} ${gridPixels}`">
+              <path
+                v-for="zone in zones"
+                :key="`zone-fill-${zone.id}`"
+                :d="zoneFillPath(zone)"
+                :fill="zone.color"
+                :fill-opacity="hoveredZoneId === zone.id ? 0 : isDark ? 0.22 : 0.14"
+              />
+            </svg>
 
-            <button
-              v-for="inst in visibleBuildings"
+            <BuildingTile
+              v-for="inst in renderedBuildings"
               :key="inst.id"
-              type="button"
-              class="absolute z-10 flex flex-col items-center justify-center gap-0.5 overflow-hidden rounded-md border text-[9px] leading-none transition-colors [&_img]:max-h-full [&_img]:max-w-full"
-              :class="[
-                statusClass(inst),
-                selectedSet.has(inst.id) ? 'ring-2 ring-primary ring-offset-1 ring-offset-background' : '',
-                dragTargetIds.has(inst.id) ? 'ring-2 ring-amber-500 ring-offset-1 ring-offset-background' : ''
-              ]"
-              :style="buildingStyle(inst)"
-              :aria-label="buildingTitle(inst)"
-              :data-instance-id="inst.id"
-              @pointerenter="showBuildingTooltip(inst, $event)"
-              @pointermove="moveBuildingTooltip"
-              @pointerleave="hideBuildingTooltip"
-              @contextmenu.prevent.stop="openContextMenu(inst, $event)"
-            >
-              <FactoryIcon :id="inst.type" :size="cellSize >= 26 ? 'md' : cellSize >= 16 ? 'sm' : 'xs'" />
-              <span v-if="cellSize >= 26" class="tabular-nums opacity-80">Lv{{ inst.level }}</span>
-              <span class="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full" :class="statusDotClass(inst)" />
-            </button>
+              :building="inst"
+              :cell-size="cellSize"
+              :selected="selectedSet.has(inst.id)"
+              :drag-target="dragTargetIds.has(inst.id)"
+            />
+            <BuildingStatusLayer :buildings="renderedBuildings" :cell-size="cellSize" />
 
             <!-- 区域外边界：相邻区域各自向内缩进，边框不重合 -->
             <svg class="pointer-events-none absolute inset-0 z-[12]" :width="gridPixels" :height="gridPixels" :viewBox="`0 0 ${gridPixels} ${gridPixels}`">
@@ -192,18 +180,12 @@
               <span v-else class="truncate">{{ zone.name }}</span>
             </div>
 
-            <div
-              v-for="ghost in dragGhosts"
-              :key="ghost.id"
-              class="pointer-events-none absolute z-30 rounded-md border-2 border-primary bg-primary/15"
-              :style="ghost.style"
-            />
-            <div
-              v-for="cell in selectedCellList"
-              :key="cell.key"
-              class="pointer-events-none absolute z-[9] rounded-sm border-2 border-primary/60 bg-primary/10"
-              :style="cellOverlayStyle(cell)"
-            />
+            <svg class="pointer-events-none absolute inset-0 z-30" :width="gridPixels" :height="gridPixels" :viewBox="`0 0 ${gridPixels} ${gridPixels}`">
+              <path :d="dragGhostPath" fill="currentColor" class="text-primary" fill-opacity="0.15" stroke="currentColor" stroke-width="2" />
+            </svg>
+            <svg class="pointer-events-none absolute inset-0 z-[9]" :width="gridPixels" :height="gridPixels" :viewBox="`0 0 ${gridPixels} ${gridPixels}`">
+              <path :d="selectedCellPath" fill="currentColor" class="text-primary" fill-opacity="0.1" stroke="currentColor" stroke-opacity="0.6" stroke-width="1.5" />
+            </svg>
             <div v-if="marquee" class="pointer-events-none absolute z-20 border-2 border-primary bg-primary/10" :style="marqueeStyle" />
           </div>
 
@@ -421,6 +403,8 @@
     AlertDialogTitle
   } from '@/components/ui/alert-dialog'
   import FactoryIcon from '@/components/factory/FactoryIcon.vue'
+  import BuildingTile from '@/components/factory/BuildingTile.vue'
+  import BuildingStatusLayer from '@/components/factory/BuildingStatusLayer.vue'
   import FactoryPageHeader from '@/components/factory/FactoryPageHeader.vue'
   import BatchConfigDialog from '@/components/factory/BatchConfigDialog.vue'
   import BuildLibraryDialog from '@/components/factory/BuildLibraryDialog.vue'
@@ -489,6 +473,12 @@
     const set = new Set(selectedCells.value)
     for (const inst of selectedBuildings.value) set.add(`${inst.x},${inst.y}`)
     return [...set]
+  })
+  const selectedCellPath = computed(() => {
+    const unit = cellSize.value
+    return selectedCellList.value
+      .map(cell => `M ${cell.x * unit + 1} ${cell.y * unit + 1} h ${unit - 2} v ${unit - 2} h -${unit - 2} Z`)
+      .join(' ')
   })
   const zones = computed(() => store.factory.zones ?? [])
   const zoneDialogOpen = ref(false)
@@ -604,24 +594,38 @@
     buildings.value.filter(inst => Number.isInteger(inst.x) && Number.isInteger(inst.y) && inst.x >= 0 && inst.x < gridSize && inst.y >= 0 && inst.y < gridSize)
   )
   const buildingMap = computed(() => new Map(visibleBuildings.value.map(inst => [`${inst.x},${inst.y}`, inst])))
+  const renderedBuildings = computed(() => {
+    const size = cellSize.value
+    const vw = viewportSize.value.w
+    const vh = viewportSize.value.h
+    if (!vw || !vh || !size) return visibleBuildings.value
+    const margin = 1
+    const minX = Math.max(0, Math.floor(-offset.value.x / size) - margin)
+    const minY = Math.max(0, Math.floor(-offset.value.y / size) - margin)
+    const maxX = Math.min(gridSize - 1, Math.ceil((vw - offset.value.x) / size) + margin)
+    const maxY = Math.min(gridSize - 1, Math.ceil((vh - offset.value.y) / size) + margin)
+    return visibleBuildings.value.filter(inst => inst.x >= minX && inst.x <= maxX && inst.y >= minY && inst.y <= maxY)
+  })
 
+  const zoneCellMap = computed(() => {
+    const map = new Map<string, string>()
+    for (const zone of zones.value) for (const key of zone.cells) map.set(key, zone.id)
+    return map
+  })
   const hoveredZoneId = computed(() => {
     const cell = hoverCell.value
     if (!cell) return null
-    const key = `${cell.x},${cell.y}`
-    return zones.value.find(zone => zone.cells.includes(key))?.id ?? null
+    return zoneCellMap.value.get(`${cell.x},${cell.y}`) ?? null
   })
 
-  function zoneCellStyle(key: string, color: string): Record<string, string> {
-    const [x, y] = key.split(',').map(Number)
-    const alpha = isDark.value ? '42' : '2a'
-    return {
-      left: `${(x ?? 0) * cellSize.value}px`,
-      top: `${(y ?? 0) * cellSize.value}px`,
-      width: `${cellSize.value}px`,
-      height: `${cellSize.value}px`,
-      backgroundColor: `${color}${alpha}`
-    }
+  function zoneFillPath(zone: { cells: string[] }): string {
+    const unit = cellSize.value
+    return zone.cells
+      .map(key => {
+        const [x = 0, y = 0] = key.split(',').map(Number)
+        return `M ${x * unit} ${y * unit} h ${unit} v ${unit} h -${unit} Z`
+      })
+      .join(' ')
   }
 
   function zoneLabelStyle(zone: { cells: string[] }): Record<string, string> {
@@ -763,7 +767,11 @@
     const cell = cellFromEvent(event)
     if (!cell) return
     const key = `${cell.x},${cell.y}`
-    if (buildingMap.value.has(key)) return
+    const inst = buildingMap.value.get(key)
+    if (inst) {
+      openContextMenu(inst, event)
+      return
+    }
     let cells: Array<{ x: number; y: number }>
     if (selectedCells.value.includes(key) && selectedCellList.value.length > 0) {
       cells = selectedCellList.value.map(item => ({ x: item.x, y: item.y }))
@@ -783,72 +791,6 @@
   function closeCellContextMenu(): void {
     cellContextMenu.value = null
   }
-
-  function cellOverlayStyle(cell: { x: number; y: number }): Record<string, string> {
-    return {
-      left: `${cell.x * cellSize.value + 0.5}px`,
-      top: `${cell.y * cellSize.value + 0.5}px`,
-      width: `${cellSize.value - 1}px`,
-      height: `${cellSize.value - 1}px`
-    }
-  }
-
-  function buildingStyle(inst: BuildingInstance): Record<string, string> {
-    const gap = 1
-    return {
-      left: `${inst.x * cellSize.value + gap}px`,
-      top: `${inst.y * cellSize.value + gap}px`,
-      width: `${cellSize.value - gap * 2}px`,
-      height: `${cellSize.value - gap * 2}px`
-    }
-  }
-
-  const dragPlacements = computed<Array<{ id: string; x: number; y: number }>>(() => {
-    const state = dragState.value
-    const cell = dragCell.value
-    if (!state || !cell) return []
-    const dx = cell.x - state.anchorX
-    const dy = cell.y - state.anchorY
-    if (dx === 0 && dy === 0) return []
-    return state.ids.map(id => {
-      const origin = state.origins[id]!
-      return { id, x: origin.x + dx, y: origin.y + dy }
-    })
-  })
-  const dragTargetIds = computed(() => {
-    const state = dragState.value
-    if (!state) return new Set<string>()
-    const moving = new Set(state.ids)
-    const ids = new Set<string>()
-    for (const placement of dragPlacements.value) {
-      const inst = buildingMap.value.get(`${placement.x},${placement.y}`)
-      if (inst && !moving.has(inst.id)) ids.add(inst.id)
-    }
-    return ids
-  })
-  const dragGhosts = computed(() =>
-    dragPlacements.value.map(placement => ({
-      id: placement.id,
-      style: {
-        left: `${placement.x * cellSize.value + 1}px`,
-        top: `${placement.y * cellSize.value + 1}px`,
-        width: `${cellSize.value - 2}px`,
-        height: `${cellSize.value - 2}px`
-      }
-    }))
-  )
-  const tooltipStyle = computed(() => {
-    if (typeof window === 'undefined') return {}
-    return {
-      left: `${Math.max(8, Math.min(tooltipPoint.value.x + 14, window.innerWidth - 252))}px`,
-      top: `${Math.max(8, Math.min(tooltipPoint.value.y + 14, window.innerHeight - 210))}px`
-    }
-  })
-  const tooltipSlotCells = computed<Array<Slot | null>>(() => {
-    const cells: Array<Slot | null> = (tooltipInstance.value?.slots ?? []).slice(0, 16)
-    while (cells.length < 16) cells.push(null)
-    return cells
-  })
 
   function slotIconId(slot: Slot | null): string | null {
     if (!slot) return null
@@ -1057,6 +999,17 @@
       return
     }
     hoverCell.value = cell
+    if (cell) {
+      const inst = buildingMap.value.get(`${cell.x},${cell.y}`)
+      if (inst) {
+        if (tooltipInstance.value?.id !== inst.id) showBuildingTooltip(inst, event)
+        else moveBuildingTooltip(event)
+      } else {
+        hideBuildingTooltip()
+      }
+    } else {
+      hideBuildingTooltip()
+    }
     if (marqueeStart.value && cell) {
       marqueeEnd.value = cell
       if (cell.x !== marqueeStart.value.x || cell.y !== marqueeStart.value.y) marqueeMoved.value = true
@@ -1163,7 +1116,10 @@
   }
 
   function onCanvasPointerLeave(): void {
-    if (!panning.value && !dragState.value) hoverCell.value = null
+    if (!panning.value && !dragState.value) {
+      hoverCell.value = null
+      hideBuildingTooltip()
+    }
   }
 
   function onCanvasDoubleClick(event: MouseEvent): void {
@@ -1214,44 +1170,6 @@
     if (statuses.includes('blocked')) return 'blocked'
     if (statuses.includes('running')) return 'running'
     return 'idle'
-  }
-
-  function statusClass(inst: BuildingInstance): string {
-    switch (statusOf(inst)) {
-      case 'running':
-        return 'border-primary/50 bg-primary/15 text-foreground hover:bg-primary/25'
-      case 'starved':
-        return 'border-amber-500/50 bg-amber-500/15 text-foreground hover:bg-amber-500/25'
-      case 'undervolt':
-        return 'border-destructive/50 bg-destructive/10 text-foreground hover:bg-destructive/20'
-      case 'blocked':
-        return 'border-orange-500/50 bg-orange-500/15 text-foreground hover:bg-orange-500/25'
-      case 'disabled':
-        return 'border-border/60 bg-muted/50 text-muted-foreground opacity-60 hover:opacity-80'
-      default:
-        return 'border-border bg-card text-foreground hover:bg-accent/50'
-    }
-  }
-
-  function statusDotClass(inst: BuildingInstance): string {
-    switch (statusOf(inst)) {
-      case 'running':
-        return 'animate-pulse bg-primary'
-      case 'starved':
-        return 'bg-amber-500'
-      case 'undervolt':
-        return 'bg-destructive'
-      case 'blocked':
-        return 'bg-orange-500'
-      case 'disabled':
-        return 'bg-muted-foreground/40'
-      default:
-        return 'bg-muted-foreground/60'
-    }
-  }
-
-  function buildingTitle(inst: BuildingInstance): string {
-    return `(${inst.x}, ${inst.y}) ${BUILDINGS[inst.type].name} · Lv${inst.level} · ${STATUS_LABEL[statusOf(inst)]} · 双击配置`
   }
 
   function activeSlotCount(inst: BuildingInstance): number {
@@ -1370,6 +1288,49 @@
   function closeContextMenu(): void {
     contextMenu.value = null
   }
+
+  const dragPlacements = computed<Array<{ id: string; x: number; y: number }>>(() => {
+    const state = dragState.value
+    const cell = dragCell.value
+    if (!state || !cell) return []
+    const dx = cell.x - state.anchorX
+    const dy = cell.y - state.anchorY
+    if (dx === 0 && dy === 0) return []
+    return state.ids.map(id => {
+      const origin = state.origins[id]!
+      return { id, x: origin.x + dx, y: origin.y + dy }
+    })
+  })
+  const dragTargetIds = computed(() => {
+    const state = dragState.value
+    if (!state) return new Set<string>()
+    const moving = new Set(state.ids)
+    const ids = new Set<string>()
+    for (const placement of dragPlacements.value) {
+      const inst = buildingMap.value.get(`${placement.x},${placement.y}`)
+      if (inst && !moving.has(inst.id)) ids.add(inst.id)
+    }
+    return ids
+  })
+  const dragGhostPath = computed(() => {
+    const unit = cellSize.value
+    return dragPlacements.value
+      .map(placement => `M ${placement.x * unit + 1} ${placement.y * unit + 1} h ${unit - 2} v ${unit - 2} h -${unit - 2} Z`)
+      .join(' ')
+  })
+
+  const tooltipStyle = computed(() => {
+    if (typeof window === 'undefined') return {}
+    return {
+      left: `${Math.max(8, Math.min(tooltipPoint.value.x + 14, window.innerWidth - 252))}px`,
+      top: `${Math.max(8, Math.min(tooltipPoint.value.y + 14, window.innerHeight - 210))}px`
+    }
+  })
+  const tooltipSlotCells = computed<Array<Slot | null>>(() => {
+    const cells: Array<Slot | null> = (tooltipInstance.value?.slots ?? []).slice(0, 16)
+    while (cells.length < 16) cells.push(null)
+    return cells
+  })
 
   function openContextInstance(): void {
     const inst = contextMenuInstance.value
