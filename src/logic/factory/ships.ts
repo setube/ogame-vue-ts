@@ -16,15 +16,14 @@ export function shipCargoCapacity(ships: Record<string, number>): number {
   return total
 }
 
-/** 太阳能卫星数量增幅：每 10 颗 +5%，最多 +200%（3 倍基础功率）；最多 400 颗计入 */
+/** 太阳能卫星数量增幅：每 10 颗 +5%，不设增幅上限；最多 5000 颗计入 */
 export function solarSatelliteMultiplier(ships: Record<string, number>): number {
   const count = Math.min(SOLAR_SATELLITE_MAX_COUNT, Math.max(0, ships['太阳能卫星'] ?? 0))
-  return 1 + Math.min(2, Math.floor(count / 10) * 0.05)
+  return 1 + Math.floor(count / 10) * 0.05
 }
 
 /** 太阳能卫星提供给母星的光电装机，kW；始终朝向恒星，不受昼夜限制 */
 export function solarSatellitePower(ships: Record<string, number>): number {
-  // 超过 400 颗后不再增加供电，避免太阳能卫星无限膨胀替代所有电源
   const count = Math.min(SOLAR_SATELLITE_MAX_COUNT, Math.max(0, ships['太阳能卫星'] ?? 0))
   return count * SOLAR_SATELLITE_POWER * solarSatelliteMultiplier(ships)
 }

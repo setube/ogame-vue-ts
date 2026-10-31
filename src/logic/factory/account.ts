@@ -10,7 +10,7 @@ import { createAchievementStats, evaluateAchievements, totalMaterials, type Achi
 import { applyReward, isQuestComplete, type CampaignContext } from './campaign'
 import { CAMPAIGN_QUESTS } from '@/config/factory/campaign'
 import { ACHIEVEMENT_MAP } from '@/config/factory/achievements'
-import { WAVE_COOLDOWN_MINUTES } from '@/config/factory/balance'
+import { SOLAR_SATELLITE_MAX_COUNT, WAVE_COOLDOWN_MINUTES } from '@/config/factory/balance'
 import { addRep, REP_BONUS_DIVISOR, type FactionId, type FreeFleetEvent } from './factions'
 import { darkMatterRatePerHour, solarSatellitePower } from './ships'
 import type { MaterialId } from '@/types/factory'
@@ -85,6 +85,7 @@ export const normalizeFactoryAccount = (account: FactoryAccount): FactoryAccount
   }
   if (!Array.isArray(account.outposts)) account.outposts = []
   if (!account.ships || typeof account.ships !== 'object') account.ships = {}
+  if ((account.ships['太阳能卫星'] ?? 0) > SOLAR_SATELLITE_MAX_COUNT) account.ships['太阳能卫星'] = SOLAR_SATELLITE_MAX_COUNT
   return account
 }
 

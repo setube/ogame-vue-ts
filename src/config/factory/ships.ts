@@ -1,4 +1,4 @@
-import { SHIP_COSTS, SOLAR_SATELLITE_POWER } from './balance'
+import { SHIP_COSTS, SOLAR_SATELLITE_MAX_COUNT, SOLAR_SATELLITE_POWER } from './balance'
 
 export type ShipRole = 'combat' | 'cargo' | 'colony' | 'utility' | 'flagship'
 
@@ -96,7 +96,7 @@ export const SHIP_META: Record<string, ShipMeta> = {
     role: 'utility',
     roleLabel: SHIP_ROLE_LABELS.utility,
     description: '展开太阳能板，为母星电网补充光电装机；卫星群越大，阵列联动增幅越高。',
-    effect: `母星光电 +${SOLAR_SATELLITE_POWER}kW/颗 · 每 10 颗 +5%，最高 3×（最多 400 颗计入）`
+    effect: `母星光电 +${SOLAR_SATELLITE_POWER}kW/颗 · 每 10 颗 +5%，增幅无上限（最多 ${SOLAR_SATELLITE_MAX_COUNT} 颗）`
   },
   暗物质采集船: {
     role: 'utility',

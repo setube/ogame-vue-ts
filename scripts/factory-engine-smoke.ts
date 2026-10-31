@@ -361,15 +361,26 @@ function ctx(now = 0): FactoryContext {
 // ---------- 2.9 舰船功能数值 ----------
 {
   assert.equal(shipCargoCapacity({ 小型货船: 1, 大型货船: 1, 回收船: 1 }), 3900, '所有货舱舰船都应计入运力')
-  assert.equal(solarSatellitePower({ 太阳能卫星: 3 }), 30, '太阳能卫星应每颗提供 10kW')
+  assert.equal(solarSatellitePower({ 太阳能卫星: 3 }), 300, '太阳能卫星应每颗提供 100kW')
   assert.equal(solarSatelliteMultiplier({ 太阳能卫星: 100 }), 1.5, '太阳能卫星数量应触发增幅')
-  assert.equal(solarSatellitePower({ 太阳能卫星: 100 }), 1500, '100 颗太阳能卫星应获得 1.5 倍增幅')
-  assert.equal(solarSatelliteMultiplier({ 太阳能卫星: 400 }), 3, '400 颗太阳能卫星应达到 3 倍上限')
-  assert.equal(solarSatellitePower({ 太阳能卫星: 400 }), 12000, '400 颗太阳能卫星应提供 12000kW')
-  assert.equal(solarSatellitePower({ 太阳能卫星: 1000 }), 12000, '超过 400 颗后供电不应继续增加')
+  assert.equal(solarSatellitePower({ 太阳能卫星: 100 }), 15000, '100 颗太阳能卫星应获得 1.5 倍增幅')
+  assert.equal(solarSatelliteMultiplier({ 太阳能卫星: 400 }), 3, '400 颗太阳能卫星应达到 3 倍增幅')
+  assert.equal(solarSatellitePower({ 太阳能卫星: 400 }), 120000, '400 颗太阳能卫星应提供 120000kW')
+  assert.equal(solarSatelliteMultiplier({ 太阳能卫星: 1000 }), 6, '增幅不应再封顶')
+  assert.equal(solarSatellitePower({ 太阳能卫星: 1000 }), 600000, '1000 颗太阳能卫星应继续增加供电')
+  assert.equal(solarSatelliteMultiplier({ 太阳能卫星: 5000 }), 26, '5000 颗太阳能卫星应达到 26 倍增幅')
+  assert.equal(solarSatellitePower({ 太阳能卫星: 5000 }), 13_000_000, '5000 颗太阳能卫星应提供 1300 万 kW')
+  assert.equal(solarSatellitePower({ 太阳能卫星: 6000 }), 13_000_000, '超过 5000 颗后不应继续增加供电')
   assert.equal(darkMatterRatePerHour({ 暗物质采集船: 2 }), 2, '暗物质采集船应每小时产 1 暗物质')
   assert.equal(spyScanCooldownMultiplier({ 间谍卫星: 3 }), 0.85, '间谍卫星应缩短扫描冷却')
   assert.equal(fleetCombatPower({ 轻型战斗机: 2, 死星: 1 }), 30, '战斗舰应计入舰队战斗力')
+
+  const capAccount = createFactoryAccount('standard')
+  capAccount.factory.stock.hullFrame = 5000
+  capAccount.factory.stock.thrusterAssembly = 5000
+  assert.equal(buildShipBatchAccount(capAccount, '太阳能卫星', 5000), true, '应能建满 5000 颗太阳能卫星')
+  assert.equal(capAccount.ships['太阳能卫星'], 5000, '太阳能卫星数量应为 5000')
+  assert.equal(buildShipBatchAccount(capAccount, '太阳能卫星', 1), false, '太阳能卫星超过 5000 颗后应拒绝建造')
 
   const account = createFactoryAccount('standard')
   account.ships['暗物质采集船'] = 2

@@ -25,7 +25,7 @@ import {
   upgradeBuilding
 } from './engine'
 import { shipCargoCapacity } from './ships'
-import { BUILDINGS, SHIP_COSTS, INFINITE_RESEARCH, TECH_MAP, RECIPE_MAP } from '@/config/factory'
+import { BUILDINGS, SHIP_COSTS, INFINITE_RESEARCH, TECH_MAP, RECIPE_MAP, SOLAR_SATELLITE_MAX_COUNT } from '@/config/factory'
 import { createOutpost, MAX_OUTPOSTS } from './outposts'
 import {
   cancelAllOrders as cancelAllMarketOrders,
@@ -79,6 +79,7 @@ export const buildShipBatchAccount = (account: FactoryAccount, name: string, cou
   const def = SHIP_COSTS[name]
   const amount = Math.floor(count)
   if (!def || amount < 1) return false
+  if (name === '太阳能卫星' && (account.ships[name] ?? 0) + amount > SOLAR_SATELLITE_MAX_COUNT) return false
   const parts: Partial<Record<MaterialId, number>> = {
     hullFrame: def.hull * amount,
     thrusterAssembly: def.thruster * amount,

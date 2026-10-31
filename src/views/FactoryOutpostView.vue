@@ -173,7 +173,7 @@
               size="sm"
               variant="outline"
               class="h-7 px-1 text-[10px]"
-              :disabled="!affordShipCount(ship.def, amount)"
+              :disabled="!affordShipCount(ship.name, ship.def, amount)"
               @click="onBuildShip(ship.name, amount)"
             >
               +{{ amount }}
@@ -256,7 +256,7 @@
   const solarMultiplier = computed(() => solarSatelliteMultiplier(store.ships))
   const solarSatellites = computed(() => store.ships['太阳能卫星'] ?? 0)
   const solarHint = computed(() =>
-    solarSatellites.value > SOLAR_SATELLITE_MAX_COUNT
+    solarSatellites.value >= SOLAR_SATELLITE_MAX_COUNT
       ? `卫星组 ×${solarMultiplier.value.toFixed(2)} · ${SOLAR_SATELLITE_MAX_COUNT} 颗封顶`
       : `卫星组 ×${solarMultiplier.value.toFixed(2)}`
   )
@@ -338,11 +338,16 @@
     return parts
   }
 
-  function affordShipCount(def: ShipCostDef, count: number): boolean {
+  function affordShipCount(name: string, def: ShipCostDef, count: number): boolean {
+    if (name === '太阳能卫星' && shipCount(name) + count > SOLAR_SATELLITE_MAX_COUNT) return false
     return shipCosts(def).every(part => (store.factory.stock[part.id] ?? 0) >= part.amount * count)
   }
 
   function onBuildShip(name: string, count: number): void {
+    if (name === '太阳能卫星' && shipCount(name) + count > SOLAR_SATELLITE_MAX_COUNT) {
+      toast.error(`太阳能卫星最多 ${SOLAR_SATELLITE_MAX_COUNT} 颗`)
+      return
+    }
     if (store.buildShip(name, count)) toast.success(`已建造：${name} ×${count}`)
     else toast.error('舰船组件不足')
   }
