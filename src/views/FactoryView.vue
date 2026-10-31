@@ -36,6 +36,9 @@
             <Button size="sm" variant="outline" class="h-6 gap-1 px-2 text-[10px]" :disabled="selectedCells.length === 0" @click="openBuildDialogForSelection">
               <Plus class="h-3 w-3" />新建
             </Button>
+            <Button size="sm" variant="outline" class="h-6 gap-1 px-2 text-[10px]" :disabled="selectedRegionCells.length === 0" @click="openZoneDialog">
+              <MapPinned class="h-3 w-3" />区域
+            </Button>
             <Button size="sm" :variant="tool === 'select' ? 'secondary' : 'ghost'" class="h-6 gap-1 px-2 text-[10px]" title="框选模式" @click="tool = 'select'">
               <MousePointer2 class="h-3 w-3" />选择
             </Button>
@@ -124,6 +127,16 @@
             role="grid"
             aria-label="36×36 生产格子图"
           >
+            <!-- 区域颜色遮罩：悬停区域时隐藏，让玩家看清该区域 -->
+            <div
+              v-for="zone in zones"
+              v-show="hoveredZoneId !== zone.id"
+              :key="`zone-fill-${zone.id}`"
+              class="pointer-events-none absolute inset-0 z-[1]"
+            >
+              <div v-for="key in zone.cells" :key="`${zone.id}-${key}`" class="absolute" :style="zoneCellStyle(key, zone.color)" />
+            </div>
+
             <button
               v-for="inst in visibleBuildings"
               :key="inst.id"
@@ -146,6 +159,31 @@
               <span v-if="cellSize >= 26" class="tabular-nums opacity-80">Lv{{ inst.level }}</span>
               <span class="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full" :class="statusDotClass(inst)" />
             </button>
+
+            <!-- 区域外边界：相邻区域各自向内缩进，边框不重合 -->
+            <svg class="pointer-events-none absolute inset-0 z-[12]" :width="gridPixels" :height="gridPixels" :viewBox="`0 0 ${gridPixels} ${gridPixels}`">
+              <path
+                v-for="zone in zones"
+                :key="`zone-border-${zone.id}`"
+                :d="zoneBorderPath(zone)"
+                fill="none"
+                :stroke="zone.color"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                opacity="0.92"
+              />
+            </svg>
+
+            <!-- 区域名称：悬停区域时隐藏，始终浮在遮罩之上 -->
+            <div
+              v-for="zone in zones"
+              v-show="hoveredZoneId !== zone.id"
+              :key="`zone-label-${zone.id}`"
+              class="pointer-events-none absolute z-[13] max-w-48 truncate rounded px-1.5 py-0.5 text-[10px] font-medium text-foreground shadow-sm"
+              :style="{ ...zoneLabelStyle(zone), backgroundColor: 'color-mix(in srgb, var(--background) 88%, transparent)', border: `1px solid ${zone.color}` }"
+            >
+              {{ zone.name }}
+            </div>
 
             <div
               v-for="ghost in dragGhosts"
@@ -175,6 +213,7 @@
 
     <InstancePanel v-model:open="panelOpen" :instance-id="activeId" />
     <BuildLibraryDialog v-model:open="buildDialogOpen" :cells="buildCells" @build="buildFromLibrary" />
+    <ZoneDialog v-model:open="zoneDialogOpen" :cells="zoneCells" :zones="zones" @create="createZoneFromDialog" />
     <BatchConfigDialog
       v-model:open="batchConfigOpen"
       :buildings="selectedBuildings"
@@ -238,6 +277,14 @@
           >
             <Plus class="h-3.5 w-3.5" />新建建筑（{{ selectedCells.length }} 空格）
           </button>
+          <button
+            v-if="selectedRegionCells.length"
+            type="button"
+            class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] hover:bg-accent"
+            @click="openZoneDialogFromContext"
+          >
+            <MapPinned class="h-3.5 w-3.5" />创建区域（{{ selectedRegionCells.length }} 格）
+          </button>
           <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] hover:bg-accent" @click="openContextInstance">
             <Settings2 class="h-3.5 w-3.5" />打开配置
           </button>
@@ -295,6 +342,9 @@
           <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] hover:bg-accent" @click="openBuildFromCellMenu">
             <Plus class="h-3.5 w-3.5" />新建建筑
           </button>
+          <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] hover:bg-accent" @click="openZoneDialogFromCellMenu">
+            <MapPinned class="h-3.5 w-3.5" />创建区域（{{ cellContextMenu.cells.length }} 格）
+          </button>
           <button type="button" class="flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] hover:bg-accent" @click="clearCellContextSelection">
             <X class="h-3.5 w-3.5" />取消选择
           </button>
@@ -336,6 +386,7 @@
     LayoutGrid,
     LayoutTemplate,
     ListOrdered,
+    MapPinned,
     MousePointer2,
     Move,
     Plus,
@@ -366,12 +417,14 @@
   import FactoryPageHeader from '@/components/factory/FactoryPageHeader.vue'
   import BatchConfigDialog from '@/components/factory/BatchConfigDialog.vue'
   import BuildLibraryDialog from '@/components/factory/BuildLibraryDialog.vue'
+  import ZoneDialog from '@/components/factory/ZoneDialog.vue'
   import InstancePanel from '@/components/factory/InstancePanel.vue'
   import FactoryDiagnostics from '@/components/factory/FactoryDiagnostics.vue'
   import FactoryPriority from '@/components/factory/FactoryPriority.vue'
   import FactoryTemplates from '@/components/factory/FactoryTemplates.vue'
   import FactoryToolDialog from '@/components/factory/FactoryToolDialog.vue'
   import { useFactoryStore } from '@/stores/factoryStore'
+  import { useTheme } from '@/composables/useTheme'
   import { BUILDINGS, BUILDING_GROUP, FACTORY_GRID_SIZE, MAX_INSTANCES } from '@/config/factory'
   import { RECIPE_MAP } from '@/config/factory/recipes'
   import { MATERIALS } from '@/config/factory/materials'
@@ -380,6 +433,7 @@
 
   const props = defineProps<{ embedded?: boolean }>()
   const store = useFactoryStore()
+  const { isDark } = useTheme()
 
   const gridSize = FACTORY_GRID_SIZE
   const buildings = computed(() => store.factory.buildings)
@@ -424,6 +478,14 @@
       })
       .filter(cell => !occupied.has(cell.key))
   })
+  const selectedRegionCells = computed(() => {
+    const set = new Set(selectedCells.value)
+    for (const inst of selectedBuildings.value) set.add(`${inst.x},${inst.y}`)
+    return [...set]
+  })
+  const zones = computed(() => store.factory.zones ?? [])
+  const zoneDialogOpen = ref(false)
+  const zoneCells = ref<string[]>([])
   const buildDialogOpen = ref(false)
   const buildCells = ref<Array<{ x: number; y: number }>>([])
   const cellContextMenu = ref<{ x: number; y: number; cells: Array<{ x: number; y: number }> } | null>(null)
@@ -535,6 +597,96 @@
     buildings.value.filter(inst => Number.isInteger(inst.x) && Number.isInteger(inst.y) && inst.x >= 0 && inst.x < gridSize && inst.y >= 0 && inst.y < gridSize)
   )
   const buildingMap = computed(() => new Map(visibleBuildings.value.map(inst => [`${inst.x},${inst.y}`, inst])))
+
+  const hoveredZoneId = computed(() => {
+    const cell = hoverCell.value
+    if (!cell) return null
+    const key = `${cell.x},${cell.y}`
+    return zones.value.find(zone => zone.cells.includes(key))?.id ?? null
+  })
+
+  function zoneCellStyle(key: string, color: string): Record<string, string> {
+    const [x, y] = key.split(',').map(Number)
+    const alpha = isDark.value ? '42' : '2a'
+    return {
+      left: `${(x ?? 0) * cellSize.value}px`,
+      top: `${(y ?? 0) * cellSize.value}px`,
+      width: `${cellSize.value}px`,
+      height: `${cellSize.value}px`,
+      backgroundColor: `${color}${alpha}`
+    }
+  }
+
+  function zoneLabelStyle(zone: { cells: string[] }): Record<string, string> {
+    let anchor = zone.cells[0] ?? '0,0'
+    for (const key of zone.cells) {
+      const [x, y] = key.split(',').map(Number)
+      const [ax, ay] = anchor.split(',').map(Number)
+      if ((y ?? 0) < (ay ?? 0) || ((y ?? 0) === (ay ?? 0) && (x ?? 0) < (ax ?? 0))) anchor = key
+    }
+    const [x, y] = anchor.split(',').map(Number)
+    return {
+      left: `${((x ?? 0) + 0.5) * cellSize.value}px`,
+      top: `${((y ?? 0) + 0.5) * cellSize.value}px`,
+      transform: 'translate(-50%, -50%)',
+      maxWidth: `${Math.max(120, cellSize.value * 8)}px`
+    }
+  }
+
+  /** 只画区域外边界，并向内缩进；相邻区域边框之间保留缝隙，避免重叠 */
+  function zoneBorderPath(zone: { cells: string[] }): string {
+    const cells = new Set(zone.cells)
+    const inset = Math.max(1, Math.min(2.2, cellSize.value * 0.04))
+    const parts: string[] = []
+    const unit = cellSize.value
+    for (const key of zone.cells) {
+      const [x, y] = key.split(',').map(Number)
+      if (x === undefined || y === undefined) continue
+      const left = x * unit
+      const top = y * unit
+      const right = left + unit
+      const bottom = top + unit
+      if (!cells.has(`${x},${y - 1}`)) parts.push(`M ${left + inset} ${top + inset} L ${right - inset} ${top + inset}`)
+      if (!cells.has(`${x},${y + 1}`)) parts.push(`M ${left + inset} ${bottom - inset} L ${right - inset} ${bottom - inset}`)
+      if (!cells.has(`${x - 1},${y}`)) parts.push(`M ${left + inset} ${top + inset} L ${left + inset} ${bottom - inset}`)
+      if (!cells.has(`${x + 1},${y}`)) parts.push(`M ${right - inset} ${top + inset} L ${right - inset} ${bottom - inset}`)
+    }
+    return parts.join(' ')
+  }
+
+  function openZoneDialog(): void {
+    const cells = selectedRegionCells.value
+    if (cells.length === 0) {
+      toast.info('请先选择要划分的格子')
+      return
+    }
+    zoneCells.value = cells
+    zoneDialogOpen.value = true
+  }
+
+  function createZoneFromDialog(payload: { name: string; color: string; mergeInto?: string }): void {
+    const result = store.createZone(zoneCells.value, payload.name, payload.color, payload.mergeInto)
+    if (result.ok) toast.success(payload.mergeInto ? '已合并区域' : `已创建区域「${payload.name}」`)
+    else toast.error('创建区域失败')
+    zoneDialogOpen.value = false
+  }
+
+  function openZoneDialogFromContext(): void {
+    closeContextMenu()
+    openZoneDialog()
+  }
+
+  function openZoneDialogFromCellMenu(): void {
+    const menuCells = cellContextMenu.value?.cells
+    closeCellContextMenu()
+    const cells = menuCells ? menuCells.map(cell => `${cell.x},${cell.y}`) : selectedRegionCells.value
+    if (cells.length === 0) {
+      toast.info('请先选择要划分的格子')
+      return
+    }
+    zoneCells.value = cells
+    zoneDialogOpen.value = true
+  }
 
   function openBuildDialogForSelection(): void {
     const cells = selectedCellList.value.map(cell => ({ x: cell.x, y: cell.y }))

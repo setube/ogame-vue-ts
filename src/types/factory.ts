@@ -114,6 +114,15 @@ export interface FactoryTemplate {
   entries: FactoryTemplateEntry[]
 }
 
+/** 生产区自定义区域（支持异形，cells 为 "x,y" 集合） */
+export interface FactoryZone {
+  id: string
+  name: string
+  /** 预设色板 hex，例如 #3b82f6 */
+  color: string
+  cells: string[]
+}
+
 /** 工程服等级 */
 export type SuitTier = 'basic' | 'reinforced' | 'modular'
 
@@ -372,6 +381,8 @@ export interface PlanetFactory {
   equipped?: EquippedItem[]
   /** 产线模板（最多 5 套） */
   templates?: FactoryTemplate[]
+  /** 自定义生产区域 */
+  zones?: FactoryZone[]
   buildings: BuildingInstance[]
   /** 已完成科技 */
   techs: TechId[]

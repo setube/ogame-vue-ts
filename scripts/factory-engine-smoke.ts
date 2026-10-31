@@ -12,6 +12,7 @@ import {
   batchUpgradeBuildings,
   buildBuildingsAt,
   createFactoryState,
+  createZone,
   grantBuilding,
   layoutBuildings,
   moveBuilding,
@@ -184,6 +185,14 @@ function ctx(now = 0): FactoryContext {
   assert.equal(groupSwap.buildings, 2, '整组交换应一次处理两座建筑')
   assert.equal(mineA.x, 11, '整组交换后第一座应到目标格')
   assert.equal(mineB.x, 12, '整组交换后第二座应到目标格')
+
+  const zone = createZone(state, ['30,30', '31,30', '31,31'], '采掘区', '#3b82f6')
+  assert.ok(zone, '应能创建异形区域')
+  assert.equal(zone?.cells.length, 3, '区域应保存全部格子')
+  const mergedZone = createZone(state, ['32,30'], '合并区域', '#f43f5e', zone!.id)
+  assert.equal(mergedZone?.id, zone?.id, '合并应沿用目标区域 id')
+  assert.equal(mergedZone?.cells.length, 4, '合并后区域应包含新增格子')
+  assert.equal(mergedZone?.name, '采掘区', '合并应沿用目标区域名称')
 
   assert.equal(
     layoutBuildings(state, [

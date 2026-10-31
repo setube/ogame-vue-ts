@@ -68,6 +68,8 @@ export type GameCommand =
   | { type: 'factory.batchOre'; ids: string[]; ore: MaterialId | null }
   | { type: 'factory.batchModule'; ids: string[]; moduleType: ModuleType; count: number }
   | { type: 'factory.swapGroups'; placements: Array<{ instanceId: string; x: number; y: number }> }
+  | { type: 'factory.zone.create'; cells: string[]; name: string; color: string; mergeInto?: string }
+  | { type: 'factory.zone.delete'; zoneId: string }
   | { type: 'factory.upgrade'; instanceId: string }
   | { type: 'factory.demolish'; instanceId: string }
   | { type: 'factory.assign'; instanceId: string; recipeId: string; count: number }
@@ -125,6 +127,8 @@ export interface CommandSuccess {
   batchBuild?: { built: number; skipped: number }
   /** 通用批量操作统计 */
   batchAction?: { buildings: number; slots: number; skipped: number }
+  /** 创建/合并后的区域 id */
+  zoneId?: string
 }
 
 /** 命令失败 */
@@ -464,6 +468,13 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
     case 'factory.swapGroups': {
       const result = factoryActions.swapBuildingGroupsAccount(player.factory, command.placements)
       return result.buildings > 0 ? succeed({ batchAction: result }) : fail('errors.requirementsNotMet')
+    }
+    case 'factory.zone.create': {
+      const zone = factoryActions.createZoneAccount(player.factory, command.cells, command.name, command.color, command.mergeInto)
+      return zone ? succeed({ zoneId: zone.id }) : fail('errors.requirementsNotMet')
+    }
+    case 'factory.zone.delete': {
+      return factoryActions.deleteZoneAccount(player.factory, command.zoneId) ? succeed() : fail('errors.requirementsNotMet')
     }
     case 'factory.upgrade': {
       return factoryActions.upgradeBuildingAccount(player.factory, command.instanceId)

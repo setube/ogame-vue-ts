@@ -23,6 +23,8 @@ import {
   batchSetRecipe,
   batchUpgradeBuildings,
   buildBuildingsAt,
+  createZone,
+  deleteZone,
   layoutBuildings,
   moveBuilding,
   normalizePowerPriority,
@@ -274,6 +276,16 @@ export const swapBuildingGroupsAccount = (
   account: FactoryAccount,
   placements: Array<{ instanceId: string; x: number; y: number }>
 ) => swapBuildingGroups(account.factory, placements)
+
+export const createZoneAccount = (
+  account: FactoryAccount,
+  cells: string[],
+  name: string,
+  color: string,
+  mergeInto?: string
+) => createZone(account.factory, cells, name, color, mergeInto)
+
+export const deleteZoneAccount = (account: FactoryAccount, zoneId: string) => deleteZone(account.factory, zoneId)
 
 export const upgradeBuildingAccount = (account: FactoryAccount, instanceId: string) =>
   upgradeBuilding(account.factory, instanceId)

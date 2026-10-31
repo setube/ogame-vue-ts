@@ -2,6 +2,7 @@ import type {
   BuildingId,
   BuildingInstance,
   EquipmentId,
+  FactoryZone,
   InfiniteResearchId,
   MaterialId,
   ModuleType,
@@ -122,6 +123,7 @@ export function createFactoryState(preset: keyof typeof ORE_PRESETS = 'standard'
     equipment: {},
     equipped: [],
     templates: [],
+    zones: [],
     buildings: [],
     techs: [],
     infiniteResearch: { ...INITIAL_INFINITE },
@@ -204,6 +206,7 @@ export function normalizeFactoryState(state: PlanetFactory): PlanetFactory {
   for (const techId of Object.keys(researchProgress)) {
     if (!activeResearch.has(techId as TechId)) delete researchProgress[techId]
   }
+  normalizeZones(state)
   return {
     ...base,
     ...state,
@@ -213,6 +216,7 @@ export function normalizeFactoryState(state: PlanetFactory): PlanetFactory {
     oreReserveMax,
     equipped: state.equipped ?? [],
     templates: state.templates ?? [],
+    zones: state.zones ?? [],
     researchProgress,
     priority: state.priority ?? {},
     infiniteResearch: { ...INITIAL_INFINITE, ...(state.infiniteResearch ?? {}) },
@@ -392,6 +396,80 @@ function gain(state: PlanetFactory, cost: Partial<Record<MaterialId, number>>) {
 }
 
 /** 新建实例 */
+let zoneSequence = 0
+
+/** 创建异形区域；mergeInto 存在时把选中格合并到已有区域。 */
+export function createZone(
+  state: PlanetFactory,
+  cells: string[],
+  name: string,
+  color: string,
+  mergeInto?: string
+): FactoryZone | null {
+  const valid = [...new Set(cells.filter(key => {
+    const [x = NaN, y = NaN] = key.split(',').map(Number)
+    return isInsideGrid(x, y)
+  }))]
+  if (valid.length === 0) return null
+  const zones = (state.zones ??= [])
+  const selected = new Set(valid)
+
+  if (mergeInto) {
+    const target = zones.find(zone => zone.id === mergeInto)
+    if (!target) return null
+    target.cells = [...new Set([...target.cells, ...valid])]
+    for (const zone of zones) {
+      if (zone.id === target.id) continue
+      zone.cells = zone.cells.filter(key => !selected.has(key))
+    }
+    state.zones = zones.filter(zone => zone.cells.length > 0)
+    return target
+  }
+
+  // 一个格子只归属一个区域；未选择合并时从旧区域中移除被重新划分的格子
+  for (const zone of zones) zone.cells = zone.cells.filter(key => !selected.has(key))
+  const remaining = zones.filter(zone => zone.cells.length > 0)
+  const zone: FactoryZone = {
+    id: `zone-${Date.now().toString(36)}-${zoneSequence += 1}`,
+    name: name.trim().slice(0, 24) || `区域 ${remaining.length + 1}`,
+    color: /^#[0-9a-f]{6}$/i.test(color) ? color : '#3b82f6',
+    cells: valid.sort()
+  }
+  state.zones = [...remaining, zone]
+  return zone
+}
+
+/** 删除区域 */
+export function deleteZone(state: PlanetFactory, zoneId: string): boolean {
+  if (!state.zones) return false
+  const before = state.zones.length
+  state.zones = state.zones.filter(zone => zone.id !== zoneId)
+  return state.zones.length < before
+}
+
+/** 区域单元格清洗：去重、剔除越界、去重跨区域归属 */
+export function normalizeZones(state: PlanetFactory): void {
+  const seen = new Set<string>()
+  const result: FactoryZone[] = []
+  for (const zone of state.zones ?? []) {
+    const cells: string[] = []
+    for (const key of zone.cells ?? []) {
+      const [x = NaN, y = NaN] = key.split(',').map(Number)
+      if (!isInsideGrid(x, y) || seen.has(key)) continue
+      seen.add(key)
+      cells.push(key)
+    }
+    if (cells.length === 0) continue
+    result.push({
+      id: String(zone.id || `zone-${result.length + 1}`),
+      name: String(zone.name || `区域 ${result.length + 1}`).slice(0, 24),
+      color: /^#[0-9a-f]{6}$/i.test(String(zone.color)) ? zone.color : '#3b82f6',
+      cells: cells.sort()
+    })
+  }
+  state.zones = result
+}
+
 export function addBuilding(
   state: PlanetFactory,
   type: BuildingId,
