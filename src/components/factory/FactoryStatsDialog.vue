@@ -46,11 +46,6 @@
             <Search class="absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
             <Input v-model="search" placeholder="搜索物品…" class="h-7 pl-7 text-[11px]" />
           </div>
-          <select v-model="sort" class="h-7 rounded-md border bg-background px-1.5 text-[10px]">
-            <option value="rate">按速率</option>
-            <option value="stock">按库存</option>
-            <option value="name">按名称</option>
-          </select>
         </div>
       </div>
 
@@ -198,7 +193,6 @@
   const range = ref<StatRangeId>('10m')
   const category = ref<Category>('items')
   const search = ref('')
-  const sort = ref<'rate' | 'stock' | 'name'>('rate')
   const tick = ref(0)
   let timer: ReturnType<typeof setInterval> | null = null
 
@@ -264,16 +258,9 @@
     const rows: MaterialRow[] = []
     for (const id of materialIds.value) {
       if (query && !MATERIALS[id].name.toLowerCase().includes(query) && !id.toLowerCase().includes(query)) continue
-      const rate = netRateOf(id)
-      const stock = storeStock(id)
-      if (Math.abs(rate) < 0.05 && stock <= 0) continue
-      rows.push({ id, name: MATERIALS[id].name, rate, stock })
+      rows.push({ id, name: MATERIALS[id].name, rate: netRateOf(id), stock: storeStock(id) })
     }
-    rows.sort((a, b) => {
-      if (sort.value === 'name') return a.name.localeCompare(b.name)
-      if (sort.value === 'stock') return b.stock - a.stock
-      return b.rate - a.rate
-    })
+    // 固定使用材料定义顺序；速率变化只更新数字，不移动卡片位置
     return rows
   }
 
