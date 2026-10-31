@@ -96,7 +96,7 @@ export const SHIP_META: Record<string, ShipMeta> = {
     role: 'utility',
     roleLabel: SHIP_ROLE_LABELS.utility,
     description: '展开太阳能板，为母星电网补充光电装机；卫星群越大，阵列联动增幅越高。',
-    effect: `母星光电 +${SOLAR_SATELLITE_POWER}kW/颗 · 每 10 颗 +5%，最高 3×`
+    effect: `母星光电 +${SOLAR_SATELLITE_POWER}kW/颗 · 每 10 颗 +5%，最高 3×（最多 400 颗计入）`
   },
   暗物质采集船: {
     role: 'utility',

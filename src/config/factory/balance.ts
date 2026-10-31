@@ -187,6 +187,8 @@ export const OUTPOST_MAX_BUILDINGS = 32
 
 /** 太阳能卫星：每颗提供给母星光电的功率（kW） */
 export const SOLAR_SATELLITE_POWER = 10
+/** 太阳能卫星联动加成最多计入的卫星数；400 颗时达到 +200% 上限 */
+export const SOLAR_SATELLITE_MAX_COUNT = 400
 /** 暗物质采集船：每小时暗物质产量 */
 export const DARK_MATTER_PER_HARVESTER_PER_HOUR = 1
 /** 间谍卫星：每颗降低星图扫描冷却的比例，最低保留 40% */
