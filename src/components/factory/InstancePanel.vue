@@ -430,11 +430,19 @@
   }
   function installAllPowerMachines(): void {
     if (!instance.value || !def.value.powerSlots) return
-    instance.value.slots.forEach((_, index) => store.setPowerMachine(instance.value!.id, index, def.value.powerSlots!))
+    store.batchConfigure(
+      [instance.value.id],
+      instance.value.type,
+      instance.value.slots.map(slot => ({ recipeId: slot.recipeId, powerMachine: def.value.powerSlots }))
+    )
   }
   function clearAllPowerMachines(): void {
     if (!instance.value) return
-    instance.value.slots.forEach((_, index) => store.setPowerMachine(instance.value!.id, index, null))
+    store.batchConfigure(
+      [instance.value.id],
+      instance.value.type,
+      instance.value.slots.map(slot => ({ recipeId: slot.recipeId, powerMachine: null }))
+    )
   }
   function chooseFuel(fuel: PowerFuel): void {
     if (!instance.value) return
@@ -576,23 +584,22 @@
 
   function applySourceToAll(source: string): number {
     if (!instance.value) return 0
-    let changed = 0
-    instance.value.slots.forEach((slot, index) => {
-      if (slot.recipeId === source) return
-      if (isFluidSlot.value) store.assignOre(instance.value!.id, index, source as MaterialId)
-      else store.setSlot(instance.value!.id, index, source)
-      changed++
-    })
-    return changed
+    const result = store.batchConfigure(
+      [instance.value.id],
+      instance.value.type,
+      instance.value.slots.map(slot => ({ recipeId: source, powerMachine: slot.powerMachine }))
+    )
+    return result.ok ? (result.batchConfig?.slots ?? 0) : 0
   }
 
   function quickClear(): void {
     if (!instance.value) return
-    instance.value.slots.forEach((_, index) => {
-      if (isFluidSlot.value) store.assignOre(instance.value!.id, index, null)
-      else store.setSlot(instance.value!.id, index, null)
-    })
-    toast.success('已清空全部槽位')
+    const result = store.batchConfigure(
+      [instance.value.id],
+      instance.value.type,
+      instance.value.slots.map(slot => ({ recipeId: null, powerMachine: slot.powerMachine }))
+    )
+    toast.success(result.ok ? '已清空全部槽位' : '清空槽位失败')
   }
 
   function quickSync(): void {
@@ -612,13 +619,15 @@
       toast.info('请先配置任意一个槽位')
       return
     }
-    let changed = 0
-    instance.value.slots.forEach((slot, index) => {
-      if (slot.recipeId) return
-      if (isFluidSlot.value) store.assignOre(instance.value!.id, index, source as MaterialId)
-      else store.setSlot(instance.value!.id, index, source)
-      changed++
-    })
+    const result = store.batchConfigure(
+      [instance.value.id],
+      instance.value.type,
+      instance.value.slots.map(slot => ({
+        recipeId: slot.recipeId ?? source,
+        powerMachine: slot.powerMachine
+      }))
+    )
+    const changed = result.ok ? (result.batchConfig?.slots ?? 0) : 0
     toast.success(changed > 0 ? `已补齐 ${changed} 个空槽` : '没有需要补齐的空槽')
   }
 

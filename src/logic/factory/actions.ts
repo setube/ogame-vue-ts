@@ -18,6 +18,10 @@ import {
   applyConfigToBuildings,
   assignRecipe,
   batchBuildings,
+  batchSetModules,
+  batchSetOre,
+  batchSetRecipe,
+  batchUpgradeBuildings,
   buildBuildingsAt,
   layoutBuildings,
   moveBuilding,
@@ -27,6 +31,7 @@ import {
   setOreSlot,
   setSlot,
   storageCap,
+  swapBuildingGroups,
   swapBuildingPositions,
   upgradeBuilding,
   type BuildingBatchAction,
@@ -252,6 +257,23 @@ export const applyConfigToBuildingsAccount = (
   type: BuildingId,
   slots: SlotConfigSnapshot[]
 ) => applyConfigToBuildings(account.factory, ids, type, slots)
+
+export const batchUpgradeBuildingsAccount = (account: FactoryAccount, ids: string[]) =>
+  batchUpgradeBuildings(account.factory, ids)
+
+export const batchSetRecipeAccount = (account: FactoryAccount, ids: string[], recipeId: string, slotMode: 'all' | 'empty') =>
+  batchSetRecipe(account.factory, ids, recipeId, slotMode)
+
+export const batchSetOreAccount = (account: FactoryAccount, ids: string[], ore: MaterialId | null) =>
+  batchSetOre(account.factory, ids, ore)
+
+export const batchSetModulesAccount = (account: FactoryAccount, ids: string[], type: ModuleType, count: number) =>
+  batchSetModules(account.factory, ids, type, count)
+
+export const swapBuildingGroupsAccount = (
+  account: FactoryAccount,
+  placements: Array<{ instanceId: string; x: number; y: number }>
+) => swapBuildingGroups(account.factory, placements)
 
 export const upgradeBuildingAccount = (account: FactoryAccount, instanceId: string) =>
   upgradeBuilding(account.factory, instanceId)

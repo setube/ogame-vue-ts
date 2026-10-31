@@ -936,14 +936,9 @@
           toast.error('无法移动选中建筑', { description: '目标区域必须全部为空，或全部被其它建筑占据' })
           return
         }
-        let swapped = 0
-        for (const placement of placements) {
-          const occupant = buildingMap.value.get(`${placement.x},${placement.y}`)
-          if (!occupant || moving.has(occupant.id)) break
-          if (!store.swap(placement.id, occupant.id).ok) break
-          swapped += 1
-        }
-        if (swapped === placements.length) {
+        const result = store.swapGroups(placements.map(placement => ({ instanceId: placement.id, x: placement.x, y: placement.y })))
+        const swapped = result.ok ? (result.batchAction?.buildings ?? 0) : 0
+        if (result.ok && swapped === placements.length) {
           if (placements.length === 1) toast.success('已交换位置')
           else toast.success(`已交换 ${swapped} 座建筑的位置`)
         } else {
@@ -1137,51 +1132,36 @@
   }
 
   function batchUpgrade(): void {
-    let count = 0
-    for (const inst of selectedBuildings.value) {
-      if (store.upgrade(inst.id).ok) count += 1
-    }
-    if (count > 0) toast.success(`已升级 ${count} 座建筑`)
+    if (selectedIds.value.length === 0) return
+    const result = store.batchUpgrade(selectedIds.value)
+    const count = result.ok ? (result.batchAction?.buildings ?? 0) : 0
+    if (result.ok && count > 0) toast.success(`已升级 ${count} 座建筑`)
     else toast.error('批量升级失败', { description: '材料不足，或所选建筑都已满级' })
   }
 
   function batchRecipe(recipeId: string, slotMode: 'all' | 'empty'): void {
     const recipe = RECIPE_MAP[recipeId]
-    if (!recipe) return
-    let applied = 0
-    let compatible = 0
-    for (const inst of selectedBuildings.value) {
-      const def = BUILDINGS[inst.type]
-      if (!def.categories.includes(recipe.category)) continue
-      compatible += 1
-      for (let index = 0; index < inst.slots.length; index += 1) {
-        if (slotMode === 'empty' && inst.slots[index]!.recipeId !== null) continue
-        if (store.setSlot(inst.id, index, recipeId).ok) applied += 1
-      }
-    }
-    if (applied > 0) toast.success(`已为 ${compatible} 座建筑设置 ${recipe.name}`, { description: `共 ${applied} 个槽位` })
+    if (!recipe || selectedIds.value.length === 0) return
+    const result = store.batchRecipe(selectedIds.value, recipeId, slotMode)
+    const buildings = result.ok ? (result.batchAction?.buildings ?? 0) : 0
+    const slots = result.ok ? (result.batchAction?.slots ?? 0) : 0
+    if (result.ok && buildings > 0) toast.success(`已为 ${buildings} 座建筑设置 ${recipe.name}`, { description: `共 ${slots} 个槽位` })
     else toast.error('批量配方未生效', { description: '所选建筑没有兼容槽位，或配方尚未解锁' })
   }
 
   function batchOre(ore: MaterialId): void {
-    let applied = 0
-    for (const inst of selectedBuildings.value) {
-      if (inst.type !== 'mine' && inst.type !== 'waterPump' && inst.type !== 'oilWell' && inst.type !== 'ventValve') continue
-      for (let index = 0; index < inst.slots.length; index += 1) {
-        if (store.assignOre(inst.id, index, ore).ok) applied += 1
-      }
-    }
-    if (applied > 0) toast.success(`已设置 ${applied} 个采掘槽为 ${MATERIALS[ore].name}`)
+    if (selectedIds.value.length === 0) return
+    const result = store.batchOre(selectedIds.value, ore)
+    const slots = result.ok ? (result.batchAction?.slots ?? 0) : 0
+    if (result.ok && slots > 0) toast.success(`已设置 ${slots} 个采掘槽为 ${MATERIALS[ore].name}`)
     else toast.error('批量矿种未生效', { description: '所选建筑没有可用的采掘槽' })
   }
 
   function batchModule(type: ModuleType, count: number): void {
-    let applied = 0
-    for (const inst of selectedBuildings.value) {
-      if (!BUILDINGS[inst.type].moduleSlots) continue
-      if (store.setModule(inst.id, type, count).ok) applied += 1
-    }
-    if (applied > 0) toast.success(`已为 ${applied} 座建筑配置模块`, { description: count > 0 ? '会从仓库扣除对应模块' : '已移除该类型模块' })
+    if (selectedIds.value.length === 0) return
+    const result = store.batchModule(selectedIds.value, type, count)
+    const buildings = result.ok ? (result.batchAction?.buildings ?? 0) : 0
+    if (result.ok && buildings > 0) toast.success(`已为 ${buildings} 座建筑配置模块`, { description: count > 0 ? '会从仓库扣除对应模块' : '已移除该类型模块' })
     else toast.error('批量模块未生效', { description: '仓库模块不足，或所选建筑没有模块槽' })
   }
 

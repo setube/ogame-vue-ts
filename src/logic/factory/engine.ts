@@ -635,13 +635,132 @@ export function setOreSlot(state: PlanetFactory, instanceId: string, slotIndex: 
 
 export interface SlotConfigSnapshot {
   recipeId: string | null
-  powerMachine?: PowerMachine
+  powerMachine?: PowerMachine | null
 }
 
 export interface BatchConfigStats {
   buildings: number
   slots: number
   skipped: number
+}
+
+export function batchUpgradeBuildings(state: PlanetFactory, ids: string[]): BatchConfigStats {
+  const stats: BatchConfigStats = { buildings: 0, slots: 0, skipped: 0 }
+  for (const id of [...new Set(ids)]) {
+    if (upgradeBuilding(state, id)) {
+      stats.buildings += 1
+      stats.slots += 1
+    } else {
+      stats.skipped += 1
+    }
+  }
+  return stats
+}
+
+export function batchSetRecipe(
+  state: PlanetFactory,
+  ids: string[],
+  recipeId: string,
+  slotMode: 'all' | 'empty'
+): BatchConfigStats {
+  const stats: BatchConfigStats = { buildings: 0, slots: 0, skipped: 0 }
+  const recipe = RECIPE_MAP[recipeId]
+  if (!recipe) return stats
+  for (const id of [...new Set(ids)]) {
+    const target = state.buildings.find(inst => inst.id === id)
+    if (!target) continue
+    const def = BUILDINGS[target.type]
+    if (!def.categories.includes(recipe.category)) {
+      stats.skipped += 1
+      continue
+    }
+    let changed = false
+    for (let index = 0; index < target.slots.length; index += 1) {
+      if (slotMode === 'empty' && target.slots[index]!.recipeId !== null) continue
+      if (setSlot(state, id, index, recipeId)) {
+        stats.slots += 1
+        changed = true
+      } else {
+        stats.skipped += 1
+      }
+    }
+    if (changed) stats.buildings += 1
+  }
+  return stats
+}
+
+export function batchSetOre(state: PlanetFactory, ids: string[], ore: MaterialId | null): BatchConfigStats {
+  const stats: BatchConfigStats = { buildings: 0, slots: 0, skipped: 0 }
+  for (const id of [...new Set(ids)]) {
+    const target = state.buildings.find(inst => inst.id === id)
+    if (!target) continue
+    const def = BUILDINGS[target.type]
+    if (!def.yieldPerSlot && target.type !== 'ventValve') {
+      stats.skipped += 1
+      continue
+    }
+    let changed = false
+    for (let index = 0; index < target.slots.length; index += 1) {
+      if (setOreSlot(state, id, index, ore)) {
+        stats.slots += 1
+        changed = true
+      } else {
+        stats.skipped += 1
+      }
+    }
+    if (changed) stats.buildings += 1
+  }
+  return stats
+}
+
+export function batchSetModules(
+  state: PlanetFactory,
+  ids: string[],
+  type: ModuleType,
+  count: number
+): BatchConfigStats {
+  const stats: BatchConfigStats = { buildings: 0, slots: 0, skipped: 0 }
+  for (const id of [...new Set(ids)]) {
+    const target = state.buildings.find(inst => inst.id === id)
+    if (!target || !BUILDINGS[target.type].moduleSlots) {
+      stats.skipped += 1
+      continue
+    }
+    if (setModuleCount(state, id, type, count)) {
+      stats.buildings += 1
+      stats.slots += Math.max(0, count)
+    } else {
+      stats.skipped += 1
+    }
+  }
+  return stats
+}
+
+/** 一次命令交换多个建筑的位置；所有目标格必须被非移动建筑占用 */
+export function swapBuildingGroups(
+  state: PlanetFactory,
+  placements: Array<{ instanceId: string; x: number; y: number }>
+): BatchConfigStats {
+  const stats: BatchConfigStats = { buildings: 0, slots: 0, skipped: 0 }
+  const moving = new Set(placements.map(item => item.instanceId))
+  if (moving.size !== placements.length) return stats
+  const pairs: Array<{ movingId: string; occupantId: string }> = []
+  const targetCells = new Set<string>()
+  for (const placement of placements) {
+    if (!isInsideGrid(placement.x, placement.y)) return stats
+    const key = cellKey(placement.x, placement.y)
+    if (targetCells.has(key)) return stats
+    targetCells.add(key)
+    const occupant = state.buildings.find(inst => inst.x === placement.x && inst.y === placement.y)
+    if (!occupant || moving.has(occupant.id)) return stats
+    pairs.push({ movingId: placement.instanceId, occupantId: occupant.id })
+  }
+  for (const pair of pairs) {
+    if (!swapBuildingPositions(state, pair.movingId, pair.occupantId)) return stats
+    stats.buildings += 1
+  }
+  stats.slots = stats.buildings * 2
+  return stats
 }
 
 /**
@@ -677,8 +796,8 @@ export function applyConfigToBuildings(
       } else if (from.recipeId || to.recipeId !== null) {
         stats.skipped += 1
       }
-      if (def.powerSlots && from.powerMachine) {
-        to.powerMachine = from.powerMachine
+      if (def.powerSlots && from.powerMachine !== undefined) {
+        to.powerMachine = from.powerMachine ?? undefined
         to.recipeId = null
         changed = true
         stats.slots += 1

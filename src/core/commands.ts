@@ -62,7 +62,12 @@ export type GameCommand =
   | { type: 'factory.swap'; firstId: string; secondId: string }
   | { type: 'factory.layout'; placements: Array<{ instanceId: string; x: number; y: number }> }
   | { type: 'factory.selection'; ids: string[]; action: 'enable' | 'disable' | 'clearSlots' | 'demolish' }
-  | { type: 'factory.batchConfigure'; ids: string[]; buildingType: BuildingId; slots: Array<{ recipeId: string | null; powerMachine?: PowerMachine }> }
+  | { type: 'factory.batchConfigure'; ids: string[]; buildingType: BuildingId; slots: Array<{ recipeId: string | null; powerMachine?: PowerMachine | null }> }
+  | { type: 'factory.batchUpgrade'; ids: string[] }
+  | { type: 'factory.batchRecipe'; ids: string[]; recipeId: string; slotMode: 'all' | 'empty' }
+  | { type: 'factory.batchOre'; ids: string[]; ore: MaterialId | null }
+  | { type: 'factory.batchModule'; ids: string[]; moduleType: ModuleType; count: number }
+  | { type: 'factory.swapGroups'; placements: Array<{ instanceId: string; x: number; y: number }> }
   | { type: 'factory.upgrade'; instanceId: string }
   | { type: 'factory.demolish'; instanceId: string }
   | { type: 'factory.assign'; instanceId: string; recipeId: string; count: number }
@@ -118,6 +123,8 @@ export interface CommandSuccess {
   batchConfig?: { buildings: number; slots: number; skipped: number }
   /** 批量建造统计 */
   batchBuild?: { built: number; skipped: number }
+  /** 通用批量操作统计 */
+  batchAction?: { buildings: number; slots: number; skipped: number }
 }
 
 /** 命令失败 */
@@ -437,6 +444,26 @@ export const applyCommand = (world: World, ctx: EngineContext, command: GameComm
     case 'factory.batchConfigure': {
       const result = factoryActions.applyConfigToBuildingsAccount(player.factory, command.ids, command.buildingType, command.slots)
       return result.buildings > 0 ? succeed({ batchConfig: result }) : fail('errors.requirementsNotMet')
+    }
+    case 'factory.batchUpgrade': {
+      const result = factoryActions.batchUpgradeBuildingsAccount(player.factory, command.ids)
+      return result.buildings > 0 ? succeed({ batchAction: result }) : fail('errors.requirementsNotMet')
+    }
+    case 'factory.batchRecipe': {
+      const result = factoryActions.batchSetRecipeAccount(player.factory, command.ids, command.recipeId, command.slotMode)
+      return result.buildings > 0 ? succeed({ batchAction: result }) : fail('errors.requirementsNotMet')
+    }
+    case 'factory.batchOre': {
+      const result = factoryActions.batchSetOreAccount(player.factory, command.ids, command.ore)
+      return result.buildings > 0 ? succeed({ batchAction: result }) : fail('errors.requirementsNotMet')
+    }
+    case 'factory.batchModule': {
+      const result = factoryActions.batchSetModulesAccount(player.factory, command.ids, command.moduleType, command.count)
+      return result.buildings > 0 ? succeed({ batchAction: result }) : fail('errors.requirementsNotMet')
+    }
+    case 'factory.swapGroups': {
+      const result = factoryActions.swapBuildingGroupsAccount(player.factory, command.placements)
+      return result.buildings > 0 ? succeed({ batchAction: result }) : fail('errors.requirementsNotMet')
     }
     case 'factory.upgrade': {
       return factoryActions.upgradeBuildingAccount(player.factory, command.instanceId)

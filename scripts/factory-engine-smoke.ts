@@ -8,6 +8,8 @@ import {
   applyConfigToBuildings,
   assignRecipe,
   batchBuildings,
+  batchSetOre,
+  batchUpgradeBuildings,
   buildBuildingsAt,
   createFactoryState,
   grantBuilding,
@@ -16,6 +18,7 @@ import {
   normalizeFactoryState,
   setOreSlot,
   setSlot,
+  swapBuildingGroups,
   swapBuildingPositions,
   tickFactory,
   fluidCap,
@@ -164,6 +167,23 @@ function ctx(now = 0): FactoryContext {
   ])
   assert.equal(batchBuild.built, 2, '批量建造应跳过重复格并建造其余空格')
   assert.equal(batchBuild.skipped, 1, '批量建造应统计重复/占用格')
+
+  const upgrades = batchUpgradeBuildings(state, [configTargetA.id, configTargetB.id])
+  assert.equal(upgrades.buildings, 2, '批量升级应一次处理全部目标建筑')
+  assert.equal(configTargetA.level, 2, '第一个目标应升到 2 级')
+  assert.equal(configTargetB.level, 2, '第二个目标应升到 2 级')
+
+  const oreBatch = batchSetOre(state, [configSource.id], 'copperOre')
+  assert.equal(oreBatch.buildings, 1, '批量矿种应一次处理目标')
+  assert.ok(configSource.slots.every(slot => slot.recipeId === 'copperOre'), '目标全部槽位应一次写入铜矿')
+
+  const groupSwap = swapBuildingGroups(state, [
+    { instanceId: mineA.id, x: 11, y: 10 },
+    { instanceId: mineB.id, x: 12, y: 10 }
+  ])
+  assert.equal(groupSwap.buildings, 2, '整组交换应一次处理两座建筑')
+  assert.equal(mineA.x, 11, '整组交换后第一座应到目标格')
+  assert.equal(mineB.x, 12, '整组交换后第二座应到目标格')
 
   assert.equal(
     layoutBuildings(state, [

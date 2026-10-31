@@ -164,8 +164,28 @@ export const useFactoryStore = defineStore('factory', {
       return dispatchCommand({ type: 'factory.selection', ids, action })
     },
 
-    batchConfigure(ids: string[], buildingType: BuildingId, slots: Array<{ recipeId: string | null; powerMachine?: PowerMachine }>) {
+    batchConfigure(ids: string[], buildingType: BuildingId, slots: Array<{ recipeId: string | null; powerMachine?: PowerMachine | null }>) {
       return dispatchCommand({ type: 'factory.batchConfigure', ids, buildingType, slots })
+    },
+
+    batchUpgrade(ids: string[]) {
+      return dispatchCommand({ type: 'factory.batchUpgrade', ids })
+    },
+
+    batchRecipe(ids: string[], recipeId: string, slotMode: 'all' | 'empty') {
+      return dispatchCommand({ type: 'factory.batchRecipe', ids, recipeId, slotMode })
+    },
+
+    batchOre(ids: string[], ore: MaterialId | null) {
+      return dispatchCommand({ type: 'factory.batchOre', ids, ore })
+    },
+
+    batchModule(ids: string[], moduleType: ModuleType, count: number) {
+      return dispatchCommand({ type: 'factory.batchModule', ids, moduleType, count })
+    },
+
+    swapGroups(placements: Array<{ instanceId: string; x: number; y: number }>) {
+      return dispatchCommand({ type: 'factory.swapGroups', placements })
     },
 
     upgrade(instanceId: string) {
