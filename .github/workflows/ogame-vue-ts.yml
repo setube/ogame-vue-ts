@@ -14,22 +14,26 @@ jobs:
     permissions:
       contents: read
       packages: write
+      security-events: write
     steps:
       - name: 检出代码
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       # 设置 Node.js 环境
       - name: 设置 Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: '.node-version'
+          package-manager-cache: false
 
       - name: 设置 Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: '1.4.5'
+          no-cache: true
 
       # 安装依赖
       - name: 安装依赖
@@ -84,19 +88,22 @@ jobs:
       # 清理可能冲突的镜像标签
       - name: 清理可能冲突的镜像标签
         continue-on-error: true
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          GHCR_OWNER: ${{ github.repository_owner }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
         run: |
-          VERSION="${{ steps.version.outputs.version }}"
           echo "尝试清理可能冲突的镜像标签..."
           
           # 尝试删除 GHCR 中的现有标签（如果存在）
           echo "清理 GHCR 标签..."
-          docker buildx imagetools inspect ghcr.io/${{ github.repository_owner }}/ogame-vue-ts:$VERSION 2>/dev/null && \
+          docker buildx imagetools inspect "ghcr.io/$GHCR_OWNER/ogame-vue-ts:$VERSION" 2>/dev/null && \
             echo "发现现有版本标签，将被覆盖" || echo "版本标签不存在，可以安全推送"
           
           # 如果配置了 Docker Hub，也尝试检查
-          if [ -n "${{ vars.DOCKERHUB_USERNAME }}" ]; then
+          if [ -n "$DOCKERHUB_USERNAME" ]; then
             echo "检查 Docker Hub 标签..."
-            docker buildx imagetools inspect ${{ vars.DOCKERHUB_USERNAME }}/ogame-vue-ts:$VERSION 2>/dev/null && \
+            docker buildx imagetools inspect "$DOCKERHUB_USERNAME/ogame-vue-ts:$VERSION" 2>/dev/null && \
               echo "发现现有 Docker Hub 版本标签，将被覆盖" || echo "Docker Hub 版本标签不存在，可以安全推送"
           fi
           
@@ -154,6 +161,35 @@ jobs:
           echo "Web/PWA 产物大小："
           du -sh docs
           docker image inspect ogame-vue-ts:verify --format '镜像未压缩大小：{{.Size}} bytes'
+
+      - name: 扫描待发布镜像的系统依赖
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: 'v0.76.2'
+          scan-type: image
+          image-ref: ogame-vue-ts:verify
+          scanners: vuln
+          vuln-type: os
+          severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+          format: sarif
+          output: trivy-image.sarif
+          exit-code: '0'
+          cache-dir: ${{ runner.temp }}/trivy-cache
+          timeout: 10m
+
+      - name: 上传镜像漏洞报告
+        if: ${{ always() && hashFiles('trivy-image.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy-image
+
+      - name: 阻止包含高危或严重系统漏洞的镜像发布
+        env:
+          TRIVY_CACHE_DIR: ${{ runner.temp }}/trivy-cache
+        run: |
+          trivy image --scanners vuln --pkg-types os \
+            --severity HIGH,CRITICAL --exit-code 1 --timeout 10m ogame-vue-ts:verify
 
       # 验证通过后再构建并推送多架构镜像（使用构建产物）
       - name: 构建并推送多架构镜像

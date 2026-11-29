@@ -25,7 +25,7 @@
 
 <script setup lang="ts">
   import { computed } from 'vue'
-  import { marked } from 'marked'
+  import { renderSafeMarkdown } from '@/utils/markdown'
   import { useI18n } from '@/composables/useI18n'
   import { Dialog, DialogScrollContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
   import { Button } from '@/components/ui/button'
@@ -45,7 +45,7 @@
 
   const renderedMarkdown = computed(() => {
     if (!props.versionInfo?.releaseNotes) return ''
-    return marked(props.versionInfo.releaseNotes)
+    return renderSafeMarkdown(props.versionInfo.releaseNotes)
   })
 
   const handleDownload = () => {

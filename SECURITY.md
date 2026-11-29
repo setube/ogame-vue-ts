@@ -26,6 +26,32 @@
 
 项目由社区维护，处理时间取决于问题严重程度和维护资源。此政策不构成固定响应时间或漏洞赏金承诺。
 
+## 自动安全检查
+
+仓库使用以下检查互补覆盖源码、构建依赖和发布镜像：
+
+| 检查 | 覆盖范围 | 结果位置 |
+| --- | --- | --- |
+| CodeQL 默认设置 | JavaScript/TypeScript、Go、Java/Kotlin、GitHub Actions | Security → Code scanning |
+| zizmor | GitHub Actions 工作流的权限、凭据及不可信输入使用 | Code scanning，分类 `zizmor` |
+| Trivy 文件系统扫描 | `bun.lock` 中的直接和传递依赖，包含开发依赖 | Code scanning，分类 `trivy-fs` |
+| Trivy 镜像扫描 | 发布前验证的 `linux/amd64` Nginx 镜像系统依赖 | Code scanning，分类 `trivy-image` |
+
+`.github/workflows/security.yml` 在 Pull Request、推送到 `main`、每周计划和手动触发时运行。镜像扫描在 Docker 发布工作流中运行；它目前覆盖验证用的 amd64 镜像，不构成对 arm64 镜像的独立扫描。保留 CodeQL 默认设置，不要同时新增重复的 CodeQL 初始化和分析工作流。
+
+zizmor 上传完整报告，并根据同一报告阻止高危工作流发现通过。Trivy 上传全部严重程度的发现，并对 HIGH/CRITICAL 单独设置失败阈值；中低危问题仍会显示在报告中。高危依赖会使安全检查失败，高危系统依赖会阻止 Docker 镜像发布。扫描失败时应检查具体步骤日志，不能将缺少报告视为检查通过。
+
+本地可通过官方 npm registry 核对 Bun 锁定依赖，避免镜像 registry 未提供审计接口导致误判：
+
+```sh
+bun audit --audit-level=low --registry=https://registry.npmjs.org
+bun audit --audit-level=high --registry=https://registry.npmjs.org
+```
+
+Dependabot、CodeQL、Bun 审计和镜像扫描的覆盖范围不同；某个列表为零不代表其他检查也没有发现。优先采用满足上游依赖范围的安全升级；若修复需要跨主版本，应验证兼容性后升级，不能仅为消除告警强制覆盖传递依赖版本。
+
+疑似误报需核实实际入口、调用路径及回归测试，再逐条记录原因。例如 DedicatedWorker 私有消息通道不同于 Window 跨源消息，不能为了满足 Window 的规则而直接比较 Worker 消息的 `origin`。这类处置不应关闭整条规则，也不能替代消息内容验证；新增跨窗口转发或公开端口时需重新检查通信边界。
+
 ## 研究与数据处理边界
 
 请仅在你拥有或已获授权的环境中验证问题，并使用单独的测试存档、WebDAV 目录和测试账号。不要尝试访问他人的数据、扩大影响、消耗第三方服务资源，或以破坏性操作证明问题。发现意外获取的敏感信息时，应停止进一步访问，并通过私密渠道说明情况。
