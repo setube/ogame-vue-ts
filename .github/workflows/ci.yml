@@ -1,4 +1,4 @@
-name: CI
+name: 持续集成
 
 on:
   pull_request:
@@ -14,33 +14,33 @@ concurrency:
 
 jobs:
   quality:
-    name: Quality
+    name: 质量检查
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
-      - name: Checkout
+      - name: 检出代码
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Setup Node
+      - name: 设置 Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: '.node-version'
-      - name: Setup Bun
+      - name: 设置 Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: '1.4.5'
-      - name: Install dependencies
+      - name: 安装依赖
         run: bun install --frozen-lockfile
-      - name: Typecheck
+      - name: 类型检查
         run: bun run typecheck
-      - name: Regression assertions
+      - name: 回归断言
         run: bun run test:issues
-      - name: Build check
+      - name: 构建检查
         run: bun run build:check
-      - name: Audit high and critical vulnerabilities
+      - name: 审计高危和严重漏洞
         env:
           npm_config_registry: https://registry.npmjs.org
         run: bun audit --audit-level=high

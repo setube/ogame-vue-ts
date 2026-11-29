@@ -9,6 +9,11 @@ updates:
       time: '04:00'
       timezone: Asia/Shanghai
     open-pull-requests-limit: 5
+    ignore:
+      # vue-tsc 3.3.14 仍依赖 TypeScript 6 的 JavaScript 编译器入口；
+      # TypeScript 7 已移除 typescript/lib/tsc，待 Vue 工具链兼容后解除。
+      - dependency-name: typescript
+        versions: ['>=7.0.0 <8.0.0']
     groups:
       bun-minor-and-patch:
         update-types: [minor, patch]
@@ -32,6 +37,11 @@ updates:
       time: '04:00'
       timezone: Asia/Shanghai
     open-pull-requests-limit: 5
+    ignore:
+      # Gradle 9.6 起删除 AGP 8.x 使用的 Problems 内部 API；
+      # 迁移并验证 AGP 9 后再解除该范围，保留其余版本的更新检查。
+      - dependency-name: gradle-wrapper
+        versions: ['[9.6,10)']
     groups:
       gradle-minor-and-patch:
         update-types: [minor, patch]

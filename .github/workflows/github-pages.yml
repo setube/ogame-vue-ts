@@ -1,4 +1,4 @@
-name: 构建 Github Pages
+name: 构建 GitHub Pages
 
 on:
   push:
@@ -8,6 +8,7 @@ permissions: {}
 
 jobs:
   build-and-deploy:
+    name: 构建并部署页面
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -52,7 +53,7 @@ jobs:
           ls -la docs/
 
       # 关键步骤：告诉 GitHub Actions 跳过 Jekyll 检查
-      - name: 配置 Github Pages
+      - name: 配置 GitHub Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - name: 上传构建版

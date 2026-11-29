@@ -1,4 +1,4 @@
-name: Security
+name: 安全扫描
 
 on:
   pull_request:
@@ -16,18 +16,18 @@ concurrency:
 
 jobs:
   zizmor:
-    name: GitHub Actions security
+    name: GitHub Actions 安全检查
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
       security-events: write
     steps:
-      - name: Checkout
+      - name: 检出代码
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Audit GitHub Actions
+      - name: 审计 GitHub Actions
         id: zizmor
         uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
@@ -35,11 +35,11 @@ jobs:
           inputs: .github/workflows
           collect: workflows
           strict-collection: true
-          # The action uploads one SARIF report with category zizmor.
-          # Annotations are mutually exclusive with this integration.
+          # 本操作仅上传一份分类为 zizmor 的 SARIF 报告。
+          # 此集成方式与行内注释提示互斥。
           advanced-security: true
           annotations: false
-      - name: Block high GitHub Actions security findings
+      - name: 阻止高风险 GitHub Actions 安全问题
         env:
           ZIZMOR_SARIF: ${{ steps.zizmor.outputs.output-file }}
         run: |
@@ -55,32 +55,32 @@ jobs:
               for result in run.get("results", []):
                   severity = result.get("properties", {}).get("zizmor/severity")
                   if severity is None:
-                      raise ValueError("Unexpected zizmor SARIF: missing severity")
+                      raise ValueError("zizmor SARIF 格式异常：缺少严重程度字段")
                   high += severity == "High"
           if high:
-              print(f"::error::zizmor reported {high} high-severity finding(s). See code scanning alerts.")
+              print(f"::error::zizmor 发现 {high} 项高风险问题，请查看代码扫描警报。")
           else:
-              print("No high-severity GitHub Actions security findings.")
+              print("未发现高风险 GitHub Actions 安全问题。")
           sys.exit(1 if high else 0)
           PY
 
   dependencies:
-    name: Dependency vulnerabilities
+    name: 依赖漏洞检查
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
       security-events: write
     env:
-      # Trivy excludes build-tool dependencies unless explicitly included.
+      # 必须显式启用，Trivy 才会扫描构建工具依赖。
       TRIVY_INCLUDE_DEV_DEPS: 'true'
       TRIVY_SKIP_DIRS: node_modules,docs,dist,dist-electron,pkg,android/.gradle,android/app/build,.git,doc/verification/local
     steps:
-      - name: Checkout
+      - name: 检出代码
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Report dependency vulnerabilities
+      - name: 生成依赖漏洞报告
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: 'v0.76.2'
@@ -93,13 +93,13 @@ jobs:
           exit-code: '0'
           cache-dir: ${{ runner.temp }}/trivy-cache
           timeout: 10m
-      - name: Upload dependency vulnerability report
+      - name: 上传依赖漏洞报告
         if: ${{ always() && hashFiles('trivy-fs.sarif') != '' }}
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: trivy-fs.sarif
           category: trivy-fs
-      - name: Block high and critical dependency vulnerabilities
+      - name: 阻止高危和严重依赖漏洞
         env:
           TRIVY_CACHE_DIR: ${{ runner.temp }}/trivy-cache
         run: |

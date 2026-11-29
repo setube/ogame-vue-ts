@@ -22,6 +22,12 @@ bun run dev
 
 开发入口、端口及其他命令以 [README](README.md) 和 `package.json` 为准。依赖由 Bun 管理，提交依赖变更时同时更新 `package.json` 与 `bun.lock`，不要引入其他包管理器的锁文件。普通功能修复避免顺带升级无关依赖。
 
+### 构建工具兼容性
+
+TypeScript 当前保留 `~6.0.3`。`vue-tsc 3.3.14` 需要 `typescript/lib/tsc`，而 TypeScript 7.0.2 不再导出此入口，直接升级会在类型检查启动前报 `ERR_PACKAGE_PATH_NOT_EXPORTED`。Dependabot 暂缓 TypeScript 7.x 自动升级；待 Vue 工具链支持后，再解除 `.github/dependabot.yml` 中对应限制，并验证 `.vue` 文件类型检查、回归断言和完整构建。不要通过跳过 `vue-tsc`、删除 `.vue` 文件检查或关闭严格检查来合并升级。
+
+Android 当前保留 AGP `8.13.2` 与 Gradle `8.14.8`。Gradle 9.6 起移除 AGP 8.x 使用的 Problems 内部 API 服务（如 `InternalProblems`），所以不能仅将 wrapper 升到 9.9.2。Dependabot 暂缓 Gradle `[9.6,10)` 范围，其他版本仍可提出更新；这不表示 Gradle 9.5 已在本项目验证。后续应单独评估 AGP 9 与 Gradle 的组合迁移，完成 Android 调试及发布构建验证后再解除限制。网页 CI 通过不能作为 wrapper 兼容性的依据。官方兼容性说明见 [Gradle 9 升级指南](https://docs.gradle.org/9.9.2/userguide/upgrading_version_9.html#agp_8x_incompatible)。
+
 ## 代码与项目断言
 
 - 保持现有 Vue、TypeScript 和组件约定；优先复用 `src/logic` 中的游戏规则，让界面预览、实际执行及报告使用一致的计算。
@@ -60,7 +66,7 @@ bun audit --audit-level=high
 git diff --check
 ```
 
-CI 的 `Quality` 检查运行相同的类型检查、回归断言及高风险依赖审计，并通过 `bun run build:check` 执行构建验证。高风险和严重漏洞需要处理；中低风险发现仍应评估，但不会单独阻塞该审计检查。
+CI 的“质量检查”运行相同的类型检查、回归断言及高风险依赖审计，并通过 `bun run build:check` 执行构建验证。高风险和严重漏洞需要处理；中低风险发现仍应评估，但不会单独阻塞该审计检查。
 如果本地配置的 npm 镜像不提供审计接口，可使用 `bun audit --audit-level=high --registry=https://registry.npmjs.org`，不要把接口失败记作审计通过。
 
 如果改动涉及 Android、Capacitor、原生插件或移动端交互，还需执行 `bun run build:android`，并在模拟器或真实设备上验证受影响的行为：至少覆盖相关页面、系统返回键、退出确认、前后台切换，以及资源或任务状态在恢复后的正确性。涉及备份时检查 Android 导入、导出与 WebDAV 同步。仅通过网页构建不能代替原生验证。

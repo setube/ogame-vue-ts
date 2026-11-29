@@ -3,13 +3,14 @@ name: 构建并发布 Docker 镜像
 on:
   push:
     branches: [main]
-    tags: ['v*.*.*'] # 打 tag 时也触发
+    tags: ['v*.*.*'] # 推送版本标签时也触发
   workflow_dispatch:
 
 permissions: {}
 
 jobs:
   build-and-push:
+    name: 构建并推送镜像
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -158,9 +159,9 @@ jobs:
           curl --fail --silent --show-error --retry 5 --retry-connrefused --retry-delay 1 \
             http://127.0.0.1:8080/ -o "$RUNNER_TEMP/ogame-index.html"
           cmp docs/index.html "$RUNNER_TEMP/ogame-index.html"
-          echo "Web/PWA 产物大小："
+          echo "网页/PWA 产物大小："
           du -sh docs
-          docker image inspect ogame-vue-ts:verify --format '镜像未压缩大小：{{.Size}} bytes'
+          docker image inspect ogame-vue-ts:verify --format '镜像未压缩大小：{{.Size}} 字节'
 
       - name: 扫描待发布镜像的系统依赖
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -217,7 +218,7 @@ jobs:
             COMMIT_SHA=${{ github.sha }}
           labels: |
             org.opencontainers.image.title=OGame Vue Ts
-            org.opencontainers.image.description=OGame Vue TypeScript Implementation
+            org.opencontainers.image.description=OGame Vue TypeScript 游戏实现
             org.opencontainers.image.version=${{ steps.version.outputs.version }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
