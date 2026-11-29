@@ -27,7 +27,7 @@
   import { useRouter } from 'vue-router'
   import { useGameStore } from '@/stores/gameStore'
   import { Button } from '@/components/ui/button'
-  import { Mountain } from 'lucide-vue-next'
+  import { Mountain } from '@lucide/vue'
   import { useI18n } from '@/composables/useI18n'
   import * as oreDepositLogic from '@/logic/oreDepositLogic'
 

@@ -217,7 +217,7 @@
   import { workerManager } from '@/workers/workerManager'
   import ResourceIcon from '@/components/common/ResourceIcon.vue'
   import BattleReportDialog from '@/components/dialogs/BattleReportDialog.vue'
-  import { Sword, Shield, Zap, RotateCcw } from 'lucide-vue-next'
+  import { Sword, Shield, Zap, RotateCcw } from '@lucide/vue'
   import { calculateMoonChance } from '@/logic/planetLogic'
   import { formatDate } from '@/utils/format'
   import { toast } from 'vue-sonner'

@@ -81,7 +81,7 @@
   import { Button } from '@/components/ui/button'
   import { Badge } from '@/components/ui/badge'
   import { formatDate } from '@/utils/format'
-  import { Eye, AlertTriangle, Globe } from 'lucide-vue-next'
+  import { Eye, AlertTriangle, Globe } from '@lucide/vue'
   import type { SpiedNotification } from '@/types/game'
 
   const props = defineProps<{

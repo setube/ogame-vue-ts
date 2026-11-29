@@ -16,7 +16,7 @@
 <script setup lang="ts">
   import { ref, onMounted, onUnmounted } from 'vue'
   import { Button } from '@/components/ui/button'
-  import { ChevronUp } from 'lucide-vue-next'
+  import { ChevronUp } from '@lucide/vue'
 
   // 显示阈值（滚动超过这个距离才显示按钮）
   const SCROLL_THRESHOLD = 300

@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/logo.svg" alt="OGame Vue TS Logo" width="128" height="128">
 
-  # OGame Vue TS
+# OGame Vue TS
 
   Vue 3とTypeScriptで構築されたモダンな宇宙戦略ゲーム。
 
@@ -35,12 +35,12 @@ OGame Vue TSは、クラシックなOGameにインスパイアされたシング
 
 - **フロントエンドフレームワーク:** [Vue 3](https://vuejs.org) + Composition API (`<script setup>` 構文)
 - **開発言語:** [TypeScript](https://www.typescriptlang.org) (厳密な型チェック有効)
-- **ビルドツール:** [Vite](https://vitejs.dev) (カスタムRolldown-Vite 7.2.5)、[Golang](https://golang.org) (クロスプラットフォームWebサーバー)、[Electron](https://www.electronjs.org) (クロスプラットフォームビジュアルインターフェース)
+- **ビルドツール:** [Vite](https://vitejs.dev) (Vite 8.4)、[Golang](https://golang.org) (クロスプラットフォームWebサーバー)、[Electron](https://www.electronjs.org) (クロスプラットフォームビジュアルインターフェース)
 - **状態管理:** [Pinia](https://pinia.vuejs.org) + 永続化プラグイン
-- **ルーティング:** [Vue Router 4](https://router.vuejs.org)
+- **ルーティング:** [Vue Router 5](https://router.vuejs.org)
 - **UIコンポーネント:** [shadcn-vue](https://www.shadcn-vue.com) (New Yorkスタイル)
 - **スタイリング:** [Tailwind CSS v4](https://tailwindcss.com) + CSS変数
-- **アイコン:** [Lucide Vue Next](https://lucide.dev)
+- **アイコン:** [Lucide Vue](https://lucide.dev)
 - **アニメーション:** [tw-animate-css](https://www.npmjs.com/package/tw-animate-css)
 - **国際化:** カスタムi18n実装
 
@@ -48,9 +48,9 @@ OGame Vue TSは、クラシックなOGameにインスパイアされたシング
 
 ### 必要条件
 
-- [Node.js](https://nodejs.org) (バージョン18以上推奨)
-- [pnpm](https://pnpm.io) (バージョン10.13.1以上)
-- [Go](https://golang.org) (バージョン1.21以上) (オプション)
+- [Node.js](https://nodejs.org) (24+; CI: 26.13.1 LTS, see .node-version)
+- [Bun](https://bun.sh) (バージョン1.4.5以上)
+- [Go](https://go.dev) (1.27.4+; optional, see go.mod)
 
 ### インストール
 
@@ -62,14 +62,14 @@ git clone https://github.com/setube/ogame-vue-ts.git
 cd ogame-vue-ts
 
 # 依存関係をインストール
-pnpm install
+bun install --frozen-lockfile
 ```
 
 ### 開発
 
 ```bash
 # 開発サーバーを起動 (ポート25121)
-pnpm dev
+bun run dev
 ```
 
 ブラウザで `http://localhost:25121` にアクセス
@@ -78,15 +78,15 @@ pnpm dev
 
 ```bash
 # アプリケーションをビルド
-pnpm build
+bun run build
 
 # 本番ビルドをプレビュー
-pnpm preview
+bun run preview
 ```
 
 ## データセキュリティ
 
-すべてのゲームデータは、ブラウザのローカルストレージに保存される前にAESで自動的に暗号化されます。ゲームの進行状況は安全でプライベートです。
+セーブデータはブラウザーのローカルストレージに保存する前に AES で暗号化されます。鍵はクライアントに含まれるため、独立した機密性や改ざん防止を保証するものではありません。定期的にバックアップをエクスポートし、セーブデータや不具合報告に認証情報を含めないでください。[セキュリティポリシー](../SECURITY.md)を参照してください。
 
 ## カスタマイズ
 
@@ -95,6 +95,9 @@ pnpm preview
 ## ドキュメント
 
 - [Docker デプロイガイド](DOCKER.md)
+- [Contributing](../CONTRIBUTING.md)
+- [Code of Conduct](../CODE_OF_CONDUCT.md)
+- [Security Policy](../SECURITY.md)
 - [ゲームリファレンスマニュアル](ogame-reference.md) - 建物、技術、艦船、防衛、将校などの完全なデータ
 
 ## 貢献
@@ -105,11 +108,13 @@ pnpm preview
 
 この作品は[クリエイティブ・コモンズ 表示-非営利 4.0 国際ライセンス](https://creativecommons.org/licenses/by-nc/4.0)の下でライセンスされています。
 
-### あなたは自由に：
+### あなたは自由に
+
 - **共有** — どのようなメディアやフォーマットでも資料をコピー・再配布できます
 - **翻案** — 資料をリミックス、変形、加工できます
 
-### 以下の条件に従う必要があります：
+### 以下の条件に従う必要があります
+
 - **表示** — 適切なクレジットを表示し、ライセンスへのリンクを提供し、変更があったかどうかを示す必要があります
 - **非営利** — 資料を営利目的で使用することはできません
 
@@ -124,7 +129,7 @@ pnpm preview
 ---
 
 <div align="center">
-  ❤️を込めて作成 by <a href="https://github.com/setube">setube</a>
+  制作：<a href="https://github.com/setube">setube</a>
   <br>
   © 2025 - All rights reserved (CC BY-NC 4.0ライセンスで付与された権利を除く)
 </div>

@@ -5,6 +5,7 @@
  * @returns 格式化后的字符串
  */
 export const formatNumber = (num: number, decimals: number = 2): string => {
+  if (num === Infinity) return '∞'
   if (num >= 1_000_000_000_000_000) {
     return (num / 1_000_000_000_000_000).toFixed(decimals) + 'Q'
   } else if (num >= 1_000_000_000_000) {

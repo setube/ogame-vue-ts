@@ -492,6 +492,7 @@ export interface MissionReport {
     failReason?: string
     // 运输任务：运输的资源
     transportedResources?: Resources
+    returningResources?: Resources
     // 殖民任务：新星球信息
     newPlanetId?: string
     newPlanetName?: string
@@ -507,6 +508,7 @@ export interface MissionReport {
     hadBattle?: boolean
     // 部署任务：部署的舰队
     deployedFleet?: Partial<Fleet>
+    returningFleet?: Partial<Fleet>
     // 导弹攻击任务：导弹信息
     missileCount?: number
     missileHits?: number

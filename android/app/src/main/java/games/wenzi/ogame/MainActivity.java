@@ -14,8 +14,10 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.net.Uri;
 import android.content.Intent;
+import android.content.res.Configuration;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
@@ -72,6 +74,37 @@ public class MainActivity extends BridgeActivity {
             controller.setAppearanceLightStatusBars(false);
             controller.setAppearanceLightNavigationBars(false);
         }
+        hideSystemNavigation();
+    }
+
+    private void hideSystemNavigation() {
+        Window window = getWindow();
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
+        if (controller != null) {
+            // 滑动时允许临时呼出系统导航，之后由系统自动隐藏。
+            controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            controller.hide(WindowInsetsCompat.Type.navigationBars());
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        getWindow().getDecorView().post(this::hideSystemNavigation);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            getWindow().getDecorView().post(this::hideSystemNavigation);
+        }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        getWindow().getDecorView().post(this::hideSystemNavigation);
     }
 
     @Override

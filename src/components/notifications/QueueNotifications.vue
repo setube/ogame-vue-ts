@@ -135,7 +135,7 @@
 
 <script setup lang="ts">
   import { computed, ref, onUnmounted, watch } from 'vue'
-  import { ListOrdered, Inbox } from 'lucide-vue-next'
+  import { ListOrdered, Inbox } from '@lucide/vue'
   import { Button } from '@/components/ui/button'
   import { Badge } from '@/components/ui/badge'
   import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'

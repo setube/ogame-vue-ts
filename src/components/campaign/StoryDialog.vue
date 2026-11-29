@@ -90,7 +90,7 @@
   import { VisuallyHidden } from 'reka-ui'
   import { Button } from '@/components/ui/button'
   import type { StoryDialogue, DialogueChoice } from '@/types/game'
-  import { User, Bot, HelpCircle, MessageCircle, ChevronRight } from 'lucide-vue-next'
+  import { User, Bot, HelpCircle, MessageCircle, ChevronRight } from '@lucide/vue'
 
   const props = defineProps<{
     dialogues: StoryDialogue[]

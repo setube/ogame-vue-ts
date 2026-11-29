@@ -26,30 +26,27 @@ const router = createRouter({
 })
 
 // 路由守卫：检查隐私协议同意状态
-router.beforeEach((to, _from, next) => {
+router.beforeEach(to => {
   const gameStore = useGameStore()
 
   // 已同意隐私协议
   if (gameStore.player.privacyAgreed) {
     // 已同意但访问首页，重定向到总览页
     if (to.path === '/') {
-      next('/overview')
-      return
+      return '/overview'
     }
     // 正常访问其他页面
-    next()
-    return
+    return true
   }
 
   // 未同意隐私协议
   // 允许访问首页（用于显示隐私协议同意弹窗）
   if (to.path === '/') {
-    next()
-    return
+    return true
   }
 
   // 未同意隐私协议且访问其他页面，重定向到首页
-  next('/')
+  return '/'
 })
 
 export default router

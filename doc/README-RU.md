@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/logo.svg" alt="OGame Vue TS Logo" width="128" height="128">
 
-  # OGame Vue TS
+# OGame Vue TS
 
   Современная космическая стратегическая игра, вдохновлённая классической OGame, созданная на Vue 3 и TypeScript.
 
@@ -35,12 +35,12 @@ OGame Vue TS — это однопользовательская браузер�
 
 - **Frontend-фреймворк:** [Vue 3](https://vuejs.org) + Composition API (синтаксис `<script setup>`)
 - **Язык программирования:** [TypeScript](https://www.typescriptlang.org) (со строгой проверкой типов)
-- **Инструмент сборки:** [Vite](https://vitejs.dev) (Custom Rolldown-Vite 7.2.5), [Golang](https://golang.org) (для кроссплатформенного веб-сервера), [Electron](https://www.electronjs.org) (для кроссплатформенного десктоп-приложения)
+- **Инструмент сборки:** [Vite](https://vitejs.dev) (Vite 8.4), [Golang](https://golang.org) (для кроссплатформенного веб-сервера), [Electron](https://www.electronjs.org) (для кроссплатформенного десктоп-приложения)
 - **Управление состоянием:** [Pinia](https://pinia.vuejs.org) + плагин персистентности
-- **Маршрутизация:** [Vue Router 4](https://router.vuejs.org)
+- **Маршрутизация:** [Vue Router 5](https://router.vuejs.org)
 - **UI-компоненты:** [shadcn-vue](https://www.shadcn-vue.com) (стиль New York)
 - **Стилизация:** [Tailwind CSS v4](https://tailwindcss.com) + CSS-переменные
-- **Иконки:** [Lucide Vue Next](https://lucide.dev)
+- **Иконки:** [Lucide Vue](https://lucide.dev)
 - **Анимации:** [tw-animate-css](https://www.npmjs.com/package/tw-animate-css)
 - **Интернационализация:** Собственная реализация i18n
 
@@ -48,9 +48,9 @@ OGame Vue TS — это однопользовательская браузер�
 
 ### Требования
 
-- [Node.js](https://nodejs.org) (рекомендуется версия 18 или выше)
-- [pnpm](https://pnpm.io) (версия 10.13.1 или выше)
-- [Go](https://golang.org) (версия 1.21 или выше) (опционально)
+- [Node.js](https://nodejs.org) (24+; CI: 26.13.1 LTS, see .node-version)
+- [Bun](https://bun.sh) (версия 1.4.5 или выше)
+- [Go](https://go.dev) (1.27.4+; optional, see go.mod)
 
 ### Установка
 
@@ -62,14 +62,14 @@ git clone https://github.com/setube/ogame-vue-ts.git
 cd ogame-vue-ts
 
 # Установить зависимости
-pnpm install
+bun install --frozen-lockfile
 ```
 
 ### Разработка
 
 ```bash
 # Запустить сервер разработки (работает на порту 25121)
-pnpm dev
+bun run dev
 ```
 
 Откройте браузер и перейдите по адресу `http://localhost:25121`
@@ -78,15 +78,15 @@ pnpm dev
 
 ```bash
 # Собрать приложение
-pnpm build
+bun run build
 
 # Предпросмотр продакшен-сборки
-pnpm preview
+bun run preview
 ```
 
 ## Безопасность данных
 
-Все игровые данные автоматически шифруются с помощью AES перед сохранением в локальном хранилище браузера. Ваш игровой прогресс защищён и приватен.
+Сохранения шифруются с помощью AES перед записью в локальное хранилище браузера. Ключ входит в состав клиента, поэтому это не обеспечивает независимую защиту конфиденциальности или от изменения данных. Регулярно экспортируйте резервные копии и не включайте учётные данные в сохранения и отчёты. См. [политику безопасности](../SECURITY.md).
 
 ## Кастомизация
 
@@ -95,6 +95,9 @@ pnpm preview
 ## Документация
 
 - [Руководство по развертыванию Docker](DOCKER.md)
+- [Contributing](../CONTRIBUTING.md)
+- [Code of Conduct](../CODE_OF_CONDUCT.md)
+- [Security Policy](../SECURITY.md)
 - [Справочное руководство по игре](ogame-reference.md) - Полные данные о зданиях, технологиях, кораблях, обороне, офицерах и т.д.
 
 ## Участие в разработке
@@ -105,11 +108,13 @@ pnpm preview
 
 Эта работа лицензирована под [Creative Commons Attribution-NonCommercial 4.0 International License](https://creativecommons.org/licenses/by-nc/4.0).
 
-### Вы можете:
+### Вы можете
+
 - **Делиться** — копировать и распространять материал в любом формате или на любом носителе
 - **Адаптировать** — ремиксовать, преобразовывать и создавать на основе материала
 
-### При соблюдении следующих условий:
+### При соблюдении следующих условий
+
 - **Атрибуция** — Вы должны указать соответствующую атрибуцию, предоставить ссылку на лицензию и указать, были ли внесены изменения
 - **Некоммерческое использование** — Вы не можете использовать материал в коммерческих целях
 
@@ -124,7 +129,7 @@ pnpm preview
 ---
 
 <div align="center">
-  Сделано с ❤️ автором <a href="https://github.com/setube">setube</a>
+  Автор: <a href="https://github.com/setube">setube</a>
   <br>
   © 2025 - Все права защищены (кроме прав, предоставленных лицензией CC BY-NC 4.0)
 </div>

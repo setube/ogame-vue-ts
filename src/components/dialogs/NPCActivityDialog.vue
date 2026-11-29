@@ -90,7 +90,7 @@
   import { Button } from '@/components/ui/button'
   import { Badge } from '@/components/ui/badge'
   import { formatDate } from '@/utils/format'
-  import { Recycle, Globe } from 'lucide-vue-next'
+  import { Recycle, Globe } from '@lucide/vue'
   import type { NPCActivityNotification } from '@/types/game'
 
   const props = defineProps<{

@@ -11,6 +11,10 @@
 .gitignore
 
 # 构建产物（本地构建时会重新生成）
+node_modules/
+doc/verification/local/
+android/app/release.keystore
+*.jks
 docs/
 pkg/
 

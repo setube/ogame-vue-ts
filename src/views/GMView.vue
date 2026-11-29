@@ -320,7 +320,7 @@
   import { calculateMaxFleetStorage } from '@/logic/fleetStorageLogic'
   import { calculateMissileSiloCapacity } from '@/logic/missileLogic'
   import { generateId } from '@/utils/id'
-  import { Home, Trash2 } from 'lucide-vue-next'
+  import { Home, Trash2 } from '@lucide/vue'
 
   // --- 预设系统 ---
   interface GMPreset {

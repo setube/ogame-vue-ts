@@ -48,7 +48,7 @@
     Swords,
     Settings,
     Wand2
-  } from 'lucide-vue-next'
+  } from '@lucide/vue'
   import type { Component } from 'vue'
 
   const { t } = useI18n()

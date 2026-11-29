@@ -141,7 +141,7 @@
     ScanEye,
     Banknote,
     BadgeDollarSign
-  } from 'lucide-vue-next'
+  } from '@lucide/vue'
 
   const { t } = useI18n()
   const gameStore = useGameStore()

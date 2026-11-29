@@ -143,7 +143,7 @@
   import { formatNumber } from '@/utils/format'
   import { Button } from '@/components/ui/button'
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-  import { Play, Pause, SkipBack, SkipForward, RotateCcw, Sword, Shield as ShieldIcon, Swords, Rocket, Shield } from 'lucide-vue-next'
+  import { Play, Pause, SkipBack, SkipForward, RotateCcw, Sword, Shield as ShieldIcon, Swords, Rocket, Shield } from '@lucide/vue'
   import type { BattleResult, ShipType, DefenseType, Fleet } from '@/types/game'
 
   const props = defineProps<{

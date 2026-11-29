@@ -444,7 +444,7 @@
   import { Input } from '@/components/ui/input'
   import { Label } from '@/components/ui/label'
   import NumberWithTooltip from '@/components/common/NumberWithTooltip.vue'
-  import { Sword, Shield, ShieldCheck, Zap, Package, Fuel } from 'lucide-vue-next'
+  import { Sword, Shield, ShieldCheck, Zap, Package, Fuel } from '@lucide/vue'
   import * as buildingLogic from '@/logic/buildingLogic'
   import * as researchLogic from '@/logic/researchLogic'
   import * as pointsLogic from '@/logic/pointsLogic'
@@ -456,7 +456,7 @@
   import { formatTime } from '@/utils/format'
   import { Progress } from '@/components/ui/progress'
   import ResourceIcon from '@/components/common/ResourceIcon.vue'
-  import { AlertTriangle } from 'lucide-vue-next'
+  import { AlertTriangle } from '@lucide/vue'
 
   const { t } = useI18n()
   const gameStore = useGameStore()
@@ -545,7 +545,7 @@
   })
 
   const showConsumptionColumn = computed(() => {
-    if (props.type !== 'building') return false
+    if (props.type !== 'building' || currentPlanet.value?.isMoon) return false
     const buildingType = props.itemType as BuildingType
     // 所有消耗电力的建筑
     return [
@@ -920,7 +920,7 @@
       if (calc) {
         const result = calc(level)
         production = result.production ?? production
-        consumption = result.consumption ?? consumption
+        consumption = currentPlanet.value?.isMoon ? 0 : result.consumption ?? consumption
         capacity = result.capacity ?? capacity
         fleetStorage = result.fleetStorage ?? fleetStorage
         spaceBonus = result.spaceBonus ?? spaceBonus

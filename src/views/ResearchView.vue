@@ -119,7 +119,7 @@
   } from '@/components/ui/alert-dialog'
   import UnlockRequirement from '@/components/common/UnlockRequirement.vue'
   import CardUnlockOverlay from '@/components/common/CardUnlockOverlay.vue'
-  import { Check, X, Clock } from 'lucide-vue-next'
+  import { Check, X, Clock } from '@lucide/vue'
   import { formatNumber, formatTime, getResourceCostColor } from '@/utils/format'
   import * as publicLogic from '@/logic/publicLogic'
   import * as researchLogic from '@/logic/researchLogic'

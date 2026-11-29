@@ -113,7 +113,7 @@
   import { getQuestStatus } from '@/logic/campaignLogic'
   import { Button } from '@/components/ui/button'
   import QuestNode from './QuestNode.vue'
-  import { ZoomIn, ZoomOut, Maximize2 } from 'lucide-vue-next'
+  import { ZoomIn, ZoomOut, Maximize2 } from '@lucide/vue'
 
   const props = defineProps<{
     quests: CampaignQuestConfig[]

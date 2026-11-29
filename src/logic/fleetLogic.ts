@@ -1,9 +1,10 @@
 import type { FleetMission, Planet, Resources, Fleet, BattleResult, SpyReport, Player, Officer, DebrisField, NPC } from '@/types/game'
 import type { Locale } from '@/locales'
 import { ShipType, DefenseType, MissionType, BuildingType, OfficerType, TechnologyType, ExpeditionZone } from '@/types/game'
-import { FLEET_STORAGE_CONFIG, EXPEDITION_ZONES } from '@/config/gameConfig'
+import { FLEET_STORAGE_CONFIG, EXPEDITION_ZONES, SHIPS } from '@/config/gameConfig'
 import { useGameStore } from '@/stores/gameStore'
 import { generateId } from '@/utils/id'
+import { assert, assertFleetQuantities, assertNonNegativeNumber, assertPosition, assertResourceAmounts } from '@/utils/assert'
 import * as battleLogic from './battleLogic'
 import * as moonLogic from './moonLogic'
 import * as moonValidation from './moonValidation'
@@ -12,6 +13,7 @@ import * as resourceLogic from './resourceLogic'
 import * as fleetStorageLogic from './fleetStorageLogic'
 import * as officerLogic from './officerLogic'
 import * as planetLogic from './planetLogic'
+import { findMissionTargetPlanet, getPlanetStorageKey } from './planetStateLogic'
 
 /**
  * 计算两个星球之间的距离
@@ -60,7 +62,21 @@ export const createFleetMission = (
   cargo: Resources,
   flightTime: number
 ): FleetMission => {
+  assert(typeof playerId === 'string' && playerId.trim().length > 0, 'Mission playerId must not be empty')
+  assert(typeof originPlanetId === 'string' && originPlanetId.trim().length > 0, 'Mission originPlanetId must not be empty')
+  assert(Object.values(MissionType).includes(missionType), 'Mission type must be recognized')
+  assertPosition(targetPosition, 'Mission target')
+  assertFleetQuantities(fleet, 'Mission fleet', true)
+  assertResourceAmounts(cargo, 'Mission cargo')
+  assert(cargo.energy === 0, 'Mission cargo must not contain energy')
+  const capacity = Object.entries(fleet).reduce((total, [type, count]) => total + SHIPS[type as ShipType].cargoCapacity * count, 0)
+  assert(cargo.metal + cargo.crystal + cargo.deuterium + cargo.darkMatter <= capacity, 'Mission cargo exceeds fleet capacity')
+  assertNonNegativeNumber(flightTime, 'Mission flight time')
+  assert(flightTime > 0, 'Mission flight time must be greater than zero')
   const now = Date.now()
+  const arrivalTime = now + flightTime * 1000
+  const returnTime = now + flightTime * 2000
+  assert(Number.isSafeInteger(arrivalTime) && Number.isSafeInteger(returnTime), 'Mission arrival and return times must be safe timestamps')
   return {
     id: generateId('mission'),
     playerId,
@@ -68,12 +84,33 @@ export const createFleetMission = (
     // 深拷贝targetPosition，避免多个任务共享同一个引用
     targetPosition: { ...targetPosition },
     missionType,
-    fleet,
-    cargo,
+    fleet: { ...fleet },
+    cargo: { ...cargo },
     departureTime: now,
-    arrivalTime: now + flightTime * 1000,
-    returnTime: now + flightTime * 2 * 1000,
+    arrivalTime,
+    returnTime,
     status: 'outbound'
+  }
+}
+
+const limitCargo = (cargo: Resources, capacity: number): Resources => {
+  const total = cargo.metal + cargo.crystal + cargo.deuterium + cargo.darkMatter
+  const ratio = total > 0 ? Math.min(1, Math.max(0, capacity) / total) : 0
+  return { metal: cargo.metal * ratio, crystal: cargo.crystal * ratio, deuterium: cargo.deuterium * ratio, darkMatter: cargo.darkMatter * ratio, energy: 0 }
+}
+
+// 幸存舰船先保留已装载货物，再利用剩余空间装载掠夺物。
+const loadBattleCargo = (mission: FleetMission, battleResult: BattleResult): void => {
+  const capacity = Object.entries(mission.fleet).reduce((total, [type, count]) => total + SHIPS[type as ShipType].cargoCapacity * count, 0)
+  const retainedCargo = limitCargo(mission.cargo, capacity)
+  const occupied = retainedCargo.metal + retainedCargo.crystal + retainedCargo.deuterium + retainedCargo.darkMatter
+  battleResult.plunder = limitCargo(battleResult.plunder, capacity - occupied)
+  mission.cargo = {
+    metal: retainedCargo.metal + battleResult.plunder.metal,
+    crystal: retainedCargo.crystal + battleResult.plunder.crystal,
+    deuterium: retainedCargo.deuterium + battleResult.plunder.deuterium,
+    darkMatter: retainedCargo.darkMatter + battleResult.plunder.darkMatter,
+    energy: 0
   }
 }
 
@@ -178,9 +215,6 @@ export const processAttackArrival = async (
   battleResult.attackerPlanetId = mission.originPlanetId
   battleResult.defenderPlanetId = targetPlanet.id
 
-  // 如果攻击方获胜，掠夺资源已经在战斗模拟中计算
-  mission.cargo = battleResult.plunder
-
   // 更新舰队 - 计算幸存舰船
   const survivingFleet: Partial<Fleet> = {}
   Object.entries(mission.fleet).forEach(([shipType, initialCount]) => {
@@ -191,6 +225,7 @@ export const processAttackArrival = async (
     }
   })
   mission.fleet = survivingFleet
+  loadBattleCargo(mission, battleResult)
 
   // 更新目标星球舰队和防御
   Object.entries(battleResult.defenderLosses.fleet).forEach(([shipType, lost]) => {
@@ -275,15 +310,6 @@ export const processNPCAttackArrival = async (
   battleResult.defenderPlanetId = targetPlanet.id
   battleResult.timestamp = Date.now()
 
-  // 如果NPC获胜，掠夺的资源给NPC的起始星球
-  if (battleResult.winner === 'attacker' && battleResult.plunder) {
-    const npcOriginPlanet = npc.planets.find(p => p.id === mission.originPlanetId)
-    if (npcOriginPlanet) {
-      // NPC获得掠夺的资源（当舰队返回时）
-      mission.cargo = battleResult.plunder
-    }
-  }
-
   // 更新NPC舰队 - 计算幸存舰船
   const survivingFleet: Partial<Fleet> = {}
   Object.entries(mission.fleet).forEach(([shipType, initialCount]) => {
@@ -294,6 +320,7 @@ export const processNPCAttackArrival = async (
     }
   })
   mission.fleet = survivingFleet
+  loadBattleCargo(mission, battleResult)
 
   // 更新玩家星球舰队和防御
   Object.entries(battleResult.defenderLosses.fleet).forEach(([shipType, lost]) => {
@@ -378,7 +405,7 @@ export const calculateMaxPlanets = (astrophysicsLevel: number): number => {
 export const canColonize = (player: Player): boolean => {
   const astrophysicsLevel = player.technologies[TechnologyType.Astrophysics] || 0
   const maxPlanets = calculateMaxPlanets(astrophysicsLevel)
-  const currentPlanets = player.planets.length
+  const currentPlanets = player.planets.filter(planet => !planet.isMoon).length
   return currentPlanets < maxPlanets
 }
 
@@ -388,7 +415,7 @@ export const canColonize = (player: Player): boolean => {
 export interface ColonizeResult {
   success: boolean
   planet: Planet | null
-  failReason?: 'positionOccupied' | 'maxColoniesReached'
+  failReason?: 'positionOccupied' | 'maxColoniesReached' | 'insufficientReturnCapacity'
 }
 
 /**
@@ -398,9 +425,10 @@ export const processColonizeArrival = (
   mission: FleetMission,
   targetPlanet: Planet | undefined,
   player: Player,
-  colonyNameTemplate: string = 'Colony'
+  colonyNameTemplate: string = 'Colony',
+  storageCapacityBonus: number = 0
 ): ColonizeResult => {
-  if (targetPlanet) {
+  if (targetPlanet && !targetPlanet.isMoon) {
     // 位置已被占用
     mission.status = 'returning'
     return { success: false, planet: null, failReason: 'positionOccupied' }
@@ -466,8 +494,19 @@ export const processColonizeArrival = (
   // 初始化温度
   newPlanet.temperature = planetLogic.generatePlanetTemperature(mission.targetPosition.position)
 
-  // 殖民船被消耗
-  mission.fleet[ShipType.ColonyShip] = (mission.fleet[ShipType.ColonyShip] || 1) - 1
+  const unloaded = resourceLogic.addResourcesSafely(newPlanet, mission.cargo, storageCapacityBonus)
+  const returningFleet: Partial<Fleet> = { ...mission.fleet, [ShipType.ColonyShip]: Math.max(0, (mission.fleet[ShipType.ColonyShip] || 0) - 1) }
+  const returnCapacity = Object.entries(returningFleet).reduce((total, [type, count]) => total + SHIPS[type as ShipType].cargoCapacity * count, 0)
+  const overflowTotal = unloaded.overflow.metal + unloaded.overflow.crystal + unloaded.overflow.deuterium + unloaded.overflow.darkMatter
+  if (overflowTotal > returnCapacity) {
+    // 新殖民地仓库及返航货舱均不足时不消耗殖民船，全部货物随原舰队返航。
+    mission.status = 'returning'
+    return { success: false, planet: null, failReason: 'insufficientReturnCapacity' }
+  }
+
+  // 殖民成功时消耗一艘殖民船，仓库放不下的部分由剩余舰队运回。
+  mission.cargo = unloaded.overflow
+  mission.fleet = returningFleet
   mission.status = 'returning'
 
   return { success: true, planet: newPlanet }
@@ -613,7 +652,8 @@ export const processDeployArrival = (
   mission: FleetMission,
   targetPlanet: Planet | undefined,
   playerId: string,
-  technologies: Record<TechnologyType, number>
+  technologies: Record<TechnologyType, number>,
+  storageCapacityBonus: number = 0
 ): DeployResult => {
   if (!targetPlanet) {
     mission.status = 'returning'
@@ -624,16 +664,34 @@ export const processDeployArrival = (
     return { success: false, failReason: 'notOwnPlanet' }
   }
 
+  // 先卸货；货仓溢出的部分由足够数量的舰船运回。
+  mission.cargo = resourceLogic.addResourcesSafely(targetPlanet, mission.cargo, storageCapacityBonus).overflow
+  let cargoToReturn = mission.cargo.metal + mission.cargo.crystal + mission.cargo.deuterium + mission.cargo.darkMatter
+  const deployFleet: Partial<Fleet> = { ...mission.fleet }
+  const returningFleet: Partial<Fleet> = {}
+  for (const [type, count] of Object.entries(mission.fleet) as [ShipType, number][]) {
+    const capacity = SHIPS[type].cargoCapacity
+    if (cargoToReturn <= 0 || capacity <= 0) continue
+    const returningCount = Math.min(count, Math.ceil(cargoToReturn / capacity))
+    returningFleet[type] = returningCount
+    deployFleet[type] = count - returningCount
+    cargoToReturn -= returningCount * capacity
+  }
   // 使用安全添加函数，防止舰队仓储溢出
-  const result = fleetStorageLogic.addFleetSafely(targetPlanet, mission.fleet, technologies)
+  const result = fleetStorageLogic.addFleetSafely(targetPlanet, deployFleet, technologies)
+  for (const [type, count] of Object.entries(result.overflow) as [ShipType, number][]) {
+    returningFleet[type] = (returningFleet[type] || 0) + count
+  }
   // 如果有溢出的舰船，保留在mission.fleet中返回给发送者
-  const hasOverflow = Object.keys(result.overflow).length > 0
+  const hasOverflow = Object.values(returningFleet).some(count => count > 0)
   if (hasOverflow) {
-    mission.fleet = result.overflow as Fleet
+    mission.fleet = returningFleet
     mission.status = 'returning'
-    return { success: true, overflow: result.overflow }
+    return { success: true, overflow: returningFleet }
   }
   // 部署任务直接完成，不返回
+  mission.fleet = {}
+  mission.status = 'arrived'
   return { success: true }
 }
 
@@ -671,12 +729,13 @@ export const processRecycleArrival = (
   const recyclerCount = mission.fleet[ShipType.Recycler] || 0
   const recyclerCapacity = 20000 // 每艘回收船容量20000
   const totalCapacity = recyclerCount * recyclerCapacity
+  const fleetCapacity = Object.entries(mission.fleet).reduce((total, [type, count]) => total + SHIPS[type as ShipType].cargoCapacity * count, 0)
 
   // 计算已装载的货物
-  const currentCargo = mission.cargo.metal + mission.cargo.crystal + mission.cargo.deuterium
+  const currentCargo = mission.cargo.metal + mission.cargo.crystal + mission.cargo.deuterium + mission.cargo.darkMatter
 
   // 剩余容量
-  const availableCapacity = totalCapacity - currentCargo
+  const availableCapacity = Math.max(0, Math.min(totalCapacity, fleetCapacity - currentCargo))
 
   // 计算可以收集的资源
   const totalDebris = debrisField.resources.metal + debrisField.resources.crystal
@@ -759,6 +818,8 @@ export const processExpeditionArrival = (mission: FleetMission): ExpeditionResul
       totalCargoCapacity += shipConfig * count
     }
   }
+  const currentCargo = mission.cargo.metal + mission.cargo.crystal + mission.cargo.deuterium + mission.cargo.darkMatter
+  const availableCargoCapacity = Math.max(0, totalCargoCapacity - currentCargo)
 
   // 根据区域配置的概率计算随机事件
   const random = Math.random() * 100
@@ -776,7 +837,7 @@ export const processExpeditionArrival = (mission: FleetMission): ExpeditionResul
     // 发现资源 - 大幅提升奖励
     const baseMultiplier = 0.3 + Math.random() * 0.5 // 30%-80% 的货舱容量
     const resourceMultiplier = baseMultiplier * zoneConfig.resourceMultiplier
-    const resourceAmount = Math.floor(totalCargoCapacity * resourceMultiplier)
+    const resourceAmount = Math.floor(Math.min(availableCargoCapacity, totalCargoCapacity * resourceMultiplier))
     const metalAmount = Math.floor(resourceAmount * 0.5)
     const crystalAmount = Math.floor(resourceAmount * 0.35)
     const deuteriumAmount = Math.floor(resourceAmount * 0.15)
@@ -793,7 +854,7 @@ export const processExpeditionArrival = (mission: FleetMission): ExpeditionResul
   } else if (random < darkMatterThreshold) {
     // 发现暗物质 - 大幅提升奖励
     const baseDarkMatter = 200 + Math.random() * 500 // 200-700 暗物质
-    const darkMatterAmount = Math.floor(baseDarkMatter * zoneConfig.darkMatterMultiplier)
+    const darkMatterAmount = Math.floor(Math.min(availableCargoCapacity, baseDarkMatter * zoneConfig.darkMatterMultiplier))
     mission.cargo.darkMatter += darkMatterAmount
 
     result = {
@@ -878,6 +939,8 @@ export const processExpeditionArrival = (mission: FleetMission): ExpeditionResul
     }
   }
 
+  const returnCapacity = Object.entries(mission.fleet).reduce((total, [type, count]) => total + SHIPS[type as ShipType].cargoCapacity * count, 0)
+  mission.cargo = limitCargo(mission.cargo, returnCapacity)
   mission.status = 'returning'
   return result
 }
@@ -1067,6 +1130,8 @@ export const processDestroyArrival = async (
       }
     })
     mission.fleet = survivingFleet
+    const cargoCapacity = Object.entries(survivingFleet).reduce((total, [type, count]) => total + SHIPS[type as ShipType].cargoCapacity * count, 0)
+    mission.cargo = limitCargo(mission.cargo, cargoCapacity)
 
     // 计算存活的死星数量
     survivingDeathstars = survivingFleet[ShipType.Deathstar] || 0
@@ -1171,7 +1236,7 @@ export const processDestroyArrival = async (
       failReason: success ? undefined : 'chanceFailed',
       battleResult,
       debrisField,
-      moon: newMoon
+      moon: success ? undefined : newMoon
     }
   }
 }
@@ -1227,8 +1292,6 @@ export const updateFleetMissions = async (
   const removedDebrisFieldIds: string[] = []
   const destroyedPlanetIds: string[] = []
 
-  // 获取所有星球列表（用于月球生成检查）
-  const allPlanets = Array.from(planets.values())
   // 计算军官加成（用于资源容量计算）
   const bonuses = officerLogic.calculateActiveBonuses(attacker.officers, now)
   const storageCapacityBonus = bonuses.storageCapacityBonus
@@ -1240,7 +1303,13 @@ export const updateFleetMissions = async (
     if (mission.status === 'outbound' && now >= mission.arrivalTime) {
       // 任务到达目标
       const targetKey = `${mission.targetPosition.galaxy}:${mission.targetPosition.system}:${mission.targetPosition.position}`
-      const targetPlanet = planets.get(targetKey)
+      const allPlanets = [
+        ...planets.values(),
+        ...attacker.planets,
+        ...(defender?.planets || []),
+        ...(allNpcs?.flatMap(npc => npc.planets) || [])
+      ].filter(planet => !destroyedPlanetIds.includes(planet.id))
+      const targetPlanet = findMissionTargetPlanet(mission, allPlanets)
 
       switch (mission.missionType) {
         case MissionType.Transport:
@@ -1254,8 +1323,7 @@ export const updateFleetMissions = async (
             if (attackResult.moon) {
               newMoons.push(attackResult.moon)
               // 将月球添加到planets map中
-              const moonKey = `${attackResult.moon.position.galaxy}:${attackResult.moon.position.system}:${attackResult.moon.position.position}`
-              planets.set(moonKey, attackResult.moon)
+              planets.set(getPlanetStorageKey(attackResult.moon), attackResult.moon)
             }
             if (attackResult.debrisField) {
               // 检查该位置是否已存在残骸场
@@ -1282,7 +1350,7 @@ export const updateFleetMissions = async (
         }
 
         case MissionType.Colonize:
-          const colonizeResult = processColonizeArrival(mission, targetPlanet, attacker)
+          const colonizeResult = processColonizeArrival(mission, targetPlanet, attacker, 'Colony', storageCapacityBonus)
           if (colonizeResult.success && colonizeResult.planet) {
             newColonies.push(colonizeResult.planet)
             planets.set(targetKey, colonizeResult.planet)
@@ -1297,7 +1365,7 @@ export const updateFleetMissions = async (
           break
 
         case MissionType.Deploy:
-          const deployed = processDeployArrival(mission, targetPlanet, attacker.id, attacker.technologies)
+          const deployed = processDeployArrival(mission, targetPlanet, attacker.id, attacker.technologies, storageCapacityBonus)
           if (deployed.success && !deployed.overflow) {
             completedMissions.push(mission.id)
           }
@@ -1335,8 +1403,7 @@ export const updateFleetMissions = async (
           // 处理新生成的月球
           if (destroyResult.moon) {
             newMoons.push(destroyResult.moon)
-            const moonKey = `${destroyResult.moon.position.galaxy}:${destroyResult.moon.position.system}:${destroyResult.moon.position.position}`
-            planets.set(moonKey, destroyResult.moon)
+            planets.set(getPlanetStorageKey(destroyResult.moon), destroyResult.moon)
           }
 
           // 处理残骸场
@@ -1360,7 +1427,15 @@ export const updateFleetMissions = async (
 
           if (destroyResult.success && destroyResult.planetId) {
             // 星球被摧毁
-            destroyedPlanetIds.push(destroyResult.planetId)
+            const affectedIds = new Set(
+              allPlanets
+                .filter(planet => planet.id === destroyResult.planetId || (!destroyResult.isMoon && planet.parentPlanetId === destroyResult.planetId))
+                .map(planet => planet.id)
+            )
+            affectedIds.add(destroyResult.planetId)
+            for (const id of affectedIds) {
+              if (!destroyedPlanetIds.includes(id)) destroyedPlanetIds.push(id)
+            }
 
             // 处理外交关系（如果目标是NPC星球）
             if (targetPlanet && targetPlanet.ownerId && allNpcs && locale) {
@@ -1370,7 +1445,12 @@ export const updateFleetMissions = async (
               }
             }
 
-            planets.delete(targetKey)
+            for (const [key, planet] of planets) {
+              if (affectedIds.has(planet.id)) planets.delete(key)
+            }
+            for (let index = newMoons.length - 1; index >= 0; index--) {
+              if (affectedIds.has(newMoons[index]!.id)) newMoons.splice(index, 1)
+            }
           }
           break
         }

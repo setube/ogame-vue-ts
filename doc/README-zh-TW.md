@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/logo.svg" alt="OGame Vue TS Logo" width="128" height="128">
 
-  # OGame Vue TS
+# OGame Vue TS
 
   一個基於 Vue 3 和 TypeScript 構建的現代化 OGame 太空策略遊戲。
 
@@ -35,12 +35,12 @@ OGame Vue TS 是一款受經典 OGame 遊戲啟發的單機版、基於瀏覽器
 
 - **前端框架:** [Vue 3](https://vuejs.org) + Composition API (`<script setup>` 語法)
 - **開發語言:** [TypeScript](https://www.typescriptlang.org) (啟用嚴格類型檢查)
-- **構建工具:** [Vite](https://vitejs.dev) (自定義 Rolldown-Vite 7.2.5)、[Golang](https://golang.org)(構建跨平台的Web服務端)、[Electron](https://www.electronjs.org)(構建跨平台可視化介面)
+- **構建工具:** [Vite](https://vitejs.dev) (Vite 8.4)、[Golang](https://golang.org)(構建跨平台的Web服務端)、[Electron](https://www.electronjs.org)(構建跨平台可視化介面)
 - **狀態管理:** [Pinia](https://pinia.vuejs.org) + 持久化插件
-- **路由管理:** [Vue Router 4](https://router.vuejs.org)
+- **路由管理:** [Vue Router 5](https://router.vuejs.org)
 - **UI 組件:** [shadcn-vue](https://www.shadcn-vue.com) (New York 風格)
 - **樣式方案:** [Tailwind CSS v4](https://tailwindcss.com) + CSS 變數
-- **圖標庫:** [Lucide Vue Next](https://lucide.dev)
+- **圖標庫:** [Lucide Vue](https://lucide.dev)
 - **動畫效果:** [tw-animate-css](https://www.npmjs.com/package/tw-animate-css)
 - **國際化:** 自定義 i18n 實現
 
@@ -48,9 +48,9 @@ OGame Vue TS 是一款受經典 OGame 遊戲啟發的單機版、基於瀏覽器
 
 ### 環境要求
 
-- [Node.js](https://nodejs.org) (推薦 18 或更高版本)
-- [pnpm](https://pnpm.io) (版本 10.13.1 或更高)
-- [Go](https://golang.org) (版本 1.21 或更高版本)(可選)
+- [Node.js](https://nodejs.org) (24+; CI: 26.13.1 LTS, see .node-version)
+- [Bun](https://bun.sh) (版本 1.4.5 或更高)
+- [Go](https://go.dev) (1.27.4+; optional, see go.mod)
 
 ### 安裝
 
@@ -62,14 +62,14 @@ git clone https://github.com/setube/ogame-vue-ts.git
 cd ogame-vue-ts
 
 # 安裝依賴
-pnpm install
+bun install --frozen-lockfile
 ```
 
 ### 開發
 
 ```bash
 # 啟動開發服務器 (運行在端口 25121)
-pnpm dev
+bun run dev
 ```
 
 在瀏覽器中訪問 `http://localhost:25121`
@@ -78,15 +78,15 @@ pnpm dev
 
 ```bash
 # 構建應用
-pnpm build
+bun run build
 
 # 預覽生產構建
-pnpm preview
+bun run preview
 ```
 
 ## 數據安全
 
-所有遊戲數據在儲存到瀏覽器的本地存儲之前都會使用 AES 加密自動加密。您的遊戲進度是安全且私密的。
+存檔寫入瀏覽器本機儲存前使用 AES 加密；金鑰隨客戶端發佈，因此不構成獨立的保密或防竄改邊界。請定期匯出備份，勿在存檔或問題回報中包含憑證。詳見[安全政策](../SECURITY.md)。
 
 ## 自定義
 
@@ -95,6 +95,9 @@ pnpm preview
 ## 文件
 
 - [Docker 部署指南](DOCKER.md)
+- [Contributing](../CONTRIBUTING.md)
+- [Code of Conduct](../CODE_OF_CONDUCT.md)
+- [Security Policy](../SECURITY.md)
 - [遊戲參考手冊](ogame-reference.md) - 建築、科技、艦船、防禦、軍官等完整資料
 
 ## 貢獻
@@ -105,11 +108,13 @@ pnpm preview
 
 本作品採用 [創用CC 姓名標示-非商業性 4.0 國際 授權條款](https://creativecommons.org/licenses/by-nc/4.0) 授權。
 
-### 您可以自由地：
+### 您可以自由地
+
 - **分享** — 以任何媒介或格式重製及散布本素材
 - **修改** — 重混、轉換本素材、及依本素材建立新素材
 
-### 惟需遵照下列條件：
+### 惟需遵照下列條件
+
 - **姓名標示** — 您必須給予適當表彰、提供指向本授權條款的連結，以及指出是否已對本素材進行變更
 - **非商業性** — 您不得將本素材用於商業目的
 
@@ -124,7 +129,7 @@ pnpm preview
 ---
 
 <div align="center">
-  用 ❤️ 製作，作者：<a href="https://github.com/setube">setube</a>
+  作者：<a href="https://github.com/setube">setube</a>
   <br>
   © 2025 - 保留所有權利（除 CC BY-NC 4.0 許可證授予的權利外）
 </div>

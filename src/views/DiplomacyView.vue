@@ -439,7 +439,7 @@
     LayoutGrid,
     List,
     ArrowUpDown
-  } from 'lucide-vue-next'
+  } from '@lucide/vue'
   import { Empty, EmptyContent, EmptyDescription } from '@/components/ui/empty'
 
   type NPCSortBy = 'reputation' | 'planets' | 'difficulty' | 'allies'

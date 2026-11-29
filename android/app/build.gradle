@@ -10,6 +10,15 @@ def appVersionName = versionMatcher ? versionMatcher[0][1] : "1.0.0"
 def versionParts = appVersionName.split('\\.')
 def appVersionCode = versionParts[0].toInteger() * 10000 + versionParts[1].toInteger() * 100 + versionParts[2].toInteger()
 
+def releaseSigningProperty = { String name ->
+    providers.gradleProperty(name).orElse(providers.environmentVariable(name)).orNull
+}
+def requiredReleaseSigningProperties = [
+    'OGAME_RELEASE_STORE_PASSWORD',
+    'OGAME_RELEASE_KEY_ALIAS',
+    'OGAME_RELEASE_KEY_PASSWORD'
+]
+
 android {
     namespace = "games.wenzi.ogame"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -39,10 +48,11 @@ android {
 
     signingConfigs {
         release {
-            storeFile file('release.keystore')
-            storePassword 'ogame123'
-            keyAlias 'ogame'
-            keyPassword 'ogame123'
+            // Keep the existing signing identity; supply credentials outside source control.
+            storeFile = file(releaseSigningProperty('OGAME_RELEASE_STORE_FILE') ?: 'release.keystore')
+            storePassword = releaseSigningProperty('OGAME_RELEASE_STORE_PASSWORD')
+            keyAlias = releaseSigningProperty('OGAME_RELEASE_KEY_ALIAS')
+            keyPassword = releaseSigningProperty('OGAME_RELEASE_KEY_PASSWORD')
         }
     }
 
@@ -99,4 +109,19 @@ try {
     }
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}
+
+// Fail before packaging instead of silently producing an unsigned release.
+tasks.register('validateReleaseSigningCredentials') {
+    doLast {
+        def missing = requiredReleaseSigningProperties.findAll { !releaseSigningProperty(it) }
+        if (!missing.isEmpty()) {
+            throw new GradleException('Release signing requires Gradle properties or environment variables: ' + missing.join(', '))
+        }
+    }
+}
+tasks.configureEach { task ->
+    if (task.name == 'validateSigningRelease') {
+        task.dependsOn('validateReleaseSigningCredentials')
+    }
 }

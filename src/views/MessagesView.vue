@@ -145,6 +145,37 @@
 
       <!-- NPC相关消息（活动、礼物、被拒绝、贸易提议、情报、联合攻击邀请） -->
       <TabsContent value="npc" class="mt-4 space-y-2 pb-20">
+        <div v-if="allNPCTabItems.length > 0" class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <p class="text-sm text-muted-foreground" aria-live="polite">
+            {{ t('messagesView.totalNPCMessages', { count: allNPCTabItems.length }) }}
+          </p>
+          <div class="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" class="min-h-11" :aria-pressed="showAllNPCMessages" @click="toggleNPCMessageDisplay">
+              {{ t(showAllNPCMessages ? 'messagesView.paginateNPCMessages' : 'messagesView.showAllNPCMessages') }}
+            </Button>
+            <AlertDialog v-model:open="showClearNPCDialog">
+              <AlertDialogTrigger as-child>
+                <Button variant="outline" size="sm" class="min-h-11 gap-2">
+                  <Trash2 class="h-4 w-4" />
+                  {{ t('messagesView.clearNPCMessages') }}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{{ t('messagesView.clearNPCMessages') }}</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {{ t('messagesView.clearNPCMessagesConfirm', { count: allNPCTabItems.length }) }}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{{ t('common.cancel') }}</AlertDialogCancel>
+                  <AlertDialogAction @click="confirmClearNPCMessages">{{ t('messagesView.clearNow') }}</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        </div>
+
         <section v-if="tradePaymentSummary" aria-labelledby="trade-payment-summary" class="space-y-2 rounded-lg border bg-muted/50 px-4 py-3">
           <h2 id="trade-payment-summary" class="break-words text-sm font-medium">
             <span class="text-muted-foreground">{{ t('npcBehavior.trade.paymentPlanet') }}</span>
@@ -539,8 +570,8 @@
 <script setup lang="ts">
   import { useGameStore } from '@/stores/gameStore'
   import { useI18n } from '@/composables/useI18n'
-  import { useTimestamp } from '@vueuse/core'
-  import { computed, ref } from 'vue'
+  import { useIntervalFn, useTimestamp } from '@vueuse/core'
+  import { computed, ref, watch } from 'vue'
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
   import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
   import { Button } from '@/components/ui/button'
@@ -548,6 +579,17 @@
   import { FixedPagination } from '@/components/ui/pagination'
   import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
   import { Checkbox } from '@/components/ui/checkbox'
+  import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger
+  } from '@/components/ui/alert-dialog'
   import BattleReportDialog from '@/components/dialogs/BattleReportDialog.vue'
   import SpyReportDialog from '@/components/dialogs/SpyReportDialog.vue'
   import SpiedNotificationDialog from '@/components/dialogs/SpiedNotificationDialog.vue'
@@ -571,7 +613,7 @@
     ArrowLeftRight,
     FileText,
     Swords
-  } from 'lucide-vue-next'
+  } from '@lucide/vue'
   import { Empty, EmptyContent, EmptyDescription } from '@/components/ui/empty'
   import type {
     BattleResult,
@@ -588,6 +630,7 @@
   import { MissionType } from '@/types/game'
   import { useNPCStore } from '@/stores/npcStore'
   import * as diplomaticLogic from '@/logic/diplomaticLogic'
+  import { clearNPCMessages, getMessagePage } from '@/logic/messageLogic'
   import { calculateActiveBonuses } from '@/logic/officerLogic'
   import { calculateResourceCapacity } from '@/logic/resourceLogic'
   import { toast } from 'vue-sonner'
@@ -596,7 +639,9 @@
   const npcStore = useNPCStore()
   const { t } = useI18n()
   const activeTab = ref<'battles' | 'spy' | 'missions' | 'npc'>('battles')
-  const tradeTime = useTimestamp({ interval: 1000 })
+  const tradeTime = useTimestamp({ scheduler: callback => useIntervalFn(callback, 1000) })
+  const showAllNPCMessages = ref(false)
+  const showClearNPCDialog = ref(false)
 
   // 清空消息功能
   const showClearPopover = ref(false)
@@ -878,12 +923,22 @@
     return [...activities, ...gifts, ...rejections, ...trades, ...intels, ...jointAttacks].sort((a, b) => b.timestamp - a.timestamp)
   })
 
-  const npcTabTotalPages = computed(() => Math.ceil(allNPCTabItems.value.length / ITEMS_PER_PAGE))
-  const paginatedNPCTabItems = computed(() => {
-    const start = (currentPage.value.npc - 1) * ITEMS_PER_PAGE
-    const end = start + ITEMS_PER_PAGE
-    return allNPCTabItems.value.slice(start, end)
-  })
+  const npcTabTotalPages = computed(() => showAllNPCMessages.value ? 1 : Math.ceil(allNPCTabItems.value.length / ITEMS_PER_PAGE))
+  const paginatedNPCTabItems = computed(() =>
+    getMessagePage(allNPCTabItems.value, currentPage.value.npc, ITEMS_PER_PAGE, showAllNPCMessages.value)
+  )
+
+  const toggleNPCMessageDisplay = () => {
+    showAllNPCMessages.value = !showAllNPCMessages.value
+    currentPage.value.npc = 1
+  }
+
+  const confirmClearNPCMessages = () => {
+    clearNPCMessages(gameStore.player)
+    showAllNPCMessages.value = false
+    currentPage.value.npc = 1
+    toast.success(t('messagesView.clearSuccess'))
+  }
 
   // 从分页后的混合数据中分离出各种NPC消息
   const sortedNPCActivityNotifications = computed(() => {
@@ -1055,6 +1110,11 @@
 
   // 获取指定标签页的分页配置
   const getPaginationConfig = (key: PageKey) => paginationConfigs.value[key]
+
+  // 所有 NPC 消息源初始化后再监听；watch 会立即读取来源。
+  watch(npcTabTotalPages, totalPages => {
+    currentPage.value.npc = Math.max(1, Math.min(currentPage.value.npc, totalPages))
+  })
 
   // 判断战斗结果Badge颜色
   const getBattleResultVariant = (report: BattleResult): 'default' | 'destructive' | 'secondary' => {

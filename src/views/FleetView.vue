@@ -108,8 +108,9 @@
           </CardHeader>
           <CardContent>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div v-for="(count, shipType) in planet.fleet" :key="shipType" class="space-y-2">
-                <Label :for="`ship-${shipType}`" class="text-xs sm:text-sm">
+              <div v-for="(count, shipType) in planet.fleet" :key="shipType" class="space-y-2 rounded-md border p-2" :class="count > 0 && isRecommendedShip(shipType) ? 'border-primary bg-primary/5' : 'border-transparent'">
+                <Label :for="`ship-${shipType}`" class="text-xs sm:text-sm flex items-center gap-1">
+                  <Check v-if="count > 0 && isRecommendedShip(shipType)" class="h-3 w-3 text-primary" />
                   {{ SHIPS[shipType].name }}
                 </Label>
                 <div class="flex gap-2">
@@ -123,7 +124,7 @@
                     :placeholder="`${t('fleetView.available')} ${count}`"
                     class="text-sm"
                   />
-                  <Button @click="selectedFleet[shipType] = count" variant="outline" size="sm">{{ t('fleetView.all') }}</Button>
+                  <Button @click="selectedFleet[shipType] = count" :disabled="count <= 0" variant="outline" size="sm">{{ t('fleetView.all') }}</Button>
                 </div>
               </div>
             </div>
@@ -169,7 +170,7 @@
               <Button
                 v-for="mission in availableMissions"
                 :key="mission.type"
-                @click="selectedMission = mission.type"
+                @click="selectMission(mission.type)"
                 :variant="selectedMission === mission.type ? 'default' : 'outline'"
                 class="justify-start"
               >
@@ -221,14 +222,14 @@
           </CardContent>
         </Card>
 
-        <!-- 运输资源（仅运输任务） -->
-        <Card v-if="selectedMission === MissionType.Transport">
+        <!-- 所有任务均可携带资源 -->
+        <Card>
           <CardHeader>
-            <CardTitle>{{ t('fleetView.transportResources') }}</CardTitle>
+            <CardTitle>{{ t('fleetView.carryingResources') }}</CardTitle>
           </CardHeader>
           <CardContent>
             <!-- 赠送模式切换（仅当目标是NPC星球时显示） -->
-            <div v-if="targetNpc" class="mb-4 p-3 border rounded-lg bg-muted/50">
+            <div v-if="selectedMission === MissionType.Transport && targetNpc" class="mb-4 p-3 border rounded-lg bg-muted/50">
               <div class="flex items-center gap-2 mb-2">
                 <Checkbox id="gift-mode" v-model:checked="isGiftMode" />
                 <Label for="gift-mode" class="flex items-center gap-2 cursor-pointer">
@@ -304,7 +305,8 @@
         </Card>
 
         <!-- 派遣按钮 -->
-        <Button @click="handleSendFleet" :disabled="!canSendFleet()" class="w-full" size="lg">{{ t('fleetView.sendFleet') }}</Button>
+        <Button @click="handleSendFleet" :disabled="!canSendFleet().valid" class="w-full" size="lg">{{ t('fleetView.sendFleet') }}</Button>
+        <p v-if="!canSendFleet().valid" class="text-xs text-muted-foreground" role="status">{{ t(canSendFleet().errorKey || 'fleetView.sendFailedMessage') }}</p>
       </TabsContent>
 
       <!-- 飞行任务 -->
@@ -647,7 +649,7 @@
     Globe,
     Moon,
     Crosshair
-  } from 'lucide-vue-next'
+  } from '@lucide/vue'
   import { formatNumber, formatTime } from '@/utils/format'
   import * as shipValidation from '@/logic/shipValidation'
   import * as fleetLogic from '@/logic/fleetLogic'
@@ -657,6 +659,7 @@
   import * as diplomaticLogic from '@/logic/diplomaticLogic'
   import * as gameLogic from '@/logic/gameLogic'
   import * as moonLogic from '@/logic/moonLogic'
+  import { getParentPlanet } from '@/logic/planetStateLogic'
   import { generateId } from '@/utils/id'
 
   const route = useRoute()
@@ -828,15 +831,14 @@
   // 目标是否为月球（用于区分同坐标的行星和月球）
   const targetIsMoon = ref(false)
 
-  // 检查目标位置是否有月球（玩家自己的）
+  // 目标类型切换包含所有有有效母星且归属一致的月球。
   const hasMoonAtTargetPosition = computed(() => {
-    return gameStore.player.planets.some(
-      p =>
-        p.isMoon &&
-        p.position.galaxy === targetPosition.value.galaxy &&
-        p.position.system === targetPosition.value.system &&
-        p.position.position === targetPosition.value.position
-    )
+    const allPlanets = [...gameStore.player.planets, ...npcStore.npcs.flatMap(npc => npc.planets), ...Object.values(universeStore.planets)]
+    return allPlanets.some(moon => {
+      if (!moon.isMoon || moon.position.galaxy !== targetPosition.value.galaxy || moon.position.system !== targetPosition.value.system || moon.position.position !== targetPosition.value.position) return false
+      const parent = getParentPlanet(moon, allPlanets)
+      return !!parent && !!moon.ownerId && parent.ownerId === moon.ownerId
+    })
   })
 
   // 坐标字段配置
@@ -848,6 +850,22 @@
 
   // 选择的任务类型
   const selectedMission = ref<MissionType>(MissionType.Attack)
+
+  const isRecommendedShip = (shipType: ShipType): boolean => {
+    if (selectedMission.value === MissionType.Recycle) return shipType === ShipType.Recycler
+    if (selectedMission.value === MissionType.Spy) return shipType === ShipType.EspionageProbe
+    if (selectedMission.value === MissionType.Colonize) return shipType === ShipType.ColonyShip
+    if (selectedMission.value === MissionType.Destroy) return shipType === ShipType.Deathstar
+    if (selectedMission.value === MissionType.Attack) return SHIPS.value[shipType].attack >= 50 && shipType !== ShipType.ColonyShip
+    return SHIPS.value[shipType].cargoCapacity > 0
+  }
+
+  const selectMission = (missionType: MissionType) => {
+    selectedMission.value = missionType
+    if (missionType === MissionType.Recycle) {
+      selectedFleet.value = { [ShipType.Recycler]: planet.value?.fleet[ShipType.Recycler] || 0 }
+    }
+  }
 
   // 探险区域选择
   const selectedExpeditionZone = ref<ExpeditionZone>(ExpeditionZone.NearSpace)
@@ -880,7 +898,8 @@
       currentTime.value = Date.now()
     }, 1000) // 每秒更新一次
 
-    const { galaxy, system, position, mission, gift } = route.query
+    const { galaxy, system, position, mission, gift, targetIsMoon: moonTarget } = route.query
+    targetIsMoon.value = moonTarget === '1'
 
     // 如果有参数，填充数据
     if (galaxy || system || position) {
@@ -897,7 +916,7 @@
       } else if (mission === 'colonize') {
         selectedMission.value = MissionType.Colonize
       } else if (mission === 'recycle') {
-        selectedMission.value = MissionType.Recycle
+        selectMission(MissionType.Recycle)
       } else if (gift === '1') {
         // 如果有gift参数，设置为运输任务并启用赠送模式
         selectedMission.value = MissionType.Transport
@@ -985,7 +1004,7 @@
 
     // 只保存数量大于0的资源
     const cargoToSave: Partial<Resources> | undefined =
-      selectedMission.value === MissionType.Transport
+      hasCargoResources(cargo.value)
         ? {
             metal: cargo.value.metal || 0,
             crystal: cargo.value.crystal || 0,
@@ -1031,7 +1050,7 @@
     }
 
     // 加载运输资源
-    if (preset.cargo && preset.missionType === MissionType.Transport) {
+    if (preset.cargo) {
       cargo.value = {
         metal: preset.cargo.metal || 0,
         crystal: preset.cargo.crystal || 0,
@@ -1039,6 +1058,8 @@
         darkMatter: preset.cargo.darkMatter || 0,
         energy: 0
       }
+    } else {
+      cargo.value = { metal: 0, crystal: 0, deuterium: 0, darkMatter: 0, energy: 0 }
     }
   }
 
@@ -1069,7 +1090,7 @@
 
     // 只保存数量大于0的资源
     const cargoToSave: Partial<Resources> | undefined =
-      selectedMission.value === MissionType.Transport
+      hasCargoResources(cargo.value)
         ? {
             metal: cargo.value.metal || 0,
             crystal: cargo.value.crystal || 0,
@@ -1260,10 +1281,8 @@
     }
 
     // 检查载货量
-    if (selectedMission.value === MissionType.Transport) {
-      if (getTotalCargo() > getTotalCargoCapacity()) {
-        return { valid: false, errorKey: 'fleetView.cargoExceedsCapacity' }
-      }
+    if (getTotalCargo() > getTotalCargoCapacity()) {
+      return { valid: false, errorKey: 'fleetView.cargoExceedsCapacity' }
     }
 
     // 检查殖民船
@@ -1289,6 +1308,10 @@
       }
     }
 
+    if (planet.value) {
+      const validation = shipValidation.validateFleetDispatch(planet.value, selectedFleet.value, cargo.value, gameStore.player.officers, gameStore.player.fleetMissions.length, gameStore.player.technologies)
+      if (!validation.valid) return { valid: false, errorKey: validation.reason }
+    }
     return { valid: true }
   }
 
@@ -1311,14 +1334,7 @@
     )
     if (!validation.valid) return false
 
-    // 追踪燃料消耗（同时计入资源消耗和燃料统计）
-    if (validation.fuelNeeded && validation.fuelNeeded > 0) {
-      gameLogic.trackResourceConsumption(gameStore.player, { deuterium: validation.fuelNeeded })
-      gameLogic.trackFuelConsumption(gameStore.player, validation.fuelNeeded)
-    }
-
-    const shouldDeductCargo = missionType === MissionType.Transport
-    shipValidation.executeFleetDispatch(gameStore.currentPlanet, fleet, validation.fuelNeeded!, shouldDeductCargo, cargo)
+    // Complete fallible calculations and validate the mission before any deductions.
     const distance = fleetLogic.calculateDistance(gameStore.currentPlanet.position, targetPosition)
     const bonuses = officerLogic.calculateActiveBonuses(gameStore.player.officers, Date.now())
     const minSpeed = shipLogic.calculateFleetMinSpeed(fleet, bonuses.fleetSpeedBonus)
@@ -1356,6 +1372,14 @@
       mission.expeditionZone = selectedExpeditionZone.value
     }
 
+    shipValidation.executeFleetDispatch(gameStore.currentPlanet, fleet, validation.fuelNeeded!, true, cargo)
+
+    // 追踪燃料消耗（同时计入资源消耗和燃料统计）
+    if (validation.fuelNeeded && validation.fuelNeeded > 0) {
+      gameLogic.trackResourceConsumption(gameStore.player, { deuterium: validation.fuelNeeded })
+      gameLogic.trackFuelConsumption(gameStore.player, validation.fuelNeeded)
+    }
+
     gameStore.player.fleetMissions.push(mission)
     return true
   }
@@ -1385,7 +1409,7 @@
       targetPosition.value,
       selectedMission.value,
       fleet,
-      selectedMission.value === MissionType.Transport ? cargo.value : undefined,
+      cargo.value,
       targetIsMoon.value
     )
 

@@ -17,13 +17,13 @@ tsconfig*.json
 *.config.js
 *.config.ts
 package.json
-package-lock.json
-pnpm-lock.yaml
+bun.lock
 
 # 排除其他构建产物
 pkg/
 android/
 resources/
+doc/verification/local/
 
 # 排除临时文件
 *.tmp

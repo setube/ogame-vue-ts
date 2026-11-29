@@ -385,7 +385,7 @@
     CloudUpload,
     CloudDownload,
     Settings2
-  } from 'lucide-vue-next'
+  } from '@lucide/vue'
   import { saveAs } from 'file-saver'
   import { toast } from 'vue-sonner'
   import { Capacitor } from '@capacitor/core'

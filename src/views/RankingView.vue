@@ -93,7 +93,7 @@
   import { FixedPagination } from '@/components/ui/pagination'
   import { RankingCategory, type RankingEntry } from '@/types/game'
   import { getRanking } from '@/logic/rankingLogic'
-  import { Crown, Users, Globe, Trophy, Building2, FlaskConical, Rocket, Shield } from 'lucide-vue-next'
+  import { Crown, Users, Globe, Trophy, Building2, FlaskConical, Rocket, Shield } from '@lucide/vue'
 
   const { t } = useI18n()
   const gameStore = useGameStore()

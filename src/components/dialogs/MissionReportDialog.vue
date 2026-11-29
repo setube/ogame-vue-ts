@@ -1,15 +1,17 @@
 <template>
   <Dialog v-model:open="isOpen">
-    <DialogContent class="max-w-2xl">
-      <DialogHeader>
-        <DialogTitle class="flex items-center gap-2">
-          <component :is="getMissionIcon(report?.missionType)" class="h-5 w-5" />
-          {{ t('messagesView.missionReportDetails') }}
-        </DialogTitle>
-        <DialogDescription>
-          {{ t('messagesView.missionDetails') }}
-        </DialogDescription>
-      </DialogHeader>
+    <ScrollableDialogContent container-class="max-w-2xl">
+      <template #header>
+        <DialogHeader>
+          <DialogTitle class="flex items-center gap-2">
+            <component :is="getMissionIcon(report?.missionType)" class="h-5 w-5" />
+            {{ t('messagesView.missionReportDetails') }}
+          </DialogTitle>
+          <DialogDescription>
+            {{ t('messagesView.missionDetails') }}
+          </DialogDescription>
+        </DialogHeader>
+      </template>
 
       <div v-if="report" class="space-y-4">
         <!-- 任务状态 -->
@@ -53,8 +55,8 @@
               <Package class="h-4 w-4" />
               <h4 class="font-semibold text-sm">{{ t('messagesView.transportedResources') }}</h4>
             </div>
-            <div class="grid grid-cols-3 gap-3">
-              <div v-for="res in basicResourceFields" :key="res.key" class="p-3 bg-muted/50 rounded-lg border">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div v-for="res in allResourceFields" :key="res.key" class="p-3 bg-muted/50 rounded-lg border">
                 <div class="flex items-center gap-2 mb-1">
                   <ResourceIcon :type="res.key" size="sm" />
                   <span class="text-xs text-muted-foreground">{{ t(`resources.${res.key}`) }}</span>
@@ -62,6 +64,29 @@
                 <p class="text-lg font-bold">
                   {{ report.details.transportedResources[res.key].toLocaleString() }}
                 </p>
+              </div>
+            </div>
+          </div>
+
+          <div v-for="section in fleetSections" :key="section.title" class="space-y-3">
+            <h4 class="font-semibold text-sm">{{ t(section.title) }}</h4>
+            <div class="grid grid-cols-2 gap-2 text-sm p-3 bg-muted/50 rounded-lg border">
+              <div v-for="[shipType, count] in section.ships" :key="shipType" class="flex justify-between gap-2">
+                <span class="text-muted-foreground">{{ t('ships.' + shipType) }}</span>
+                <span class="font-medium">{{ count.toLocaleString() }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="hasReturningResources" class="space-y-3">
+            <h4 class="font-semibold text-sm">{{ t('messagesView.returningResources') }}</h4>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div v-for="res in allResourceFields" :key="res.key" class="p-3 bg-muted/50 rounded-lg border">
+                <div class="flex items-center gap-2 mb-1">
+                  <ResourceIcon :type="res.key" size="sm" />
+                  <span class="text-xs text-muted-foreground">{{ t('resources.' + res.key) }}</span>
+                </div>
+                <p class="text-lg font-bold">{{ report.details?.returningResources?.[res.key].toLocaleString() }}</p>
               </div>
             </div>
           </div>
@@ -216,17 +241,19 @@
         </div>
       </div>
 
-      <DialogFooter>
-        <Button variant="outline" @click="isOpen = false">{{ t('common.close') }}</Button>
-      </DialogFooter>
-    </DialogContent>
+      <template #footer>
+        <DialogFooter>
+          <Button variant="outline" @click="isOpen = false">{{ t('common.close') }}</Button>
+        </DialogFooter>
+      </template>
+    </ScrollableDialogContent>
   </Dialog>
 </template>
 
 <script setup lang="ts">
-  import { ref, watch } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { useI18n } from '@/composables/useI18n'
-  import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
+  import { Dialog, ScrollableDialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
   import { Button } from '@/components/ui/button'
   import { Badge } from '@/components/ui/badge'
   import ResourceIcon from '@/components/common/ResourceIcon.vue'
@@ -247,7 +274,7 @@
     Compass,
     Skull,
     MapPin
-  } from 'lucide-vue-next'
+  } from '@lucide/vue'
   import { MissionType } from '@/types/game'
   import type { MissionReport } from '@/types/game'
 
@@ -276,9 +303,6 @@
   })
 
   // 资源字段配置
-  type BasicResourceKey = 'metal' | 'crystal' | 'deuterium'
-  const basicResourceFields: { key: BasicResourceKey }[] = [{ key: 'metal' }, { key: 'crystal' }, { key: 'deuterium' }]
-
   type DebrisResourceKey = 'metal' | 'crystal'
   const debrisResourceFields: { key: DebrisResourceKey }[] = [{ key: 'metal' }, { key: 'crystal' }]
 
@@ -289,6 +313,13 @@
     { key: 'deuterium' },
     { key: 'darkMatter' }
   ]
+
+  const fleetSections = computed(() => [
+    { title: 'messagesView.deployedFleet', ships: Object.entries(props.report?.details?.deployedFleet || {}).filter(([, count]) => count > 0) },
+    { title: 'messagesView.returningFleet', ships: Object.entries(props.report?.details?.returningFleet || {}).filter(([, count]) => count > 0) }
+  ].filter(section => section.ships.length > 0))
+
+  const hasReturningResources = computed(() => allResourceFields.some(res => (props.report?.details?.returningResources?.[res.key] || 0) > 0))
 
   // 获取任务类型名称
   const getMissionTypeName = (missionType?: MissionType): string => {

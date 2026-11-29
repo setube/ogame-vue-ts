@@ -1,16 +1,15 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type PluginOption, type UserConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { VitePWA } from 'vite-plugin-pwa'
-import pkg from './package.json'
+import pkg from './package.json' with { type: 'json' }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
-// @ts-expect-error - Vite CSS transformer type
-export default defineConfig(async () => {
-  const plugins = [
+export default defineConfig(async (): Promise<UserConfig> => {
+  const plugins: PluginOption[] = [
     vue(),
     tailwindcss(),
     VitePWA({
@@ -41,7 +40,6 @@ export default defineConfig(async () => {
 
   // 只在 ELECTRON_BUILD 环境变量存在时才加载 Electron 插件
   if (process.env.ELECTRON_BUILD) {
-    // @ts-ignore - 动态导入 electron 插件
     const { default: electron } = await import('vite-plugin-electron/simple')
     const electronPlugins = await electron({
       main: {
@@ -70,9 +68,9 @@ export default defineConfig(async () => {
             // UI 组件库
             if (id.includes('node_modules/reka-ui')) return 'vendor-reka-ui'
             if (id.includes('node_modules/@vueuse/core')) return 'vendor-vueuse'
-            if (id.includes('node_modules/lucide-vue-next')) return 'vendor-icons'
+            if (id.includes('node_modules/@lucide/vue')) return 'vendor-icons'
             // 工具库
-            if (id.includes('node_modules/crypto-js')) return 'vendor-crypto'
+            if (id.includes('node_modules/crypto-es')) return 'vendor-crypto'
             if (id.includes('node_modules/file-saver')) return 'vendor-utils'
             if (id.includes('node_modules/clsx') || id.includes('node_modules/tailwind-merge')) return 'vendor-utils'
             // Tailwind CSS
@@ -111,6 +109,6 @@ export default defineConfig(async () => {
       }
     },
     // 优化依赖预构建
-    optimizeDeps: { include: ['vue', 'vue-router', 'pinia', 'reka-ui', '@vueuse/core', 'lucide-vue-next', 'crypto-js', 'file-saver'] }
+    optimizeDeps: { include: ['vue', 'vue-router', 'pinia', 'reka-ui', '@vueuse/core', '@lucide/vue', 'crypto-es', 'file-saver'] }
   }
 })

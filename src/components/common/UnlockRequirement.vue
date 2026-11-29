@@ -43,7 +43,7 @@
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
   import { Button } from '@/components/ui/button'
   import { Badge } from '@/components/ui/badge'
-  import { Lock, Building2 } from 'lucide-vue-next'
+  import { Lock, Building2 } from '@lucide/vue'
 
   interface Props {
     requiredBuilding: BuildingType

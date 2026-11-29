@@ -5,11 +5,15 @@ on:
     branches:
       - main
 
+permissions: {}
+
 jobs:
   # 1. 构建 Go 服务端
   build-server:
     name: Build Server (${{ matrix.goos }}-${{ matrix.goarch }})
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     strategy:
       matrix:
         include:
@@ -23,29 +27,29 @@ jobs:
             goarch: arm64
             executable: OGame-Vue-Ts-server-linux-arm64
     steps:
-      - uses: actions/checkout@v6
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          version: latest
-      - name: Setup Node & Go
-        uses: actions/setup-node@v6
+          node-version-file: '.node-version'
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          node-version: 20
-          cache: 'pnpm'
-      - uses: actions/setup-go@v5
+          bun-version: '1.4.5'
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.23'
+          go-version-file: 'go.mod'
           cache: true
 
       - name: Build Frontend & Server
         run: |
-          pnpm install
-          pnpm run build
+          bun install --frozen-lockfile
+          bun run build
           go mod tidy
           GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} go build -ldflags="-s -w" -o ${{ matrix.executable }} main.go
 
       - name: Upload Server Binaries
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: server-${{ matrix.goos }}-${{ matrix.goarch }}
           path: ${{ matrix.executable }}
@@ -54,34 +58,36 @@ jobs:
   build-android:
     name: Build Android APK
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v6
-      - uses: pnpm/action-setup@v4
-        with:
-          version: latest
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
-          cache: 'pnpm'
+          node-version-file: '.node-version'
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: '1.4.5'
       - name: Setup Java
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'temurin'
           java-version: '21'
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
 
       # 使用官方 Gradle Action（内置智能缓存）
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           cache-read-only: false
 
       - name: Build Frontend
         run: |
-          pnpm install
-          pnpm run build
+          bun install --frozen-lockfile
+          bun run build
 
       - name: Install ImageMagick
         run: sudo apt-get update && sudo apt-get install -y imagemagick
@@ -107,16 +113,33 @@ jobs:
           convert logo.png -resize 432x432 android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png
 
       - name: Sync Capacitor
-        run: npx cap sync android
+        run: bunx --no-install cap sync android
+
+      - name: Restore release keystore
+        env:
+          OGAME_RELEASE_KEYSTORE_BASE64: ${{ secrets.OGAME_RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$OGAME_RELEASE_KEYSTORE_BASE64" || { echo 'Missing OGAME_RELEASE_KEYSTORE_BASE64 secret'; exit 1; }
+          umask 077
+          printf '%s' "$OGAME_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/ogame-release.keystore"
 
       - name: Build APK (Release)
         working-directory: android
+        env:
+          OGAME_RELEASE_STORE_FILE: ${{ runner.temp }}/ogame-release.keystore
+          OGAME_RELEASE_STORE_PASSWORD: ${{ secrets.OGAME_RELEASE_STORE_PASSWORD }}
+          OGAME_RELEASE_KEY_ALIAS: ${{ secrets.OGAME_RELEASE_KEY_ALIAS }}
+          OGAME_RELEASE_KEY_PASSWORD: ${{ secrets.OGAME_RELEASE_KEY_PASSWORD }}
         run: |
           chmod +x ./gradlew
           ./gradlew assembleRelease --build-cache
 
+      - name: Remove temporary release keystore
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/ogame-release.keystore"
+
       - name: Upload APK Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-apk
           path: android/app/build/outputs/apk/release/*.apk
@@ -125,6 +148,8 @@ jobs:
   build-electron:
     name: Build Electron (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -136,36 +161,36 @@ jobs:
           - os: ubuntu-latest
             platform: linux
     steps:
-      - uses: actions/checkout@v6
-      - uses: pnpm/action-setup@v4
-        with:
-          version: latest
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 20
-          cache: 'pnpm'
+          node-version-file: '.node-version'
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: '1.4.5'
 
       - name: Cache Electron Builder
-        uses: actions/cache@v5
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/electron
             ~/.cache/electron-builder
-          key: electron-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          key: electron-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: |
             electron-${{ runner.os }}-
 
       - name: Build Electron
         run: |
-          pnpm install
-          pnpm run build:electron --${{ matrix.platform }}
+          bun install --frozen-lockfile
+          bun run build:electron --${{ matrix.platform }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       # 【关键点】这里只上传安装包后缀，不上传文件夹
       - name: Upload Electron Installers
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: electron-${{ matrix.platform }}
           path: |
@@ -180,7 +205,11 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.node-version'
 
       - name: Get Version
         id: get_version
@@ -188,7 +217,7 @@ jobs:
 
       # 1. 下载时，不使用 merge-multiple，防止覆盖冲突
       - name: Download Artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: ./raw-assets
 
@@ -226,7 +255,7 @@ jobs:
 
       # 4. 一次性上传，禁止重复匹配
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           tag_name: ${{ steps.get_version.outputs.VERSION }}
           name: Release ${{ steps.get_version.outputs.VERSION }}

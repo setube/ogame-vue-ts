@@ -37,3 +37,7 @@ android/local.properties
 android/.idea
 android/*.iml
 android/app/*.iml
+
+# Release signing material is supplied by local configuration or Actions Secrets.
+/android/app/release.keystore
+*.jks

@@ -30,7 +30,6 @@
 
     <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
       <Card v-for="shipType in Object.values(ShipType)" :key="shipType" class="relative">
-        <CardUnlockOverlay :requirements="SHIPS[shipType].requirements" />
         <CardHeader>
           <div class="mb-2">
             <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2">
@@ -46,6 +45,7 @@
             </div>
           </div>
           <CardDescription class="text-xs sm:text-sm">{{ SHIPS[shipType].description }}</CardDescription>
+          <MissingRequirements :requirements="SHIPS[shipType].requirements" />
         </CardHeader>
         <CardContent>
           <div class="space-y-3 sm:space-y-4">
@@ -222,7 +222,7 @@
     AlertDialogTitle
   } from '@/components/ui/alert-dialog'
   import UnlockRequirement from '@/components/common/UnlockRequirement.vue'
-  import CardUnlockOverlay from '@/components/common/CardUnlockOverlay.vue'
+  import MissingRequirements from '@/components/common/MissingRequirements.vue'
   import { formatNumber, getResourceCostColor } from '@/utils/format'
   import * as shipValidation from '@/logic/shipValidation'
   import * as publicLogic from '@/logic/publicLogic'

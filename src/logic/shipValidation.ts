@@ -6,6 +6,8 @@ import * as resourceLogic from './resourceLogic'
 import * as officerLogic from './officerLogic'
 import * as publicLogic from './publicLogic'
 import * as fleetStorageLogic from './fleetStorageLogic'
+import { SHIPS } from '@/config/gameConfig'
+import { assert, assertFleetQuantities, assertNonNegativeNumber, assertResourceAmounts, InvariantError } from '@/utils/assert'
 
 /**
  * 验证舰船建造的所有条件
@@ -157,8 +159,25 @@ export const validateFleetDispatch = (
   reason?: string
   fuelNeeded?: number
 } => {
-  // 计算军官加成
+  try {
+    assertFleetQuantities(fleet, 'Dispatch fleet', true)
+    assertResourceAmounts(cargo, 'Dispatch cargo')
+    assert(cargo.energy === 0, 'Dispatch cargo must not contain energy')
+    assertFleetQuantities(planet.fleet, 'Source fleet')
+    assertResourceAmounts(planet.resources, 'Source resources')
+    assert(Number.isSafeInteger(currentFleetMissions) && currentFleetMissions >= 0, 'Active mission count must be a non-negative safe integer')
+  } catch (error) {
+    if (error instanceof InvariantError) return { valid: false, reason: 'errors.invalidQuantity' }
+    throw error
+  }
   const bonuses = officerLogic.calculateActiveBonuses(officers, Date.now())
+  const entries = Object.entries(fleet) as [ShipType, number][]
+  const cargoCapacity = entries.reduce((total, [type, count]) => total + SHIPS[type].cargoCapacity * count, 0)
+  const totalCargo = cargo.metal + cargo.crystal + cargo.deuterium + cargo.darkMatter
+  if (totalCargo > cargoCapacity) return { valid: false, reason: 'fleetView.cargoExceedsCapacity' }
+  if (!resourceLogic.checkResourcesAvailable(planet.resources, cargo)) {
+    return { valid: false, reason: 'errors.insufficientResources' }
+  }
 
   // 检查舰队任务槽位是否已满
   const computerTechLevel = technologies[TechnologyType.ComputerTechnology] || 0
@@ -174,7 +193,8 @@ export const validateFleetDispatch = (
 
   // 检查是否有足够的重氢作为燃料（包含货物重量影响）
   const fuelNeeded = shipLogic.calculateFleetFuelConsumption(fleet, bonuses.fuelConsumptionReduction, cargo)
-  if (planet.resources.deuterium < fuelNeeded) {
+  if (!Number.isFinite(fuelNeeded) || fuelNeeded < 0) return { valid: false, reason: 'errors.invalidQuantity' }
+  if (planet.resources.deuterium < fuelNeeded + cargo.deuterium) {
     return { valid: false, reason: 'errors.insufficientFuel', fuelNeeded }
   }
 
@@ -191,6 +211,22 @@ export const executeFleetDispatch = (
   shouldDeductCargo: boolean,
   cargo: Resources
 ): void => {
+  // Recheck the mutation boundary even when a caller bypasses UI validation.
+  // Every assertion runs before the first resource or fleet deduction.
+  assertFleetQuantities(fleet, 'Dispatch fleet', true)
+  assertFleetQuantities(planet.fleet, 'Source fleet')
+  assertResourceAmounts(cargo, 'Dispatch cargo')
+  assertResourceAmounts(planet.resources, 'Source resources')
+  assert(cargo.energy === 0, 'Dispatch cargo must not contain energy')
+  assertNonNegativeNumber(fuelNeeded, 'Dispatch fuel')
+  const totalCargo = cargo.metal + cargo.crystal + cargo.deuterium + cargo.darkMatter
+  const capacity = Object.entries(fleet).reduce((total, [type, count]) => total + SHIPS[type as ShipType].cargoCapacity * count, 0)
+  assert(totalCargo <= capacity, 'Dispatch cargo exceeds fleet capacity')
+  assert(shouldDeductCargo || totalCargo === 0, 'Loaded cargo must be deducted from the source')
+  assert(shipLogic.checkFleetAvailable(planet.fleet, fleet), 'Dispatch fleet exceeds the source fleet')
+  assert(resourceLogic.checkResourcesAvailable(planet.resources, cargo), 'Dispatch cargo exceeds source resources')
+  assert(planet.resources.deuterium >= fuelNeeded + cargo.deuterium, 'Dispatch cargo and fuel exceed source deuterium')
+
   // 扣除舰队
   shipLogic.deductFleet(planet.fleet, fleet)
 

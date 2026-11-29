@@ -2,15 +2,17 @@ ext {
     minSdkVersion = 24
     compileSdkVersion = 36
     targetSdkVersion = 36
-    androidxActivityVersion = '1.11.0'
-    androidxAppCompatVersion = '1.7.1'
+    androidxActivityVersion = '1.13.0'
+    androidxAppCompatVersion = '1.8.0'
     androidxCoordinatorLayoutVersion = '1.3.0'
-    androidxCoreVersion = '1.17.0'
-    androidxFragmentVersion = '1.8.9'
+    // Core 1.19+ requires Android API 37 and AGP 9; retain the latest API 36 release.
+    androidxCoreVersion = '1.18.0'
+    androidxFragmentVersion = '1.9.1'
     coreSplashScreenVersion = '1.2.0'
-    androidxWebkitVersion = '1.14.0'
+    androidxWebkitVersion = '1.18.0'
     junitVersion = '4.13.2'
     androidxJunitVersion = '1.3.0'
     androidxEspressoCoreVersion = '3.7.0'
+    // Match Capacitor 8's Cordova 14 baseline; 15.x requires a separate bridge migration.
     cordovaAndroidVersion = '14.0.1'
 }

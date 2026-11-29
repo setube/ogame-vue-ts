@@ -157,6 +157,9 @@ export const processGameUpdate = (
     // 保存完成前的建筑状态
     const previousBuildings = { ...planet.buildings }
 
+    // 兼容旧存档里按年计时的任务，保留已等待的时间。
+    buildingLogic.rebalanceLongBuildingQueues(planet, bonuses.buildingSpeedBonus)
+
     // 检查建造队列
     buildingLogic.completeBuildQueue(planet, now, onPointsEarned, onCompleted)
 

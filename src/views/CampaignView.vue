@@ -177,7 +177,7 @@
   import ResourceIcon from '@/components/common/ResourceIcon.vue'
   import QuestMap from '@/components/campaign/QuestMap.vue'
   import StoryDialog from '@/components/campaign/StoryDialog.vue'
-  import { Scroll, Check, Play, Gift, Target, Star, Rocket, Lock, Circle, CheckCircle2 } from 'lucide-vue-next'
+  import { Scroll, Check, Play, Gift, Target, Star, Rocket, Lock, Circle, CheckCircle2 } from '@lucide/vue'
   import { formatNumber } from '@/utils/format'
   import { MAIN_CAMPAIGN, getQuestsByChapter, getQuestById, getTotalQuestCount } from '@/config/campaignConfig'
   import * as campaignLogic from '@/logic/campaignLogic'

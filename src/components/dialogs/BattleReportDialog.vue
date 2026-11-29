@@ -415,7 +415,7 @@
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
   import ResourceIcon from '@/components/common/ResourceIcon.vue'
   import { formatNumber, formatDate } from '@/utils/format'
-  import { Sword, Shield as ShieldIcon, Package, Recycle, Moon, ListOrdered, ChevronDown, Clapperboard, FileText } from 'lucide-vue-next'
+  import { Sword, Shield as ShieldIcon, Package, Recycle, Moon, ListOrdered, ChevronDown, Clapperboard, FileText } from '@lucide/vue'
   import BattleAnimationPlayer from './BattleAnimationPlayer.vue'
   import type { BattleResult } from '@/types/game'
 
@@ -468,6 +468,8 @@
   const isPlayerAttacker = computed(() => {
     if (props.playerSide) return props.playerSide === 'attacker'
     if (!props.report) return false
+    if (props.report.attackerId === gameStore.player.id) return true
+    if (props.report.defenderId === gameStore.player.id) return false
     return gameStore.player.planets.some(p => p.id === props.report!.attackerPlanetId)
   })
 

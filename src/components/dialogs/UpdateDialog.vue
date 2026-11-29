@@ -29,7 +29,7 @@
   import { useI18n } from '@/composables/useI18n'
   import { Dialog, DialogScrollContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
   import { Button } from '@/components/ui/button'
-  import { Download } from 'lucide-vue-next'
+  import { Download } from '@lucide/vue'
   import type { VersionInfo } from '@/utils/versionCheck'
 
   const props = defineProps<{

@@ -20,6 +20,7 @@ import { initializeAchievementStats, initializeAchievements } from '@/logic/achi
 import type { Locale } from '@/locales'
 import pkg from '../../package.json'
 import { encryptData, decryptData } from '@/utils/crypto'
+import { getCurrentPlanet } from '@/logic/planetStateLogic'
 
 export const useGameStore = defineStore('game', {
   state: () => ({
@@ -75,11 +76,23 @@ export const useGameStore = defineStore('game', {
 
       const permission = await Notification.requestPermission()
       return permission === 'granted'
+    },
+    ensureCurrentPlanet(): void {
+      this.currentPlanetId = getCurrentPlanet(this.player, this.currentPlanetId)?.id || ''
+    },
+    selectPlanet(planetId: string): boolean {
+      const planet = getCurrentPlanet(this.player, planetId)
+      if (!planet || planet.id !== planetId) {
+        this.ensureCurrentPlanet()
+        return false
+      }
+      this.currentPlanetId = planet.id
+      return true
     }
   },
   getters: {
     currentPlanet(): Planet | undefined {
-      return this.player.planets.find(p => p.id === this.currentPlanetId)
+      return getCurrentPlanet(this.player, this.currentPlanetId)
     },
     getMoonForPlanet(): (planetId: string) => Planet | undefined {
       return (planetId: string) => {

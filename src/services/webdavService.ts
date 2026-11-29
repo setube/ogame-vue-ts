@@ -144,7 +144,7 @@ const createDirectory = async (config: WebDAVConfig, path: string): Promise<bool
 }
 
 // 上传存档到 WebDAV
-export const uploadToWebDAV = async (config: WebDAVConfig, data: string, fileName?: string): Promise<WebDAVResult> => {
+export const uploadToWebDAV = async (config: WebDAVConfig, data: string, fileName?: string, signal?: AbortSignal): Promise<WebDAVResult> => {
   try {
     // 生成带时间戳的文件名
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
@@ -157,7 +157,8 @@ export const uploadToWebDAV = async (config: WebDAVConfig, data: string, fileNam
         Authorization: buildAuthHeader(config),
         'Content-Type': 'application/json'
       },
-      body: data
+      body: data,
+      signal
     })
 
     if (response.ok || response.status === 201 || response.status === 204) {

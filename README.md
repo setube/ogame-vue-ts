@@ -35,12 +35,12 @@ OGame Vue TS 是一款受经典 OGame 游戏启发的单机版、基于浏览器
 
 - **前端框架:** [Vue 3](https://vuejs.org) + Composition API (`<script setup>` 语法)
 - **开发语言:** [TypeScript](https://www.typescriptlang.org) (启用严格类型检查)
-- **构建工具:** [Vite](https://vitejs.dev) (自定义 Rolldown-Vite 7.2.5)、[Golang](https://golang.org)(构建跨平台的Web服务端)、[Electron](https://www.electronjs.org)(构建跨平台可视化界面)
+- **构建工具:** [Vite](https://vitejs.dev) (Vite 8.4)、[Golang](https://golang.org)(构建跨平台的Web服务端)、[Electron](https://www.electronjs.org)(构建跨平台可视化界面)
 - **状态管理:** [Pinia](https://pinia.vuejs.org) + 持久化插件
-- **路由管理:** [Vue Router 4](https://router.vuejs.org)
+- **路由管理:** [Vue Router 5](https://router.vuejs.org)
 - **UI 组件:** [shadcn-vue](https://www.shadcn-vue.com) (New York 风格)
 - **样式方案:** [Tailwind CSS v4](https://tailwindcss.com) + CSS 变量
-- **图标库:** [Lucide Vue Next](https://lucide.dev)
+- **图标库:** [Lucide Vue](https://lucide.dev)
 - **动画效果:** [tw-animate-css](https://www.npmjs.com/package/tw-animate-css)
 - **国际化:** 自定义 i18n 实现
 
@@ -48,9 +48,9 @@ OGame Vue TS 是一款受经典 OGame 游戏启发的单机版、基于浏览器
 
 ### 环境要求
 
-- [Node.js](https://nodejs.org) (推荐 18 或更高版本)
-- [pnpm](https://pnpm.io) (版本 10.13.1 或更高)
-- [Go](https://golang.org) (版本 1.21 或更高版本)(可选)
+- [Node.js](https://nodejs.org) (24+; CI: 26.13.1 LTS, see .node-version)
+- [Bun](https://bun.sh) (版本 1.4.5 或更高)
+- [Go](https://go.dev) (1.27.4+; optional, see go.mod)
 
 ### 安装
 
@@ -62,14 +62,14 @@ git clone https://github.com/setube/ogame-vue-ts.git
 cd ogame-vue-ts
 
 # 安装依赖
-pnpm install
+bun install --frozen-lockfile
 ```
 
 ### 开发
 
 ```bash
 # 启动开发服务器 (运行在端口 25121)
-pnpm dev
+bun run dev
 ```
 
 在浏览器中访问 `http://localhost:25121`
@@ -78,15 +78,15 @@ pnpm dev
 
 ```bash
 # 构建应用
-pnpm build
+bun run build
 
 # 预览生产构建
-pnpm preview
+bun run preview
 ```
 
 ## 数据安全
 
-所有游戏数据在存储到浏览器的本地存储之前都会使用 AES 加密自动加密。您的游戏进度是安全且私密的。
+存档在写入浏览器本地存储前使用 AES 加密；密钥随客户端分发，因此这不构成独立的保密或防篡改边界。请定期导出备份，不要在存档或问题报告中包含凭据。详见[安全政策](SECURITY.md)。
 
 ## 自定义
 
@@ -99,6 +99,9 @@ pnpm preview
 ## 文档
 
 - [Docker 部署指南](doc/DOCKER.md)
+- [Contributing](CONTRIBUTING.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Security Policy](SECURITY.md)
 - [游戏参考手册](doc/ogame-reference.md) - 建筑、科技、舰船、防御、军官等完整数据
 
 ## 许可证
@@ -124,7 +127,7 @@ pnpm preview
 ---
 
 <div align="center">
-  用 ❤️ 制作，作者：<a href="https://github.com/setube">setube</a>
+  作者：<a href="https://github.com/setube">setube</a>
   <br>
   © 2025 - 保留所有权利（除 CC BY-NC 4.0 许可证授予的权利外）
 </div>

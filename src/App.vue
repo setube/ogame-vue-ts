@@ -436,19 +436,7 @@
     </Dialog>
   </SidebarProvider>
 
-  <!-- Android 退出确认对话框 -->
-  <AlertDialog v-model:open="exitDialogOpen">
-    <AlertDialogContent>
-      <AlertDialogHeader>
-        <AlertDialogTitle>{{ t('common.exitConfirmTitle') }}</AlertDialogTitle>
-        <AlertDialogDescription>{{ t('common.exitConfirmMessage') }}</AlertDialogDescription>
-      </AlertDialogHeader>
-      <AlertDialogFooter>
-        <AlertDialogCancel>{{ t('common.cancel') }}</AlertDialogCancel>
-        <AlertDialogAction @click="exitApp">{{ t('common.confirm') }}</AlertDialogAction>
-      </AlertDialogFooter>
-    </AlertDialogContent>
-  </AlertDialog>
+  <ExitGameDialog />
 
   <!-- NPC 名称更新确认对话框 -->
   <AlertDialog v-model:open="npcNameUpdateDialogOpen">
@@ -515,11 +503,12 @@
   } from '@/components/ui/alert-dialog'
   import DetailDialog from '@/components/dialogs/DetailDialog.vue'
   import UpdateDialog from '@/components/dialogs/UpdateDialog.vue'
+  import ExitGameDialog from '@/components/dialogs/ExitGameDialog.vue'
   import HintToast from '@/components/notifications/HintToast.vue'
   import BackToTop from '@/components/common/BackToTop.vue'
   import Sonner from '@/components/ui/sonner/Sonner.vue'
   import { MissionType, BuildingType, TechnologyType, DiplomaticEventType, ShipType, DefenseType } from '@/types/game'
-  import type { FleetMission, NPC, MissileAttack } from '@/types/game'
+  import type { FleetMission, NPC, MissileAttack, Planet, Resources } from '@/types/game'
   import { DIPLOMATIC_CONFIG } from '@/config/gameConfig'
   import type { VersionInfo } from '@/utils/versionCheck'
   import { formatNumber, getResourceColor } from '@/utils/format'
@@ -549,7 +538,7 @@
     Trophy,
     Crown,
     Scroll
-  } from 'lucide-vue-next'
+  } from '@lucide/vue'
   import * as gameLogic from '@/logic/gameLogic'
   import * as planetLogic from '@/logic/planetLogic'
   import * as officerLogic from '@/logic/officerLogic'
@@ -567,15 +556,11 @@
   import { generateNPCName, countOldFormatNPCs, updateNPCName } from '@/logic/npcNameGenerator'
   import pkg from '../package.json'
   import { toast } from 'vue-sonner'
-  import { migrateGameData } from '@/utils/migration'
+  import { addGeneratedMoon, findMissionTargetPlanet, getParentPlanet, getPlanetStorageKey } from '@/logic/planetStateLogic'
   import { checkLatestVersion } from '@/utils/versionCheck'
   import { StarsBackground } from '@/components/ui/bg-stars'
   import { ParticlesBg } from '@/components/ui/particles-bg'
-  import { App as CapacitorApp } from '@capacitor/app'
   import { Capacitor } from '@capacitor/core'
-
-  // 执行数据迁移（在 store 初始化之前）
-  migrateGameData()
 
   const router = useRouter()
   const gameStore = useGameStore()
@@ -615,8 +600,6 @@
   const renameDialogOpen = ref(false)
   const renamingPlanetId = ref<string | null>(null)
   const newPlanetName = ref('')
-  // Android 退出确认对话框状态
-  const exitDialogOpen = ref(false)
   // NPC 名称更新对话框状态
   const npcNameUpdateDialogOpen = ref(false)
   const oldFormatNPCCount = ref(0)
@@ -736,6 +719,16 @@
   })
 
   const hasMoon = computed(() => !!moon.value)
+
+  const getAllPlanets = (): Planet[] => [
+    ...gameStore.player.planets,
+    ...Object.values(universeStore.planets),
+    ...npcStore.npcs.flatMap(npc => npc.planets)
+  ]
+
+  const storeGeneratedMoon = (generatedMoon: Planet): void => {
+    addGeneratedMoon(generatedMoon, gameStore.player, npcStore.npcs, universeStore.planets)
+  }
 
   const handleNotification = (type: string, itemType: string, level?: number) => {
     const settings = gameStore.notificationSettings
@@ -968,7 +961,7 @@
           // 遍历NPC的所有星球，从universeStore中删除
           if (npc.planets) {
             npc.planets.forEach(planet => {
-              const planetKey = gameLogic.generatePositionKey(planet.position.galaxy, planet.position.system, planet.position.position)
+              const planetKey = getPlanetStorageKey(planet)
               if (universeStore.planets[planetKey]) {
                 delete universeStore.planets[planetKey]
               }
@@ -991,46 +984,28 @@
     }
   }
 
+  const unloadedResources = (before: Resources, remaining: Resources): Resources => ({
+    metal: Math.max(0, before.metal - remaining.metal),
+    crystal: Math.max(0, before.crystal - remaining.crystal),
+    deuterium: Math.max(0, before.deuterium - remaining.deuterium),
+    darkMatter: Math.max(0, before.darkMatter - remaining.darkMatter),
+    energy: 0
+  })
+
   const processMissionArrival = async (mission: FleetMission) => {
-    // 从宇宙星球地图中查找目标星球
-    const targetKey = gameLogic.generatePositionKey(
-      mission.targetPosition.galaxy,
-      mission.targetPosition.system,
-      mission.targetPosition.position
-    )
-    // 先从玩家星球中查找，再从宇宙地图中查找
-    // 如果任务指定了targetIsMoon，需要精确匹配行星或月球
-    const targetPlanet =
-      gameStore.player.planets.find(p => {
-        const positionMatch =
-          p.position.galaxy === mission.targetPosition.galaxy &&
-          p.position.system === mission.targetPosition.system &&
-          p.position.position === mission.targetPosition.position
-        // 如果任务明确指定目标类型，按类型匹配
-        if (mission.targetIsMoon !== undefined) {
-          return positionMatch && p.isMoon === mission.targetIsMoon
-        }
-        // 兼容旧任务：默认优先匹配行星（非月球）
-        return positionMatch && !p.isMoon
-      }) ||
-      // 如果没有匹配到指定类型，尝试匹配同位置的任何星球
-      gameStore.player.planets.find(
-        p =>
-          p.position.galaxy === mission.targetPosition.galaxy &&
-          p.position.system === mission.targetPosition.system &&
-          p.position.position === mission.targetPosition.position
-      ) ||
-      universeStore.planets[targetKey]
+    // 行星与月球共享坐标，但不能在目标消失后互相替代。
+    const targetPlanet = findMissionTargetPlanet(mission, getAllPlanets())
 
     // 获取起始星球名称（用于报告）
     const originPlanet = gameStore.player.planets.find(p => p.id === mission.originPlanetId)
     const originPlanetName = originPlanet?.name || t('fleetView.unknownPlanet')
+    const storageCapacityBonus = officerLogic.calculateActiveBonuses(gameStore.player.officers, Date.now()).storageCapacityBonus
 
     if (mission.missionType === MissionType.Transport) {
-      // 在处理任务之前保存货物信息（因为processTransportArrival会清空cargo）
-      const transportedResources = { ...mission.cargo }
+      const sentResources = { ...mission.cargo }
       const isGiftMission = mission.isGift && mission.giftTargetNpcId
-      const result = fleetLogic.processTransportArrival(mission, targetPlanet, gameStore.player, npcStore.npcs)
+      const result = fleetLogic.processTransportArrival(mission, targetPlanet, gameStore.player, npcStore.npcs, gameStore.locale, storageCapacityBonus)
+      const transportedResources = unloadedResources(sentResources, mission.cargo)
 
       // 更新成就统计（仅在成功时追踪）
       if (result.success) {
@@ -1073,12 +1048,13 @@
         message: result.success ? t('missionReports.transportSuccess') : transportFailMessage,
         details: {
           transportedResources,
+          returningResources: { ...mission.cargo },
           failReason: result.failReason
         },
         read: false
       })
     } else if (mission.missionType === MissionType.Attack) {
-      const attackResult = await fleetLogic.processAttackArrival(mission, targetPlanet, gameStore.player, null, gameStore.player.planets)
+      const attackResult = await fleetLogic.processAttackArrival(mission, targetPlanet, gameStore.player, null, getAllPlanets())
       if (attackResult) {
         gameStore.player.battleReports.push(attackResult.battleResult)
 
@@ -1097,7 +1073,7 @@
 
             // 同步战斗损失到NPC的实际星球数据
             const npcPlanet = targetNpc.planets.find(p => p.id === targetPlanet.id)
-            if (npcPlanet) {
+            if (npcPlanet && npcPlanet !== targetPlanet) {
               // 同步舰队损失
               Object.entries(attackResult.battleResult.defenderLosses.fleet).forEach(([shipType, lost]) => {
                 npcPlanet.fleet[shipType as ShipType] = Math.max(0, (npcPlanet.fleet[shipType as ShipType] || 0) - lost)
@@ -1111,7 +1087,7 @@
         }
 
         if (attackResult.moon) {
-          gameStore.player.planets.push(attackResult.moon)
+          storeGeneratedMoon(attackResult.moon)
         }
         if (attackResult.debrisField) {
           // 将残骸场添加到游戏状态
@@ -1119,7 +1095,8 @@
         }
       }
     } else if (mission.missionType === MissionType.Colonize) {
-      const colonizeResult = fleetLogic.processColonizeArrival(mission, targetPlanet, gameStore.player, t('planet.colonyPrefix'))
+      const sentResources = { ...mission.cargo }
+      const colonizeResult = fleetLogic.processColonizeArrival(mission, targetPlanet, gameStore.player, t('planet.colonyPrefix'), storageCapacityBonus)
       const newPlanet = colonizeResult.planet
 
       // 更新成就统计 - 殖民
@@ -1134,6 +1111,8 @@
           failMessage = t('missionReports.colonizeFailedOccupied')
         } else if (colonizeResult.failReason === 'maxColoniesReached') {
           failMessage = t('missionReports.colonizeFailedMaxColonies')
+        } else if (colonizeResult.failReason === 'insufficientReturnCapacity') {
+          failMessage = t('missionReports.colonizeFailedCargoCapacity')
         }
       }
 
@@ -1155,7 +1134,9 @@
         details: newPlanet
           ? {
               newPlanetId: newPlanet.id,
-              newPlanetName: newPlanet.name
+              newPlanetName: newPlanet.name,
+              transportedResources: unloadedResources(sentResources, mission.cargo),
+              returningResources: { ...mission.cargo }
             }
           : { failReason: colonizeResult.failReason },
         read: false
@@ -1199,7 +1180,12 @@
         read: false
       })
     } else if (mission.missionType === MissionType.Deploy) {
-      const deployed = fleetLogic.processDeployArrival(mission, targetPlanet, gameStore.player.id, gameStore.player.technologies)
+      const sentFleet = { ...mission.fleet }
+      const sentResources = { ...mission.cargo }
+      const deployed = fleetLogic.processDeployArrival(mission, targetPlanet, gameStore.player.id, gameStore.player.technologies, storageCapacityBonus)
+      const deployedFleet = Object.fromEntries(
+        Object.entries(sentFleet).map(([type, count]) => [type, Math.max(0, count - (mission.fleet[type as ShipType] || 0))])
+      )
 
       // 更新成就统计 - 部署
       if (deployed.success) {
@@ -1233,7 +1219,10 @@
         success: deployed.success,
         message: deployed.success ? t('missionReports.deploySuccess') : deployFailMessage,
         details: {
-          deployedFleet: mission.fleet,
+          deployedFleet,
+          returningFleet: { ...mission.fleet },
+          transportedResources: unloadedResources(sentResources, mission.cargo),
+          returningResources: { ...mission.cargo },
           failReason: deployed.failReason
         },
         read: false
@@ -1305,7 +1294,7 @@
       }
     } else if (mission.missionType === MissionType.Destroy) {
       // 处理行星毁灭任务（需要先战斗，再计算毁灭概率）
-      const destroyResult = await fleetLogic.processDestroyArrival(mission, targetPlanet, gameStore.player, null, gameStore.player.planets)
+      const destroyResult = await fleetLogic.processDestroyArrival(mission, targetPlanet, gameStore.player, null, getAllPlanets())
 
       // 处理战斗报告（如果发生了战斗）
       if (destroyResult.battleResult) {
@@ -1319,7 +1308,7 @@
 
             // 同步战斗损失到NPC的实际星球数据
             const npcPlanet = targetNpc.planets.find(p => p.id === targetPlanet.id)
-            if (npcPlanet) {
+            if (npcPlanet && npcPlanet !== targetPlanet) {
               Object.entries(destroyResult.battleResult.defenderLosses.fleet).forEach(([shipType, lost]) => {
                 npcPlanet.fleet[shipType as ShipType] = Math.max(0, (npcPlanet.fleet[shipType as ShipType] || 0) - lost)
               })
@@ -1332,7 +1321,7 @@
 
       // 处理新生成的月球
       if (destroyResult.moon) {
-        gameStore.player.planets.push(destroyResult.moon)
+        storeGeneratedMoon(destroyResult.moon)
       }
 
       // 处理残骸场
@@ -1392,6 +1381,12 @@
 
       if (destroyResult.success && destroyResult.planetId) {
         // 星球被摧毁
+        const destroyedPlanetIds = new Set(
+          getAllPlanets()
+            .filter(p => p.id === destroyResult.planetId || (!destroyResult.isMoon && p.parentPlanetId === destroyResult.planetId))
+            .map(p => p.id)
+        )
+        destroyedPlanetIds.add(destroyResult.planetId)
 
         // 处理外交关系（如果目标是NPC星球）
         if (targetPlanet && targetPlanet.ownerId) {
@@ -1399,11 +1394,8 @@
           if (planetOwner) {
             diplomaticLogic.handlePlanetDestructionReputation(gameStore.player, targetPlanet, planetOwner, npcStore.npcs, gameStore.locale)
 
-            // 从NPC的星球列表中移除被摧毁的星球
-            const npcPlanetIndex = planetOwner.planets.findIndex(p => p.id === destroyResult.planetId)
-            if (npcPlanetIndex > -1) {
-              planetOwner.planets.splice(npcPlanetIndex, 1)
-            }
+            // 行星被摧毁时，其月球也不能继续保留。
+            planetOwner.planets = planetOwner.planets.filter(p => !destroyedPlanetIds.has(p.id))
 
             // 检查并处理被消灭的NPC（所有星球都被摧毁的NPC）
             const eliminatedNpcIds = diplomaticLogic.checkAndHandleEliminatedNPCs(npcStore.npcs, gameStore.player, gameStore.locale)
@@ -1415,14 +1407,11 @@
           }
         }
 
-        // 从玩家星球列表中移除（如果是玩家的星球）
-        const planetIndex = gameStore.player.planets.findIndex(p => p.id === destroyResult.planetId)
-        if (planetIndex > -1) {
-          gameStore.player.planets.splice(planetIndex, 1)
-        } else {
-          // 不是玩家星球，从宇宙地图中移除
-          delete universeStore.planets[targetKey]
+        gameStore.player.planets = gameStore.player.planets.filter(p => !destroyedPlanetIds.has(p.id))
+        for (const [key, storedPlanet] of Object.entries(universeStore.planets)) {
+          if (destroyedPlanetIds.has(storedPlanet.id)) delete universeStore.planets[key]
         }
+        gameStore.ensureCurrentPlanet()
 
         // 取消所有前往该位置的NPC任务（回收、攻击、侦查等）
         const destroyedDebrisId = `debris_${mission.targetPosition.galaxy}_${mission.targetPosition.system}_${mission.targetPosition.position}`
@@ -1436,7 +1425,7 @@
                 return true
               }
               // 检查其他任务的目标星球ID
-              if (m.targetPlanetId === destroyResult.planetId) {
+              if (m.targetPlanetId && destroyedPlanetIds.has(m.targetPlanetId)) {
                 return true
               }
               return false
@@ -1455,8 +1444,8 @@
           }
 
           // 清理关于被摧毁星球的侦查报告
-          if (npc.playerSpyReports && destroyResult.planetId && destroyResult.planetId in npc.playerSpyReports) {
-            delete npc.playerSpyReports[destroyResult.planetId]
+          if (npc.playerSpyReports) {
+            destroyedPlanetIds.forEach(id => delete npc.playerSpyReports![id])
           }
         })
 
@@ -1601,19 +1590,8 @@
       return
     }
 
-    // 找到目标星球
-    const targetKey = gameLogic.generatePositionKey(
-      mission.targetPosition.galaxy,
-      mission.targetPosition.system,
-      mission.targetPosition.position
-    )
-    const targetPlanet =
-      gameStore.player.planets.find(
-        p =>
-          p.position.galaxy === mission.targetPosition.galaxy &&
-          p.position.system === mission.targetPosition.system &&
-          p.position.position === mission.targetPosition.position
-      ) || universeStore.planets[targetKey]
+    // 行星与月球共享坐标，NPC 任务也按目标类型查找。
+    const targetPlanet = findMissionTargetPlanet(mission, getAllPlanets())
 
     if (!targetPlanet) {
       console.warn('[NPC Mission] Target planet not found')
@@ -1643,7 +1621,7 @@
       removeIncomingFleetAlertById(mission.id)
     } else if (mission.missionType === MissionType.Attack) {
       // NPC攻击到达 - 使用专门的NPC攻击处理逻辑
-      fleetLogic.processNPCAttackArrival(npc, mission, targetPlanet, gameStore.player, gameStore.player.planets).then(attackResult => {
+      fleetLogic.processNPCAttackArrival(npc, mission, targetPlanet, gameStore.player, getAllPlanets()).then(attackResult => {
         if (attackResult) {
           // 更新成就统计 - 被NPC攻击 + 防御统计
           gameLogic.trackDiplomacyStats(gameStore.player, 'attackedByNPC')
@@ -1658,7 +1636,7 @@
 
           // 如果生成月球，添加到玩家星球列表
           if (attackResult.moon) {
-            gameStore.player.planets.push(attackResult.moon)
+            storeGeneratedMoon(attackResult.moon)
           }
 
           // 如果生成残骸场，添加到宇宙残骸场列表
@@ -1724,6 +1702,7 @@
     const targetPlanet =
       gameStore.player.planets.find(
         p =>
+          !p.isMoon &&
           p.position.galaxy === missileAttack.targetPosition.galaxy &&
           p.position.system === missileAttack.targetPosition.system &&
           p.position.position === missileAttack.targetPosition.position
@@ -1759,7 +1738,14 @@
     }
 
     // 计算导弹攻击结果
-    const impactResult = missileLogic.calculateMissileImpact(missileAttack.missileCount, targetPlanet)
+    const attacker = missileAttack.playerId === gameStore.player.id ? gameStore.player : npcStore.npcs.find(npc => npc.id === missileAttack.playerId)
+    const defender = targetPlanet.ownerId === gameStore.player.id ? gameStore.player : npcStore.npcs.find(npc => npc.id === targetPlanet.ownerId)
+    const impactResult = missileLogic.calculateMissileImpact(
+      missileAttack.missileCount,
+      targetPlanet,
+      attacker?.technologies[TechnologyType.WeaponsTechnology] || 0,
+      defender?.technologies[TechnologyType.ArmourTechnology] || 0
+    )
 
     // 应用损失到目标星球
     missileLogic.applyMissileAttackResult(targetPlanet, impactResult.defenseLosses)
@@ -1770,7 +1756,7 @@
       if (targetNpc) {
         // 同步防御损失到NPC的实际星球数据
         const npcPlanet = targetNpc.planets.find(p => p.id === targetPlanet.id)
-        if (npcPlanet) {
+        if (npcPlanet && npcPlanet !== targetPlanet) {
           missileLogic.applyMissileAttackResult(npcPlanet, impactResult.defenseLosses)
         }
 
@@ -1844,7 +1830,7 @@
    */
   const syncNPCPlanetToUniverse = (npc: any) => {
     npc.planets.forEach((npcPlanet: any) => {
-      const planetKey = gameLogic.generatePositionKey(npcPlanet.position.galaxy, npcPlanet.position.system, npcPlanet.position.position)
+      const planetKey = getPlanetStorageKey(npcPlanet)
       const universePlanet = universeStore.planets[planetKey]
       if (universePlanet) {
         // 同步所有关键数据
@@ -2310,22 +2296,23 @@
   // 切换到月球
   const switchToMoon = () => {
     if (moon.value) {
-      gameStore.currentPlanetId = moon.value.id
+      gameStore.selectPlanet(moon.value.id)
       router.push('/')
     }
   }
 
   // 切换回母星
   const switchToParentPlanet = () => {
-    if (planet.value?.parentPlanetId) {
-      gameStore.currentPlanetId = planet.value.parentPlanetId
-      router.push('/')
-    }
+    if (!planet.value) return
+    const parent = getParentPlanet(planet.value, gameStore.player.planets)
+    if (parent) gameStore.selectPlanet(parent.id)
+    else gameStore.ensureCurrentPlanet()
+    router.push('/')
   }
 
   // 切换到指定星球
   const switchToPlanet = (planetId: string) => {
-    gameStore.currentPlanetId = planetId
+    gameStore.selectPlanet(planetId)
     router.push('/')
   }
 
@@ -2434,17 +2421,6 @@
         }
       }
 
-      // Android 返回键退出确认
-      if (Capacitor.isNativePlatform()) {
-        CapacitorApp.addListener('backButton', ({ canGoBack }) => {
-          if (canGoBack) {
-            router.back()
-          } else {
-            exitDialogOpen.value = true
-          }
-        })
-      }
-
       // 启动版本检查定时器（每5分钟被动检查一次）
       versionCheckInterval.value = setInterval(async () => {
         const versionInfo = await checkLatestVersion(gameStore.player.lastVersionCheckTime || 0, (time: number) => {
@@ -2480,16 +2456,7 @@
     // 移除队列取消事件监听
     window.removeEventListener('cancel-build', handleCancelBuildEvent as EventListener)
     window.removeEventListener('cancel-research', handleCancelResearchEvent as EventListener)
-    // 移除 Android 返回键监听
-    if (Capacitor.isNativePlatform()) {
-      CapacitorApp.removeAllListeners()
-    }
   })
-
-  // Android 退出应用
-  const exitApp = () => {
-    CapacitorApp.exitApp()
-  }
 
   // NPC 名称更新处理
   const handleUpdateNPCNames = () => {

@@ -26,7 +26,7 @@
   import { ref, computed, onMounted, onUnmounted } from 'vue'
   import { useGameStore } from '@/stores/gameStore'
   import { Button } from '@/components/ui/button'
-  import { AlertTriangle } from 'lucide-vue-next'
+  import { AlertTriangle } from '@lucide/vue'
   import { useI18n } from '@/composables/useI18n'
   import { MissionType } from '@/types/game'
 

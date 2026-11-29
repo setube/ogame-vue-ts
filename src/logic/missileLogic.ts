@@ -5,6 +5,7 @@
 
 import type { Planet, MissileAttack, DefenseType, TechnologyType, Position, BuildQueueItem } from '@/types/game'
 import { DefenseType as DefenseTypes, BuildingType } from '@/types/game'
+import { DEFENSES } from '@/config/gameConfig'
 
 /**
  * 计算导弹发射井容量
@@ -185,7 +186,9 @@ export const executeMissileLaunch = (planet: Planet, missileCount: number): void
  */
 export const calculateMissileImpact = (
   attackingMissiles: number,
-  defenderPlanet: Planet
+  defenderPlanet: Planet,
+  attackerWeaponsLevel: number = 0,
+  defenderArmourLevel: number = 0
 ): {
   missileHits: number
   missileIntercepted: number
@@ -205,33 +208,29 @@ export const calculateMissileImpact = (
     defenseLosses[DefenseTypes.AntiBallisticMissile] = intercepted
   }
 
-  // 如果有导弹命中，随机摧毁防御设施
+  // 命中的导弹按攻击力和装甲造成伤害，而不是每枚只摧毁一个单位。
   if (missileHits > 0) {
+    let remainingDamage = missileHits * DEFENSES[DefenseTypes.InterplanetaryMissile].attack * (1 + attackerWeaponsLevel * 0.1)
     const defenseTypes = Object.keys(defenderPlanet.defense) as DefenseType[]
     const availableDefenses = defenseTypes.filter(type => {
       // 不能摧毁护盾罩和行星护盾
       if (type === DefenseTypes.SmallShieldDome || type === DefenseTypes.LargeShieldDome || type === DefenseTypes.PlanetaryShield) {
         return false
       }
+      if (type === DefenseTypes.AntiBallisticMissile || type === DefenseTypes.InterplanetaryMissile) return false
       return (defenderPlanet.defense[type] || 0) > 0
     })
 
-    // 每枚导弹可以摧毁一个防御设施
-    for (let i = 0; i < missileHits && availableDefenses.length > 0; i++) {
+    while (remainingDamage > 0 && availableDefenses.length > 0) {
       const randomIndex = Math.floor(Math.random() * availableDefenses.length)
       const targetDefense = availableDefenses[randomIndex]
 
       if (targetDefense) {
-        if (!defenseLosses[targetDefense]) {
-          defenseLosses[targetDefense] = 0
-        }
-        defenseLosses[targetDefense]!++
-
-        // 如果该类型防御全部摧毁，从可用列表中移除
-        const remaining = (defenderPlanet.defense[targetDefense] || 0) - (defenseLosses[targetDefense] || 0)
-        if (remaining <= 0) {
-          availableDefenses.splice(randomIndex, 1)
-        }
+        const armor = Math.max(1, DEFENSES[targetDefense].armor * (1 + defenderArmourLevel * 0.1))
+        const destroyed = Math.min(defenderPlanet.defense[targetDefense] || 0, Math.floor(remainingDamage / armor))
+        if (destroyed > 0) defenseLosses[targetDefense] = destroyed
+        remainingDamage -= destroyed * armor
+        availableDefenses.splice(randomIndex, 1)
       }
     }
   }

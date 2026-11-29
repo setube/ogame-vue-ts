@@ -181,7 +181,7 @@
   import { Button } from '@/components/ui/button'
   import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
   import { Input } from '@/components/ui/input'
-  import { Gift, Globe, Pencil, ChevronDown, Sword, Eye, Trash2 } from 'lucide-vue-next'
+  import { Gift, Globe, Pencil, ChevronDown, Sword, Eye, Trash2 } from '@lucide/vue'
   import { RelationStatus, DiplomaticEventType } from '@/types/game'
   import type { DiplomaticRelation, NPC } from '@/types/game'
   import { formatRelativeTime } from '@/utils/format'

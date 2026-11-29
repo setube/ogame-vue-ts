@@ -23,7 +23,7 @@
   import { useI18n } from '@/composables/useI18n'
   import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
   import { Button } from '@/components/ui/button'
-  import { Home } from 'lucide-vue-next'
+  import { Home } from '@lucide/vue'
 
   const router = useRouter()
   const { t } = useI18n()

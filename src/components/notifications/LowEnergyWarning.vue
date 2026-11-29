@@ -27,7 +27,7 @@
   import { useRouter } from 'vue-router'
   import { useGameStore } from '@/stores/gameStore'
   import { Button } from '@/components/ui/button'
-  import { Zap } from 'lucide-vue-next'
+  import { Zap } from '@lucide/vue'
   import { useI18n } from '@/composables/useI18n'
   import * as resourceLogic from '@/logic/resourceLogic'
   import * as officerLogic from '@/logic/officerLogic'
@@ -55,7 +55,7 @@
 
   // 是否显示警告（电力产量 < 消耗）
   const showWarning = computed(() => {
-    if (!planet.value) return false
+    if (!planet.value || planet.value.isMoon) return false
     return energyProduction.value < energyConsumption.value
   })
 

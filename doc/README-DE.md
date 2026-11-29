@@ -1,7 +1,7 @@
 <div align="center">
   <img src="public/logo.svg" alt="OGame Vue TS Logo" width="128" height="128">
 
-  # OGame Vue TS
+# OGame Vue TS
 
   Ein modernes Weltraum-Strategiespiel basierend auf dem klassischen OGame, entwickelt mit Vue 3 und TypeScript.
 
@@ -35,12 +35,12 @@ OGame Vue TS ist ein Einzelspieler-Weltraum-Strategiespiel im Browser, inspirier
 
 - **Frontend-Framework:** [Vue 3](https://vuejs.org) + Composition API (`<script setup>` Syntax)
 - **Programmiersprache:** [TypeScript](https://www.typescriptlang.org) (mit strikter Typprüfung)
-- **Build-Tool:** [Vite](https://vitejs.dev) (Custom Rolldown-Vite 7.2.5), [Golang](https://golang.org) (für plattformübergreifenden Webserver), [Electron](https://www.electronjs.org) (für plattformübergreifende Desktop-Anwendung)
+- **Build-Tool:** [Vite](https://vitejs.dev) (Vite 8.4), [Golang](https://golang.org) (für plattformübergreifenden Webserver), [Electron](https://www.electronjs.org) (für plattformübergreifende Desktop-Anwendung)
 - **Zustandsverwaltung:** [Pinia](https://pinia.vuejs.org) + Persistenz-Plugin
-- **Routing:** [Vue Router 4](https://router.vuejs.org)
+- **Routing:** [Vue Router 5](https://router.vuejs.org)
 - **UI-Komponenten:** [shadcn-vue](https://www.shadcn-vue.com) (New York Stil)
 - **Styling:** [Tailwind CSS v4](https://tailwindcss.com) + CSS-Variablen
-- **Icons:** [Lucide Vue Next](https://lucide.dev)
+- **Icons:** [Lucide Vue](https://lucide.dev)
 - **Animationen:** [tw-animate-css](https://www.npmjs.com/package/tw-animate-css)
 - **Internationalisierung:** Eigene i18n-Implementierung
 
@@ -48,9 +48,9 @@ OGame Vue TS ist ein Einzelspieler-Weltraum-Strategiespiel im Browser, inspirier
 
 ### Voraussetzungen
 
-- [Node.js](https://nodejs.org) (Version 18 oder höher empfohlen)
-- [pnpm](https://pnpm.io) (Version 10.13.1 oder höher)
-- [Go](https://golang.org) (Version 1.21 oder höher) (optional)
+- [Node.js](https://nodejs.org) (24+; CI: 26.13.1 LTS, see .node-version)
+- [Bun](https://bun.sh) (Version 1.4.5 oder höher)
+- [Go](https://go.dev) (1.27.4+; optional, see go.mod)
 
 ### Installation
 
@@ -62,14 +62,14 @@ git clone https://github.com/setube/ogame-vue-ts.git
 cd ogame-vue-ts
 
 # Abhängigkeiten installieren
-pnpm install
+bun install --frozen-lockfile
 ```
 
 ### Entwicklung
 
 ```bash
 # Entwicklungsserver starten (läuft auf Port 25121)
-pnpm dev
+bun run dev
 ```
 
 Öffne deinen Browser und besuche `http://localhost:25121`
@@ -78,15 +78,15 @@ pnpm dev
 
 ```bash
 # Anwendung bauen
-pnpm build
+bun run build
 
 # Produktions-Build vorschauen
-pnpm preview
+bun run preview
 ```
 
 ## Datensicherheit
 
-Alle Spieldaten werden automatisch mit AES-Verschlüsselung verschlüsselt, bevor sie im lokalen Speicher des Browsers gespeichert werden. Dein Spielfortschritt ist sicher und privat.
+Spielstände werden vor dem Speichern im Browser mit AES verschlüsselt. Der Schlüssel wird mit dem Client ausgeliefert und bietet daher keinen unabhängigen Schutz vor Zugriff oder Manipulation. Exportiere regelmäßig Sicherungen und veröffentliche keine Zugangsdaten in Spielständen oder Issues. Siehe die [Sicherheitsrichtlinie](../SECURITY.md).
 
 ## Anpassung
 
@@ -95,6 +95,9 @@ Die Anwendung unterstützt vollständige Theme-Anpassung durch Tailwind CSS-Vari
 ## Dokumentation
 
 - [Docker-Bereitstellungsanleitung](DOCKER.md)
+- [Contributing](../CONTRIBUTING.md)
+- [Code of Conduct](../CODE_OF_CONDUCT.md)
+- [Security Policy](../SECURITY.md)
 - [Spielreferenzhandbuch](ogame-reference.md) - Vollständige Daten zu Gebäuden, Technologien, Schiffen, Verteidigung, Offizieren usw.
 
 ## Mitwirken
@@ -105,11 +108,13 @@ Beiträge sind willkommen! Bitte zögere nicht, Issues oder Pull Requests einzur
 
 Dieses Werk ist lizenziert unter der [Creative Commons Namensnennung-Nicht kommerziell 4.0 International Lizenz](https://creativecommons.org/licenses/by-nc/4.0).
 
-### Du darfst:
+### Du darfst
+
 - **Teilen** — das Material in jedwedem Format oder Medium vervielfältigen und weiterverbreiten
 - **Bearbeiten** — das Material remixen, verändern und darauf aufbauen
 
-### Unter folgenden Bedingungen:
+### Unter folgenden Bedingungen
+
 - **Namensnennung** — Du musst angemessene Urheber- und Rechteangaben machen, einen Link zur Lizenz beifügen und angeben, ob Änderungen vorgenommen wurden
 - **Nicht kommerziell** — Du darfst das Material nicht für kommerzielle Zwecke nutzen
 
@@ -124,7 +129,7 @@ Dieses Projekt ist nicht mit Gameforge AG oder dem offiziellen OGame-Spiel verbu
 ---
 
 <div align="center">
-  Mit ❤️ erstellt von <a href="https://github.com/setube">setube</a>
+  Erstellt von <a href="https://github.com/setube">setube</a>
   <br>
   © 2025 - Alle Rechte vorbehalten (außer den durch die CC BY-NC 4.0 Lizenz gewährten Rechten)
 </div>

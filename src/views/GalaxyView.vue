@@ -322,7 +322,7 @@
                         v-if="slot.moon"
                         variant="outline"
                         class="text-xs cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-400 dark:border-slate-600 text-slate-600 dark:text-slate-400 gap-1"
-                        @click.stop="switchToPlanet(slot.moon.id)"
+                        @click.stop="isMyPlanet(slot.moon) ? switchToPlanet(slot.moon.id) : showPlanetActions(slot.moon, 'attack')"
                       >
                         <Moon class="h-3 w-3" />
                         <span>{{ slot.moon.name }}</span>
@@ -590,7 +590,7 @@
                       v-if="slot.moon"
                       variant="outline"
                       class="text-xs cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-400 dark:border-slate-600 text-slate-600 dark:text-slate-400 gap-1"
-                      @click.stop="switchToPlanet(slot.moon.id)"
+                      @click.stop="isMyPlanet(slot.moon) ? switchToPlanet(slot.moon.id) : showPlanetActions(slot.moon, 'attack')"
                     >
                       <Moon class="h-3 w-3" />
                       <span>{{ slot.moon.name }}</span>
@@ -989,7 +989,7 @@
     Navigation,
     Clock,
     AlertTriangle
-  } from 'lucide-vue-next'
+  } from '@lucide/vue'
   import { useRouter, useRoute } from 'vue-router'
   import * as gameLogic from '@/logic/gameLogic'
   import * as moonLogic from '@/logic/moonLogic'
@@ -1036,7 +1036,7 @@
     return npcStore.npcs.find(n => n.id === highlightNpcId.value) || null
   })
 
-  const systemSlots = ref<Array<{ position: number; planet: Planet | null; moon: Planet | null }>>([])
+  const systemSlots = computed(() => getSystemPlanets(currentGalaxy.value, currentSystem.value))
 
   // 获取玩家的母星
   const homePlanet = computed(() => {
@@ -1090,21 +1090,16 @@
 
   const getSystemPlanets = (galaxy: number, system: number): Array<{ position: number; planet: Planet | null; moon: Planet | null }> => {
     const positions = gameLogic.generateSystemPositions(galaxy, system)
+    const allPlanets = [...gameStore.player.planets, ...Object.values(universeStore.planets), ...npcStore.npcs.flatMap(npc => npc.planets)]
     return positions.map(pos => {
-      const key = gameLogic.generatePositionKey(galaxy, system, pos.position)
-      // 先从玩家星球中查找（非月球），再从宇宙地图中查找
-      const planet =
-        gameStore.player.planets.find(
-          p => !p.isMoon && p.position.galaxy === galaxy && p.position.system === system && p.position.position === pos.position
-        ) ||
-        universeStore.planets[key] ||
-        null
+      const planet = allPlanets.find(
+        p => !p.isMoon && p.position.galaxy === galaxy && p.position.system === system && p.position.position === pos.position
+      ) || null
 
       // 查找该位置的月球（如果有星球的话）
       let moon: Planet | null = null
       if (planet) {
-        // 从玩家星球中查找月球
-        moon = gameStore.player.planets.find(p => p.isMoon && p.parentPlanetId === planet.id) || null
+        moon = allPlanets.find(p => p.isMoon && p.parentPlanetId === planet.id && p.ownerId === planet.ownerId) || null
       }
 
       return { position: pos.position, planet, moon }
@@ -1142,7 +1137,6 @@
   const loadSystem = () => {
     currentGalaxy.value = selectedGalaxy.value
     currentSystem.value = selectedSystem.value
-    systemSlots.value = getSystemPlanets(currentGalaxy.value, currentSystem.value)
   }
 
   // 跳转到指定星球的星系
@@ -1151,7 +1145,6 @@
     currentSystem.value = planet.position.system
     selectedGalaxy.value = currentGalaxy.value
     selectedSystem.value = currentSystem.value
-    systemSlots.value = getSystemPlanets(currentGalaxy.value, currentSystem.value)
   }
 
   // 判断是否为我的星球
@@ -1273,7 +1266,7 @@
 
   // 切换到指定星球
   const switchToPlanet = (planetId: string) => {
-    gameStore.currentPlanetId = planetId
+    gameStore.selectPlanet(planetId)
     router.push('/')
   }
 
@@ -1320,6 +1313,7 @@
           galaxy: targetPos.galaxy,
           system: targetPos.system,
           position: targetPos.position,
+          targetIsMoon: planet?.isMoon ? '1' : undefined,
           mission: action === 'gift' ? undefined : action,
           gift: action === 'gift' ? '1' : undefined
         }

@@ -1,6 +1,6 @@
 import type { Planet, Resources, BuildQueueItem } from '@/types/game'
 import { BuildingType, TechnologyType, ShipType, DefenseType } from '@/types/game'
-import { BUILDINGS } from '@/config/gameConfig'
+import { BUILDINGS, BUILDING_TIME_CONFIG } from '@/config/gameConfig'
 import * as pointsLogic from './pointsLogic'
 
 // 用于生成唯一ID的计数器
@@ -38,15 +38,42 @@ export const calculateBuildingTime = (
 ): number => {
   const config = BUILDINGS[buildingType]
   const multiplier = Math.pow(config.costMultiplier, targetLevel - 1)
-  const baseTime = config.baseTime * multiplier
+  const baseTime = Math.min(config.baseTime * multiplier, BUILDING_TIME_CONFIG.maxBaseSeconds)
 
   // 机器人工厂和纳米工厂的加速：建造时间 / (1 + 机器人工厂等级 + 纳米工厂等级 × 2)
   const factorySpeedDivisor = 1 + roboticsFactoryLevel + naniteFactoryLevel * 2
 
   // 指挥官等的百分比加成
-  const speedMultiplier = 1 - buildingSpeedBonus / 100
+  const speedMultiplier = Math.max(0, 1 - buildingSpeedBonus / 100)
 
-  return Math.floor((baseTime / factorySpeedDivisor) * speedMultiplier)
+  return Math.max(1, Math.floor((baseTime / factorySpeedDivisor) * speedMultiplier))
+}
+
+/**
+ * 缩短旧存档中的超长建筑队列，已等待的时间保留，不延长任何已有任务。
+ */
+export const rebalanceLongBuildingQueues = (planet: Planet, buildingSpeedBonus: number = 0): void => {
+  for (const item of planet.buildQueue) {
+    if (item.type !== 'building' && item.type !== 'demolish') continue
+    const oldDuration = (item.endTime - item.startTime) / 1000
+    const maxDuration = BUILDING_TIME_CONFIG.maxBaseSeconds * (item.type === 'demolish' ? 0.5 : 1)
+    if (oldDuration <= maxDuration) continue
+
+    const buildingType = item.itemType as BuildingType
+    if (!BUILDINGS[buildingType]) continue
+    const targetLevel = item.type === 'demolish'
+      ? (item.targetLevel !== undefined ? item.targetLevel + 1 : planet.buildings[buildingType] || 0)
+      : item.targetLevel ?? ((planet.buildings[buildingType] || 0) + 1)
+    const buildingTime = calculateBuildingTime(
+      buildingType,
+      targetLevel,
+      buildingSpeedBonus,
+      planet.buildings[BuildingType.RoboticsFactory] || 0,
+      planet.buildings[BuildingType.NaniteFactory] || 0
+    )
+    const duration = item.type === 'demolish' ? Math.max(1, Math.floor(buildingTime * 0.5)) : buildingTime
+    item.endTime = Math.min(item.endTime, item.startTime + duration * 1000)
+  }
 }
 
 /**
@@ -266,7 +293,7 @@ export const calculateDemolishTime = (
   naniteFactoryLevel: number = 0
 ): number => {
   const buildTime = calculateBuildingTime(buildingType, currentLevel, buildingSpeedBonus, roboticsFactoryLevel, naniteFactoryLevel)
-  return Math.floor(buildTime * 0.5)
+  return Math.max(1, Math.floor(buildTime * 0.5))
 }
 
 /**

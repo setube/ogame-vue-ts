@@ -39,7 +39,7 @@
 
 <script setup lang="ts">
   import { computed } from 'vue'
-  import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
+  import { ChevronLeft, ChevronRight } from '@lucide/vue'
 
   interface Props {
     page: number

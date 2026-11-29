@@ -59,7 +59,7 @@
   import { useI18n } from '@/composables/useI18n'
   import { QuestStatus, type CampaignQuestConfig, type PlayerCampaignProgress } from '@/types/game'
   import { getQuestStatus, calculateQuestProgress } from '@/logic/campaignLogic'
-  import { Lock, Circle, CheckCircle2, Play, Skull, GitBranch } from 'lucide-vue-next'
+  import { Lock, Circle, CheckCircle2, Play, Skull, GitBranch } from '@lucide/vue'
 
   const props = defineProps<{
     quest: CampaignQuestConfig

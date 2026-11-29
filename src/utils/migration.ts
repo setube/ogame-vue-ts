@@ -15,6 +15,7 @@ import type {
 } from '@/types/game'
 import { decryptData, encryptData } from './crypto'
 import { generatePlanetTemperature } from '@/logic/planetLogic'
+import { repairPlayerPlanetState } from '@/logic/planetStateLogic'
 import pkg from '../../package.json'
 
 /**
@@ -62,6 +63,18 @@ interface HasParentPlanetId {
 
 interface HasCurrentPlanetId {
   currentPlanetId?: string
+}
+
+const readPersistedData = <T>(key: string): T | undefined => {
+  const value = localStorage.getItem(key)
+  if (!value) return undefined
+  try {
+    // decryptData reports invalid input and returns {}, so detect plain JSON first.
+    const trimmedValue = value.trimStart()
+    return (trimmedValue.startsWith('{') || trimmedValue.startsWith('[') ? JSON.parse(value) : decryptData(value)) as T
+  } catch {
+    return undefined
+  }
 }
 
 const getPlanetPositionKey = (position: Position): string => {
@@ -539,22 +552,9 @@ export const migrateGameData = (): void => {
     const storageKey = pkg.name
     const universeStorageKey = `${pkg.name}-universe`
 
-    // 读取旧的加密存档
-    const oldEncryptedData = localStorage.getItem(storageKey)
-    if (!oldEncryptedData) return
-
-    // 尝试解密（如果是加密格式）
-    let oldData: MigratableGameData
-    try {
-      oldData = decryptData(oldEncryptedData) as MigratableGameData
-    } catch {
-      // 解密失败，可能是新格式（未加密），直接解析
-      try {
-        oldData = JSON.parse(oldEncryptedData) as MigratableGameData
-      } catch {
-        return // 无法解析，放弃迁移
-      }
-    }
+    // 兼容加密存档和旧版纯 JSON 存档。
+    const oldData = readPersistedData<MigratableGameData>(storageKey)
+    if (!oldData) return
 
     // 标记是否有数据需要保存
     let needsSave = false
@@ -773,12 +773,7 @@ export const migrateGameData = (): void => {
     const existingUniverseData = localStorage.getItem(universeStorageKey)
     if (existingUniverseData) {
       try {
-        let universeData: { planets: Record<string, Planet>; debrisFields: Record<string, DebrisField> }
-        try {
-          universeData = decryptData(existingUniverseData)
-        } catch {
-          universeData = JSON.parse(existingUniverseData)
-        }
+        const universeData = readPersistedData<{ planets: Record<string, Planet>; debrisFields: Record<string, DebrisField> }>(universeStorageKey) || { planets: {}, debrisFields: {} }
 
         let universePlanetMigrated = false
         if (universeData.planets) {
@@ -797,6 +792,21 @@ export const migrateGameData = (): void => {
         console.error('[Migration] Failed to migrate universe planets temperature:', error)
       }
     }
+
+    // 旧版本把攻击 NPC 后生成的月球加入玩家列表；修复归属、孤立月球和失效选择。
+    const npcStorageKey = `${pkg.name}-npcs`
+    const storedNpcData = readPersistedData<{ npcs: NPC[] }>(npcStorageKey)
+    const storedUniverseData = readPersistedData<{ planets: Record<string, Planet>; debrisFields: Record<string, DebrisField> }>(universeStorageKey)
+    const repairNpcs = storedNpcData?.npcs || oldData.npcs || []
+    const repairUniverse = storedUniverseData || { planets: {}, debrisFields: {} }
+    repairUniverse.planets ||= {}
+    const repaired = repairPlayerPlanetState(oldData, repairNpcs, repairUniverse.planets)
+    if (repaired.gameChanged) needsSave = true
+    if (repaired.npcsChanged) {
+      if (storedNpcData) localStorage.setItem(npcStorageKey, encryptData(storedNpcData))
+      else needsSave = true
+    }
+    if (repaired.universeChanged) localStorage.setItem(universeStorageKey, encryptData(repairUniverse))
 
     // 如果有任何数据被修改，保存gameStore数据
     if (needsSave) {

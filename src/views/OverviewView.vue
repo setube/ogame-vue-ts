@@ -258,6 +258,7 @@
   import * as publicLogic from '@/logic/publicLogic'
   import * as resourceLogic from '@/logic/resourceLogic'
   import * as planetLogic from '@/logic/planetLogic'
+  import { getParentPlanet } from '@/logic/planetStateLogic'
 
   const gameStore = useGameStore()
   const { t } = useI18n()
@@ -335,15 +336,16 @@
   // 切换到月球
   const switchToMoon = () => {
     if (moon.value) {
-      gameStore.currentPlanetId = moon.value.id
+      gameStore.selectPlanet(moon.value.id)
     }
   }
 
   // 切换回母星
   const switchToParentPlanet = () => {
-    if (planet.value?.parentPlanetId) {
-      gameStore.currentPlanetId = planet.value.parentPlanetId
-    }
+    if (!planet.value) return
+    const parent = getParentPlanet(planet.value, gameStore.player.planets)
+    if (parent) gameStore.selectPlanet(parent.id)
+    else gameStore.ensureCurrentPlanet()
   }
 
   // 放弃殖民地相关

@@ -45,7 +45,7 @@
   import { useI18n } from '@/composables/useI18n'
   import { useGameConfig } from '@/composables/useGameConfig'
   import { BuildingType, TechnologyType } from '@/types/game'
-  import { Lock, Check, X } from 'lucide-vue-next'
+  import { Lock, Check, X } from '@lucide/vue'
   import { Button } from '@/components/ui/button'
   import {
     AlertDialog,

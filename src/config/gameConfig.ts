@@ -1389,6 +1389,11 @@ export const OFFICERS: Record<OfficerType, OfficerConfig> = {
   }
 }
 
+// 建筑计时与资源成本分开：高等级升级最多等待三天，工厂和军官仍可继续加速。
+export const BUILDING_TIME_CONFIG = {
+  maxBaseSeconds: 3 * 24 * 60 * 60
+}
+
 // 月球配置
 export const MOON_CONFIG = {
   minDebrisField: 100000, // 最小残骸场 (金属+晶体) 100k = 1%概率
@@ -1402,7 +1407,7 @@ export const MOON_CONFIG = {
   baseDiameter: 3000, // 基础直径(km)
   diameterPerChance: 273, // 每1%概率增加的直径(km)，(8944-3476)/20≈273
   jumpGateCooldown: 3600000 // 跳跃门冷却时间(ms) = 1小时 (OGame规则)
-  // 注：月球资源容量与行星相同（基础10000），OGame规则允许资源超过容量存储
+  // 月球没有资源仓库，运输资源不设仓储上限。
 }
 
 // 行星配置

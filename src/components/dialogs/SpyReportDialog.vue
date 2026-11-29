@@ -155,7 +155,7 @@
   import { Badge } from '@/components/ui/badge'
   import ResourceIcon from '@/components/common/ResourceIcon.vue'
   import { formatNumber, formatDate } from '@/utils/format'
-  import { Eye, Globe, Coins, Rocket, Shield, Building } from 'lucide-vue-next'
+  import { Eye, Globe, Coins, Rocket, Shield, Building } from '@lucide/vue'
   import type { SpyReport } from '@/types/game'
 
   const props = defineProps<{

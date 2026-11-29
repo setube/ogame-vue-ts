@@ -57,6 +57,9 @@ export const calculateEnergyProduction = (
  * 计算电量消耗
  */
 export const calculateEnergyConsumption = (planet: Planet): number => {
+  // 月球无法建造电站，设施不依赖行星电网。
+  if (planet.isMoon) return 0
+
   // 资源建筑消耗
   const metalMineLevel = planet.buildings[BuildingType.MetalMine] || 0
   const crystalMineLevel = planet.buildings[BuildingType.CrystalMine] || 0
@@ -209,8 +212,12 @@ export const calculateResourceCapacity = (planet: Planet, storageCapacityBonus: 
 
   const bonus = 1 + (storageCapacityBonus || 0) / 100
 
-  // OGame规则：基础容量10000，资源可以超过容量（只影响生产，不会丢失）
-  // 月球没有矿场，所以超过容量没有影响，玩家可以从行星运输资源到月球
+  // 月球无法建造资源仓库，运输货物不受行星的生产仓储上限限制。
+  if (planet.isMoon) {
+    return { metal: Infinity, crystal: Infinity, deuterium: Infinity, darkMatter: Infinity, energy: 1000 }
+  }
+
+  // 行星资源按对应仓库等级计算容量。
   const baseCapacity = 10000
   const darkMatterBaseCapacity = 1000 // 暗物质基础容量较小
   return {
@@ -805,7 +812,7 @@ export const calculateConsumptionBreakdown = (planet: Planet, resourceSpeed: num
   const sensorPhalanxConsumption = sensorPhalanxLevel * 15 * Math.pow(1.12, sensorPhalanxLevel)
   const jumpGateConsumption = jumpGateLevel * 50 * Math.pow(1.2, jumpGateLevel)
 
-  const speed = resourceSpeed
+  const speed = planet.isMoon ? 0 : resourceSpeed
 
   const total =
     metalConsumption +

@@ -83,7 +83,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Loader2, Trash2 } from 'lucide-vue-next'
+import { Loader2, Trash2 } from '@lucide/vue'
 import {
   type WebDAVConfig,
   type WebDAVFile,
