@@ -9,6 +9,8 @@ export default {
     agreeAndStart: 'Согласиться и начать'
   },
   common: {
+    upgradeRequirements: 'Требования улучшения',
+    nextLevelRequirements: 'Требования для ур. {level}',
     confirm: 'Подтвердить',
     cancel: 'Отмена',
     save: 'Сохранить',
@@ -87,6 +89,7 @@ export default {
     expand: 'Развернуть'
   },
   resources: {
+    depositEfficiency: 'Эффективность месторождения',
     metal: 'Металл',
     crystal: 'Кристалл',
     deuterium: 'Дейтерий',
@@ -134,6 +137,7 @@ export default {
     points: 'Всего очков'
   },
   buildings: {
+    productionContext: 'Расчёт добычи учитывает текущие запасы, энергию, температуру, технологии и бонусы этой планеты.',
     metalMine: 'Рудник металла',
     crystalMine: 'Рудник кристалла',
     deuteriumSynthesizer: 'Синтезатор дейтерия',
@@ -184,7 +188,7 @@ export default {
     depletionTime: 'Расч. истощение',
     depositDepleted: 'Исчерпано',
     depositWarning: 'Внимание: Рудные запасы заканчиваются (ниже 10%)!',
-    depositDepletedMessage: 'Рудные запасы исчерпаны. Производство остановлено.'
+    depositDepletedMessage: 'При истощении сохраняется 20% базовой добычи. Улучшение шахт повышает и этот минимум; восстановление запасов увеличивает эффективность.'
   },
   buildingDescriptions: {
     metalMine: 'Добывает металлические ресурсы',
@@ -371,6 +375,7 @@ export default {
     darkMatterSpecialist: 'Улучшает эффективность сбора тёмной материи'
   },
   queue: {
+    waitingCount: 'Заданий в ожидании: {count}',
     title: 'Активные задачи',
     empty: 'Нет активных очередей',
     buildQueue: 'Очередь строительства',
@@ -460,6 +465,10 @@ export default {
     totalTime: 'Общее время'
   },
   shipyardView: {
+    scrapHint: 'Укажите количество для разбора в карточке корабля. Разбор возвращает 50% стоимости постройки и сразу освобождает место для флота.',
+    confirmScrap: 'Подтвердить разбор кораблей',
+    scrapConfirmation: 'Разобрать {count} ед. {ship}?',
+    scrapCapacityHint: 'Возврат ограничен вместимостью складов этой планеты; излишки будут потеряны.',
     title: 'Верфь',
     fleetStorage: 'Хранилище флота',
     missileAttack: 'Ракетная атака',
@@ -748,6 +757,10 @@ export default {
     phalanxInsufficientDeuterium: 'Недостаточно дейтерия'
   },
   messagesView: {
+    importantNPCMessages: 'События и приглашения',
+    tradeNPCMessages: 'Торговля',
+    allNPCMessages: 'Все',
+    noNPCMessagesInCategory: 'В этой категории нет сообщений',
     title: 'Сообщения',
     battles: 'Битвы',
     spy: 'Разведка',

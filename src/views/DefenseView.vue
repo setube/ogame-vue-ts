@@ -132,14 +132,13 @@
             </Button>
 
             <!-- 添加到等待队列按钮 -->
-            <Button
-              v-if="canAddToWaitingQueue(defenseType)"
+            <WaitingQueueButton
+              :queue="planet.waitingBuildQueue"
+              queue-type="defense"
+              :item-type="defenseType"
+              :can-add="canAddToWaitingQueue(defenseType)"
               @click="handleAddToWaiting(defenseType, $event)"
-              variant="outline"
-              class="w-full"
-            >
-              {{ t('queue.addToWaiting') }}
-            </Button>
+            />
           </div>
         </CardContent>
       </Card>
@@ -175,6 +174,7 @@
   import { Label } from '@/components/ui/label'
   import { Badge } from '@/components/ui/badge'
   import ResourceIcon from '@/components/common/ResourceIcon.vue'
+  import WaitingQueueButton from '@/components/common/WaitingQueueButton.vue'
   import {
     AlertDialog,
     AlertDialogAction,

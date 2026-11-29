@@ -145,9 +145,22 @@
 
       <!-- NPC相关消息（活动、礼物、被拒绝、贸易提议、情报、联合攻击邀请） -->
       <TabsContent value="npc" class="mt-4 space-y-2 pb-20">
+        <div class="flex flex-wrap gap-2" :aria-label="t('messagesView.npc')">
+          <Button
+            v-for="filter in npcMessageFilters"
+            :key="filter.value"
+            :variant="npcMessageFilter === filter.value ? 'default' : 'outline'"
+            class="min-h-11 h-auto whitespace-normal"
+            :aria-pressed="npcMessageFilter === filter.value"
+            @click="setNPCMessageFilter(filter.value)"
+          >
+            {{ filter.label }}
+            <Badge variant="secondary" class="tabular-nums">{{ filter.count }}</Badge>
+          </Button>
+        </div>
         <div v-if="allNPCTabItems.length > 0" class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <p class="text-sm text-muted-foreground" aria-live="polite">
-            {{ t('messagesView.totalNPCMessages', { count: allNPCTabItems.length }) }}
+            {{ t('messagesView.totalNPCMessages', { count: filteredNPCTabItems.length }) }}
           </p>
           <div class="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" class="min-h-11" :aria-pressed="showAllNPCMessages" @click="toggleNPCMessageDisplay">
@@ -176,7 +189,7 @@
           </div>
         </div>
 
-        <section v-if="tradePaymentSummary" aria-labelledby="trade-payment-summary" class="space-y-2 rounded-lg border bg-muted/50 px-4 py-3">
+        <section v-if="npcMessageFilter !== 'important' && tradePaymentSummary" aria-labelledby="trade-payment-summary" class="space-y-2 rounded-lg border bg-muted/50 px-4 py-3">
           <h2 id="trade-payment-summary" class="break-words text-sm font-medium">
             <span class="text-muted-foreground">{{ t('npcBehavior.trade.paymentPlanet') }}</span>
             · {{ tradePaymentSummary.planet.name }}
@@ -197,19 +210,12 @@
         </section>
 
         <Empty
-          v-if="
-            sortedNPCActivityNotifications.length === 0 &&
-            sortedGiftNotifications.length === 0 &&
-            sortedGiftRejectedNotifications.length === 0 &&
-            sortedTradeOffers.length === 0 &&
-            sortedIntelReports.length === 0 &&
-            sortedJointAttackInvites.length === 0
-          "
+          v-if="filteredNPCTabItems.length === 0"
           class="border rounded-lg"
         >
           <EmptyContent>
             <Users class="h-10 w-10 text-muted-foreground" />
-            <EmptyDescription>{{ t('messagesView.noNPCActivity') }}</EmptyDescription>
+            <EmptyDescription>{{ t('messagesView.noNPCMessagesInCategory') }}</EmptyDescription>
           </EmptyContent>
         </Empty>
 
@@ -630,7 +636,8 @@
   import { MissionType } from '@/types/game'
   import { useNPCStore } from '@/stores/npcStore'
   import * as diplomaticLogic from '@/logic/diplomaticLogic'
-  import { clearNPCMessages, getMessagePage } from '@/logic/messageLogic'
+  import { clearNPCMessages, filterNPCMessages, getMessagePage } from '@/logic/messageLogic'
+  import type { NPCMessageFilter } from '@/logic/messageLogic'
   import { calculateActiveBonuses } from '@/logic/officerLogic'
   import { calculateResourceCapacity } from '@/logic/resourceLogic'
   import { toast } from 'vue-sonner'
@@ -641,6 +648,7 @@
   const activeTab = ref<'battles' | 'spy' | 'missions' | 'npc'>('battles')
   const tradeTime = useTimestamp({ scheduler: callback => useIntervalFn(callback, 1000) })
   const showAllNPCMessages = ref(false)
+  const npcMessageFilter = ref<NPCMessageFilter>('important')
   const showClearNPCDialog = ref(false)
 
   // 清空消息功能
@@ -923,9 +931,20 @@
     return [...activities, ...gifts, ...rejections, ...trades, ...intels, ...jointAttacks].sort((a, b) => b.timestamp - a.timestamp)
   })
 
-  const npcTabTotalPages = computed(() => showAllNPCMessages.value ? 1 : Math.ceil(allNPCTabItems.value.length / ITEMS_PER_PAGE))
+  const filteredNPCTabItems = computed(() => filterNPCMessages(allNPCTabItems.value, npcMessageFilter.value))
+  const npcMessageFilters = computed(() => [
+    { value: 'important' as const, label: t('messagesView.importantNPCMessages'), count: filterNPCMessages(allNPCTabItems.value, 'important').length },
+    { value: 'trade' as const, label: t('messagesView.tradeNPCMessages'), count: allTradeOffers.value.length },
+    { value: 'all' as const, label: t('messagesView.allNPCMessages'), count: allNPCTabItems.value.length }
+  ])
+  const setNPCMessageFilter = (filter: NPCMessageFilter) => {
+    npcMessageFilter.value = filter
+    currentPage.value.npc = 1
+  }
+
+  const npcTabTotalPages = computed(() => showAllNPCMessages.value ? 1 : Math.ceil(filteredNPCTabItems.value.length / ITEMS_PER_PAGE))
   const paginatedNPCTabItems = computed(() =>
-    getMessagePage(allNPCTabItems.value, currentPage.value.npc, ITEMS_PER_PAGE, showAllNPCMessages.value)
+    getMessagePage(filteredNPCTabItems.value, currentPage.value.npc, ITEMS_PER_PAGE, showAllNPCMessages.value)
   )
 
   const toggleNPCMessageDisplay = () => {

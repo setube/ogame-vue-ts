@@ -21,7 +21,7 @@
     "dev": "vite --port 25121",
     "typecheck": "vue-tsc -b",
     "test": "bun run test:issues",
-    "test:issues": "node --test --test-concurrency=1 scripts/verify-issue-fixes.mjs scripts/verify-planet-state.mjs scripts/verify-fleet-cargo.mjs scripts/verify-assertions.mjs scripts/verify-battle-worker.mjs scripts/verify-npc-messages.mjs scripts/verify-markdown-safety.mjs",
+    "test:issues": "node --test --test-concurrency=1 scripts/verify-issue-fixes.mjs scripts/verify-planet-state.mjs scripts/verify-fleet-cargo.mjs scripts/verify-assertions.mjs scripts/verify-battle-worker.mjs scripts/verify-npc-messages.mjs scripts/verify-markdown-safety.mjs scripts/verify-save-recovery.mjs scripts/verify-combat-outcomes.mjs scripts/verify-economy-feedback.mjs scripts/verify-player-feedback.mjs scripts/verify-security-dependencies.mjs",
     "build": "bun run typecheck && vite build",
     "build:release": "bun update-build-date.js && bun run build",
     "preview": "vite preview",
@@ -78,6 +78,10 @@
     "vite-plugin-electron-renderer": "^1.0.0",
     "vite-plugin-pwa": "^2.0.0",
     "vue-tsc": "^3.3.14"
+  },
+  "overrides": {
+    "glob@>=9.0.0 <14.0.2": "^14.0.6",
+    "minimatch@>=7.0.0 <11.0.1": "^11.0.9"
   },
   "trustedDependencies": [
     "electron",

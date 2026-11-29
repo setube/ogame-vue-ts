@@ -9,6 +9,8 @@ export default {
     agreeAndStart: 'Aceptar e Iniciar'
   },
   common: {
+    upgradeRequirements: 'Requisitos de mejora',
+    nextLevelRequirements: 'Requisitos para el niv. {level}',
     confirm: 'Confirmar',
     cancel: 'Cancelar',
     save: 'Guardar',
@@ -85,6 +87,7 @@ export default {
     expand: 'Expandir'
   },
   resources: {
+    depositEfficiency: 'Eficiencia del yacimiento',
     metal: 'Metal',
     crystal: 'Cristal',
     deuterium: 'Deuterio',
@@ -132,6 +135,7 @@ export default {
     points: 'Puntos Totales'
   },
   buildings: {
+    productionContext: 'La producción estimada considera los depósitos, la energía, la temperatura, las tecnologías y las bonificaciones actuales de este planeta.',
     metalMine: 'Mina de Metal',
     crystalMine: 'Mina de Cristal',
     deuteriumSynthesizer: 'Sintetizador de Deuterio',
@@ -179,7 +183,7 @@ export default {
     depletionTime: 'Agotamiento Est.',
     depositDepleted: 'Agotado',
     depositWarning: '¡Advertencia: Los depósitos de mineral se están agotando (por debajo del 10%)!',
-    depositDepletedMessage: 'Los depósitos de mineral se han agotado. La producción se ha detenido.'
+    depositDepletedMessage: 'Los yacimientos agotados conservan el 20% de la producción base. Mejorar las minas aumenta este mínimo; recuperar los depósitos mejora la eficiencia.'
   },
   buildingDescriptions: {
     metalMine: 'Extrae recursos de metal',
@@ -362,6 +366,7 @@ export default {
     darkMatterSpecialist: 'Mejora la eficiencia de recolección de materia oscura'
   },
   queue: {
+    waitingCount: '{count} tareas en espera',
     title: 'Tareas Activas',
     empty: 'No hay colas activas',
     buildQueueBonus: 'Cola de Construcción',
@@ -448,6 +453,10 @@ export default {
     totalTime: 'Tiempo Total'
   },
   shipyardView: {
+    scrapHint: 'Ingresa la cantidad a desguazar en la tarjeta de la nave. El desguace devuelve el 50% de sus recursos de construcción y libera espacio de flota de inmediato.',
+    confirmScrap: 'Confirmar desguace',
+    scrapConfirmation: '¿Desguazar {count} unidades de {ship}?',
+    scrapCapacityHint: 'El reembolso está limitado por el almacenamiento de este planeta; el excedente se pierde.',
     title: 'Astillero',
     fleetStorage: 'Almacenamiento de Flota',
     attack: 'Ataque',
@@ -739,6 +748,10 @@ export default {
     missileLaunched: 'Misil lanzado'
   },
   messagesView: {
+    importantNPCMessages: 'Actividad e invitaciones',
+    tradeNPCMessages: 'Comercio',
+    allNPCMessages: 'Todos',
+    noNPCMessagesInCategory: 'No hay mensajes en esta categoría',
     title: 'Mensajes',
     battles: 'Batallas',
     spy: 'Espionaje',

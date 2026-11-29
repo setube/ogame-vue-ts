@@ -14,6 +14,7 @@ import * as officerLogic from './officerLogic'
 import * as buildingValidation from './buildingValidation'
 import * as researchValidation from './researchValidation'
 import * as shipValidation from './shipValidation'
+import { BUILDINGS, TECHNOLOGIES } from '@/config/gameConfig'
 
 /**
  * 获取等待队列最大容量
@@ -60,14 +61,15 @@ export const createDemolishWaitingItem = (buildingType: BuildingType, targetLeve
 /**
  * 创建科技等待队列项
  */
-export const createResearchWaitingItem = (techType: TechnologyType, targetLevel: number): WaitingQueueItem => {
+export const createResearchWaitingItem = (techType: TechnologyType, targetLevel: number, planetId?: string): WaitingQueueItem => {
   return {
     id: `waiting_tech_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
     type: 'technology',
     itemType: techType,
     targetLevel,
     priority: Date.now(),
-    addedTime: Date.now()
+    addedTime: Date.now(),
+    planetId
   }
 }
 
@@ -145,6 +147,16 @@ export const canAddToBuildWaitingQueue = (
   if (waitingQueue.length >= maxQueue) {
     return { canAdd: false, reason: 'errors.waitingQueueFull' }
   }
+  if (item.type === 'building') {
+    const config = BUILDINGS[item.itemType as BuildingType]
+    const maxLevel = config?.maxLevel
+    if (!config || !Number.isSafeInteger(item.targetLevel) || (item.targetLevel ?? 0) <= 0) {
+      return { canAdd: false, reason: 'errors.invalidQuantity' }
+    }
+    if (maxLevel !== undefined && (item.targetLevel ?? 0) > maxLevel) {
+      return { canAdd: false, reason: 'buildingsView.maxLevelReached' }
+    }
+  }
 
   // 建筑允许多次排队（比如金属矿升级到2、3、4、5级）
   // 拆除类型：不允许重复排队
@@ -163,12 +175,19 @@ export const canAddToBuildWaitingQueue = (
 /**
  * 检查是否可以添加到研究等待队列
  */
-export const canAddToResearchWaitingQueue = (player: Player, _item: WaitingQueueItem): { canAdd: boolean; reason?: string } => {
+export const canAddToResearchWaitingQueue = (player: Player, item: WaitingQueueItem): { canAdd: boolean; reason?: string } => {
   const maxQueue = getMaxResearchWaitingQueue(player.technologies)
   const waitingQueue = player.waitingResearchQueue || []
 
   if (waitingQueue.length >= maxQueue) {
     return { canAdd: false, reason: 'errors.waitingQueueFull' }
+  }
+  const config = TECHNOLOGIES[item.itemType as TechnologyType]
+  if (item.type !== 'technology' || !config || !Number.isSafeInteger(item.targetLevel) || (item.targetLevel ?? 0) <= 0) {
+    return { canAdd: false, reason: 'errors.invalidQuantity' }
+  }
+  if (config.maxLevel !== undefined && (item.targetLevel ?? 0) > config.maxLevel) {
+    return { canAdd: false, reason: 'researchView.maxLevelReached' }
   }
 
   // 科技允许多次排队（比如能源技术升级到2、3、4、5级）
@@ -316,12 +335,26 @@ export const processResearchWaitingQueue = (
     if (player.researchQueue.length >= maxResearchQueue) break
 
     if (waitingItem.type === 'technology') {
-      const result = tryExecuteResearchWaitingItem(currentPlanet, waitingItem, player, officers)
-      if (result.success && result.queueItem) {
-        player.researchQueue.push(result.queueItem)
+      const currentLevel = player.technologies[waitingItem.itemType as TechnologyType] || 0
+      if (waitingItem.targetLevel !== undefined && currentLevel >= waitingItem.targetLevel) {
+        // 已由其它途径完成的旧等待项只清理，不再次扣费。
         removeFromResearchWaitingQueue(player, waitingItem.id)
-        executed.push(waitingItem)
-        messages.push(result.message || '')
+        continue
+      }
+      // 新任务绑定来源星球；旧存档可在具备条件和资源的实验室间回退。
+      const sourcePlanets = waitingItem.planetId
+        ? player.planets.filter(planet => planet.id === waitingItem.planetId)
+        : [currentPlanet, ...player.planets.filter(planet => planet.id !== currentPlanet.id)]
+      for (const sourcePlanet of sourcePlanets) {
+        if (sourcePlanet.isMoon || !(sourcePlanet.buildings[BuildingType.ResearchLab] > 0)) continue
+        const result = tryExecuteResearchWaitingItem(sourcePlanet, waitingItem, player, officers)
+        if (result.success && result.queueItem) {
+          player.researchQueue.push(result.queueItem)
+          removeFromResearchWaitingQueue(player, waitingItem.id)
+          executed.push(waitingItem)
+          messages.push(result.message || '')
+          break
+        }
       }
     }
   }
@@ -339,8 +372,9 @@ const tryExecuteBuildingWaitingItem = (
   officers: Record<OfficerType, Officer>
 ): { success: boolean; queueItem?: BuildQueueItem; message?: string } => {
   const buildingType = item.itemType as BuildingType
-  const currentLevel = planet.buildings[buildingType] || 0
-  const waitingTargetLevel = item.targetLevel || currentLevel + 1
+  if (!BUILDINGS[buildingType]) return { success: false, message: 'errors.requirementsNotMet' }
+  const currentLevel = planet.buildings[buildingType] ?? 0
+  const waitingTargetLevel = item.targetLevel ?? currentLevel + 1
 
   // 检查目标等级是否仍然正确（可能在等待期间已经升级了）
   if (currentLevel >= waitingTargetLevel) {
@@ -349,17 +383,13 @@ const tryExecuteBuildingWaitingItem = (
 
   // 实际执行的目标等级是当前等级+1
   const actualTargetLevel = currentLevel + 1
+  if (!Number.isSafeInteger(waitingTargetLevel) || waitingTargetLevel !== actualTargetLevel) {
+    return { success: false, message: 'errors.requirementsNotMet' }
+  }
 
   // 验证升级条件
-  // 跳过以下错误，因为它们不影响下一级升级：
-  // - buildQueueFull: 我们已经在外层检查了
-  // - buildingAlreadyInQueue: 同一建筑可能在队列中（等待前一级完成）
-  // - insufficientResources: 我们会在下面单独检查实际需要的资源
   const validation = buildingValidation.validateBuildingUpgrade(planet, buildingType, technologies, officers)
-  if (!validation.valid &&
-      validation.reason !== 'errors.buildQueueFull' &&
-      validation.reason !== 'errors.buildingAlreadyInQueue' &&
-      validation.reason !== 'errors.insufficientResources') {
+  if (!validation.valid) {
     return { success: false, message: validation.reason }
   }
 
@@ -430,7 +460,7 @@ const tryExecuteShipWaitingItem = (
   officers: Record<OfficerType, Officer>
 ): { success: boolean; queueItem?: BuildQueueItem; message?: string } => {
   const shipType = item.itemType as ShipType
-  const quantity = item.quantity || 1
+  const quantity = item.quantity ?? 1
 
   // 验证建造条件
   const validation = shipValidation.validateShipBuild(planet, shipType, quantity, technologies)
@@ -453,7 +483,7 @@ const tryExecuteDefenseWaitingItem = (
   officers: Record<OfficerType, Officer>
 ): { success: boolean; queueItem?: BuildQueueItem; message?: string } => {
   const defenseType = item.itemType as DefenseType
-  const quantity = item.quantity || 1
+  const quantity = item.quantity ?? 1
 
   // 验证建造条件
   const validation = shipValidation.validateDefenseBuild(planet, defenseType, quantity, technologies)
@@ -476,8 +506,9 @@ const tryExecuteResearchWaitingItem = (
   officers: Record<OfficerType, Officer>
 ): { success: boolean; queueItem?: BuildQueueItem; message?: string } => {
   const techType = item.itemType as TechnologyType
-  const currentLevel = player.technologies[techType] || 0
-  const waitingTargetLevel = item.targetLevel || currentLevel + 1
+  if (!TECHNOLOGIES[techType]) return { success: false, message: 'errors.requirementsNotMet' }
+  const currentLevel = player.technologies[techType] ?? 0
+  const waitingTargetLevel = item.targetLevel ?? currentLevel + 1
 
   // 检查目标等级是否仍然正确
   if (currentLevel >= waitingTargetLevel) {
@@ -486,17 +517,13 @@ const tryExecuteResearchWaitingItem = (
 
   // 实际执行的目标等级是当前等级+1
   const actualTargetLevel = currentLevel + 1
+  if (!Number.isSafeInteger(waitingTargetLevel) || waitingTargetLevel !== actualTargetLevel) {
+    return { success: false, message: 'errors.requirementsNotMet' }
+  }
 
   // 验证研究条件
-  // 跳过以下错误：
-  // - researchQueueFull: 我们已经在外层检查了
-  // - technologyAlreadyInQueue: 同一科技可能在队列中（等待前一级完成）
-  // - insufficientResources: 我们会在下面单独检查实际需要的资源
   const validation = researchValidation.validateTechnologyResearch(planet, techType, player.technologies, player.researchQueue)
-  if (!validation.valid &&
-      validation.reason !== 'errors.researchQueueFull' &&
-      validation.reason !== 'errors.technologyAlreadyInQueue' &&
-      validation.reason !== 'errors.insufficientResources') {
+  if (!validation.valid) {
     return { success: false, message: validation.reason }
   }
 
@@ -514,7 +541,7 @@ const tryExecuteResearchWaitingItem = (
   }
 
   // 执行研究
-  const result = researchValidation.executeTechnologyResearch(planet, techType, currentLevel, officers, player.technologies)
+  const result = researchValidation.executeTechnologyResearch(planet, techType, currentLevel, officers, player.technologies, player.planets)
   return { success: true, queueItem: result.queueItem, message: 'queue.movedToQueue' }
 }
 
@@ -533,7 +560,7 @@ export const processAllWaitingQueues = (player: Player, _now: number): { execute
   }
 
   // 处理研究等待队列（使用第一个有研究实验室的星球）
-  const labPlanet = player.planets.find(p => (p.buildings[BuildingType.ResearchLab] || 0) > 0)
+  const labPlanet = player.planets.find(p => !p.isMoon && (p.buildings[BuildingType.ResearchLab] || 0) > 0)
   if (labPlanet) {
     const result = processResearchWaitingQueue(player, labPlanet, player.officers)
     allExecuted.push(...result.executed)

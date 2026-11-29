@@ -381,7 +381,7 @@ export const shouldNPCAttackPlayer = (npc: NPC, player: Player, currentTime: num
   }
 
   // 必须有侦查报告才能攻击
-  if (!npc.playerSpyReports || Object.keys(npc.playerSpyReports).length === 0) {
+  if (!Object.values(npc.playerSpyReports || {}).some(report => isUsableCombatReport(report, currentTime) && report.targetPlayerId === player.id)) {
     return false
   }
 
@@ -907,11 +907,24 @@ export const processNPCSpyArrival = (
   return { spiedNotification, spyReport }
 }
 
+// Missing intelligence is not evidence of an empty planet. Re-scout instead
+// of repeatedly sending fleets against an unknown or obsolete defense snapshot.
+const SPY_REPORT_MAX_AGE = 15 * 60 * 1000
+const isUsableCombatReport = (report: SpyReport | undefined, currentTime: number = Date.now()): report is SpyReport =>
+  !!report && !!report.fleet && !!report.defense && Number.isFinite(report.timestamp) &&
+  report.timestamp <= currentTime && currentTime - report.timestamp <= SPY_REPORT_MAX_AGE
+
+const getCombatReport = (npc: NPC, target: Planet): SpyReport | undefined => {
+  const report = npc.playerSpyReports?.[target.id]
+  return isUsableCombatReport(report) && report.targetPlanetId === target.id && report.targetPlayerId === target.ownerId
+    ? report : undefined
+}
+
 /**
  * 计算舰队的战斗力
  * 使用 attack + shield + armor 作为单位战斗力
  */
-const calculateFleetCombatPower = (fleet: Partial<Fleet> | undefined): number => {
+const calculateFleetCombatPower = (fleet: Partial<Fleet> | undefined, technologies: Partial<Record<TechnologyType, number>> = {}): number => {
   if (!fleet) return 0
   let power = 0
   for (const [shipType, count] of Object.entries(fleet)) {
@@ -919,7 +932,9 @@ const calculateFleetCombatPower = (fleet: Partial<Fleet> | undefined): number =>
       const config = SHIPS[shipType as ShipType]
       if (config) {
         // 战斗力 = (攻击力 + 护盾 + 装甲) * 数量
-        power += (config.attack + config.shield + config.armor) * count
+        power += (config.attack * (1 + (technologies[TechnologyType.WeaponsTechnology] || 0) * 0.1) +
+          config.shield * (1 + (technologies[TechnologyType.ShieldingTechnology] || 0) * 0.1) +
+          config.armor * (1 + (technologies[TechnologyType.ArmourTechnology] || 0) * 0.1)) * count
       }
     }
   }
@@ -929,7 +944,7 @@ const calculateFleetCombatPower = (fleet: Partial<Fleet> | undefined): number =>
 /**
  * 计算防御设施的战斗力
  */
-const calculateDefenseCombatPower = (defense: Partial<Record<DefenseType, number>> | undefined): number => {
+const calculateDefenseCombatPower = (defense: Partial<Record<DefenseType, number>> | undefined, technologies: Partial<Record<TechnologyType, number>> = {}): number => {
   if (!defense) return 0
   let power = 0
   for (const [defenseType, count] of Object.entries(defense)) {
@@ -937,7 +952,9 @@ const calculateDefenseCombatPower = (defense: Partial<Record<DefenseType, number
       const config = DEFENSES[defenseType as DefenseType]
       if (config) {
         // 战斗力 = (攻击力 + 护盾 + 装甲) * 数量
-        power += (config.attack + config.shield + config.armor) * count
+        power += (config.attack * (1 + (technologies[TechnologyType.WeaponsTechnology] || 0) * 0.1) +
+          config.shield * (1 + (technologies[TechnologyType.ShieldingTechnology] || 0) * 0.1) +
+          config.armor * (1 + (technologies[TechnologyType.ArmourTechnology] || 0) * 0.1)) * count
       }
     }
   }
@@ -948,10 +965,15 @@ const calculateDefenseCombatPower = (defense: Partial<Record<DefenseType, number
  * 评估NPC是否能赢得战斗
  * 返回NPC战斗力与敌方战斗力的比值
  */
-export const evaluateWinProbability = (npcFleet: Partial<Fleet>, spyReport: SpyReport): number => {
-  const npcPower = calculateFleetCombatPower(npcFleet)
-  const enemyFleetPower = calculateFleetCombatPower(spyReport.fleet)
-  const enemyDefensePower = calculateDefenseCombatPower(spyReport.defense)
+export const evaluateWinProbability = (
+  npcFleet: Partial<Fleet>, spyReport: SpyReport, technologies: Partial<Record<TechnologyType, number>> = {}
+): number => {
+  if (!isUsableCombatReport(spyReport)) return 0
+  const npcPower = calculateFleetCombatPower(npcFleet, technologies)
+  if (npcPower <= 0) return 0
+  const enemyTechnologies = spyReport.technologies || technologies
+  const enemyFleetPower = calculateFleetCombatPower(spyReport.fleet, enemyTechnologies)
+  const enemyDefensePower = calculateDefenseCombatPower(spyReport.defense, enemyTechnologies)
   const totalEnemyPower = enemyFleetPower + enemyDefensePower
 
   // 如果敌方没有防御力，返回无限大（可以攻击）
@@ -964,11 +986,8 @@ export const evaluateWinProbability = (npcFleet: Partial<Fleet>, spyReport: SpyR
  * 决定NPC攻击舰队组成
  * 基于侦查报告和NPC实力，只有当有合理胜算时才攻击
  */
-const decideAttackFleet = (_npc: NPC, npcPlanet: Planet, spyReport: SpyReport, config: DynamicBehaviorConfig): Partial<Fleet> | null => {
-  // 计算敌方总战斗力
-  const enemyFleetPower = calculateFleetCombatPower(spyReport.fleet)
-  const enemyDefensePower = calculateDefenseCombatPower(spyReport.defense)
-  const totalEnemyPower = enemyFleetPower + enemyDefensePower
+const decideAttackFleet = (npc: NPC, npcPlanet: Planet, spyReport: SpyReport, config: DynamicBehaviorConfig): Partial<Fleet> | null => {
+  if (!isUsableCombatReport(spyReport)) return null
 
   // 先计算可用的攻击舰队
   const attackFleet: Partial<Fleet> = {}
@@ -1001,16 +1020,7 @@ const decideAttackFleet = (_npc: NPC, npcPlanet: Planet, spyReport: SpyReport, c
     return null
   }
 
-  // 计算NPC舰队战斗力
-  const npcPower = calculateFleetCombatPower(attackFleet)
-
-  // 如果敌方有防御力，检查是否有足够的胜算
-  // 要求NPC战斗力至少是敌方的1.2倍才会发动攻击（确保有较大胜算）
-  const MIN_WIN_RATIO = 1.2
-  if (totalEnemyPower > 0 && npcPower < totalEnemyPower * MIN_WIN_RATIO) {
-    // NPC战斗力不足，不发动攻击
-    return null
-  }
+  if (evaluateWinProbability(attackFleet, spyReport, npc.technologies) < 1.2) return null
 
   return attackFleet
 }
@@ -1024,6 +1034,9 @@ export const createNPCAttackMission = (
   spyReport: SpyReport,
   config: DynamicBehaviorConfig
 ): FleetMission | null => {
+  if (!isUsableCombatReport(spyReport) || spyReport.targetPlanetId !== targetPlanet.id ||
+    spyReport.targetPlayerId !== targetPlanet.ownerId || targetPlanet.ownerId === npc.id) return null
+
   // 选择NPC的最佳星球作为起点
   const npcPlanet = selectBestNPCPlanet(npc, targetPlanet.position)
   if (!npcPlanet) {
@@ -1192,7 +1205,7 @@ export const updateNPCBehavior = (
     // 检查是否有最近的侦查报告
     if (npc.playerSpyReports && Object.keys(npc.playerSpyReports).length > 0) {
       // 选择一个侦查过的星球进行攻击
-      const spyReports = Object.values(npc.playerSpyReports)
+      const spyReports = Object.values(npc.playerSpyReports).filter(report => isUsableCombatReport(report, currentTime))
       const recentReport = spyReports[Math.floor(Math.random() * spyReports.length)]
 
       // 确保找到了侦查报告
@@ -1303,7 +1316,7 @@ export const updateNPCBehaviorWithLimit = (
   // 4. 检查是否应该攻击玩家（受攻击并发限制）
   if (activeAttackMissions < config.maxConcurrentAttackMissions && shouldNPCAttackPlayer(npc, player, currentTime, config)) {
     if (npc.playerSpyReports && Object.keys(npc.playerSpyReports).length > 0) {
-      const spyReports = Object.values(npc.playerSpyReports)
+      const spyReports = Object.values(npc.playerSpyReports).filter(report => isUsableCombatReport(report, currentTime))
       const recentReport = spyReports[Math.floor(Math.random() * spyReports.length)]
 
       if (recentReport) {
@@ -1580,6 +1593,7 @@ export const createNPCRecycleMission = (npc: NPC, debris: DebrisField, player: P
   let minDistance = Infinity
 
   for (const npcPlanet of npc.planets) {
+    if ((npcPlanet.fleet[ShipType.Recycler] || 0) <= 0) continue
     if (npcPlanet.position.galaxy === debris.position.galaxy && npcPlanet.position.system === debris.position.system) {
       const distance = Math.abs(npcPlanet.position.position - debris.position.position)
       if (distance < minDistance) {
@@ -1607,7 +1621,10 @@ export const createNPCRecycleMission = (npc: NPC, debris: DebrisField, player: P
   if (playerPlanetAtDebris) {
     // 计算玩家星球的总防御数量
     const totalDefense = Object.values(playerPlanetAtDebris.defense || {}).reduce((sum, count) => sum + (count || 0), 0)
-    if (totalDefense > 0) {
+    const armedFleet = Object.entries(playerPlanetAtDebris.fleet || {}).some(
+      ([type, count]) => (count || 0) > 0 && (SHIPS[type as ShipType]?.attack || 0) > 0
+    )
+    if (totalDefense > 0 || armedFleet) {
       return null // 玩家有防御，不派纯回收船去送死
     }
   }
@@ -1620,6 +1637,7 @@ export const createNPCRecycleMission = (npc: NPC, debris: DebrisField, player: P
 
   // 计算需要多少回收船（每艘回收船容量20000）
   const totalDebris = debris.resources.metal + debris.resources.crystal
+  if (totalDebris <= 0) return null
   const recyclersNeeded = Math.min(Math.ceil(totalDebris / 20000), recyclers)
 
   // 创建回收舰队
@@ -1790,7 +1808,9 @@ export const createNPCRevengeMission = (npc: NPC, allPlanets: Planet[], config: 
   // 反击时派出更多舰队（基础多50%，根据 AI 类型调整）
   // 防守型/侵略型反击更猛烈
   const revengeMultiplier = 1.5 * aiModifier.revengeMultiplier
-  const revengeFleet = decideAttackFleet(npc, npcPlanet, {} as SpyReport, {
+  const spyReport = getCombatReport(npc, targetPlanet)
+  if (!spyReport) return null
+  const revengeFleet = decideAttackFleet(npc, npcPlanet, spyReport, {
     ...config,
     attackFleetSizeRatio: Math.min(1.0, config.attackFleetSizeRatio * revengeMultiplier)
   })
@@ -2141,6 +2161,11 @@ export const createHarassmentMission = (
     }
   }
 
+  if (missionType === MissionType.Attack) {
+    const spyReport = getCombatReport(npc, targetPlanet)
+    if (!spyReport || evaluateWinProbability(fleet, spyReport, npc.technologies) < 1.2) return null
+  }
+
   // 从NPC星球扣除舰队
   for (const [shipType, count] of Object.entries(fleet)) {
     npcPlanet.fleet[shipType as ShipType] = (npcPlanet.fleet[shipType as ShipType] || 0) - (count as number)
@@ -2273,6 +2298,7 @@ export const initiateSiege = (
 
   const missions: FleetMission[] = []
   const participantNpcIds: string[] = []
+  const missionOwners: Array<{ npc: NPC; planet: Planet }> = []
 
   // 为每个NPC创建攻击任务
   for (const npc of eligibleNpcs) {
@@ -2306,10 +2332,8 @@ export const initiateSiege = (
 
     if (!hasShips) continue
 
-    // 从NPC星球扣除舰队
-    for (const [shipType, count] of Object.entries(siegeFleet)) {
-      npcPlanet.fleet[shipType as ShipType] = (npcPlanet.fleet[shipType as ShipType] || 0) - (count as number)
-    }
+    const spyReport = getCombatReport(npc, targetPlanet)
+    if (!spyReport || evaluateWinProbability(siegeFleet, spyReport, npc.technologies) < 1.2) continue
 
     // 计算随机偏移的到达时间（在协调窗口内）
     const arrivalOffset = Math.random() * coordWindow
@@ -2337,15 +2361,7 @@ export const initiateSiege = (
       status: 'outbound'
     }
 
-    // 更新NPC的围攻时间
-    ;(npc as any).lastSiegeTime = now
-
-    // 添加到NPC任务列表
-    if (!npc.fleetMissions) {
-      npc.fleetMissions = []
-    }
-    npc.fleetMissions.push(mission)
-
+    missionOwners.push({ npc, planet: npcPlanet })
     missions.push(mission)
     participantNpcIds.push(npc.id)
   }
@@ -2354,10 +2370,22 @@ export const initiateSiege = (
     return null // 没有足够的NPC成功发起围攻
   }
 
+  // Validate every participant before deducting a single ship. A failed
+  // coalition must not leave invisible partial attacks or fleet losses behind.
+  missions.forEach((mission, index) => {
+    const owner = missionOwners[index]!
+    for (const [type, count] of Object.entries(mission.fleet)) {
+      owner.planet.fleet[type as ShipType] = (owner.planet.fleet[type as ShipType] || 0) - count
+    }
+    ;(owner.npc as any).lastSiegeTime = now
+    owner.npc.fleetMissions ??= []
+    owner.npc.fleetMissions.push(mission)
+  })
+
   const coordination: SiegeCoordination = {
     targetPlanetId: targetPlanet.id,
     targetPosition: targetPlanet.position,
-    coordinatorNpcId: eligibleNpcs[0]?.id || '',
+    coordinatorNpcId: participantNpcIds[0] || '',
     participantNpcIds,
     arrivalTime: baseArrivalTime,
     startedAt: now
@@ -2440,6 +2468,9 @@ export const executeEscalatedRevenge = (
   if (!hasShips) {
     return null
   }
+
+  const spyReport = getCombatReport(npc, targetPlanet)
+  if (!spyReport || evaluateWinProbability(revengeFleet, spyReport, npc.technologies) < 1.2) return null
 
   // 从NPC星球扣除舰队
   for (const [shipType, count] of Object.entries(revengeFleet)) {
@@ -2556,6 +2587,11 @@ export const callAlliesForRevenge = (
     }
 
     if (!hasShips) continue
+
+    // An ally may use the caller's current reconnaissance, but never a fake
+    // empty report that makes a strong player appear defenseless.
+    const spyReport = getCombatReport(allyNpc, targetPlanet) || getCombatReport(npc, targetPlanet)
+    if (!spyReport || evaluateWinProbability(allyFleet, spyReport, allyNpc.technologies) < 1.2) continue
 
     // 从盟友星球扣除舰队
     for (const [shipType, count] of Object.entries(allyFleet)) {
@@ -3709,6 +3745,12 @@ export const checkAllyMutualDefense = (
     }
 
     if (!hasShips) continue
+
+    // This is a counterattack at the player's planet, not a station mission.
+    // Allied anger must not bypass the same reconnaissance and survival checks
+    // used for ordinary attacks; allies may share their recent intelligence.
+    const spyReport = getCombatReport(allyNpc, attackerPlanet) || getCombatReport(attackedNpc, attackerPlanet)
+    if (!spyReport || evaluateWinProbability(defenseFleet, spyReport, allyNpc.technologies) < 1.2) continue
 
     // 从盟友星球扣除舰队
     for (const [shipType, count] of Object.entries(defenseFleet)) {

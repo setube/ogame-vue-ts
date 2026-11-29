@@ -1,5 +1,11 @@
 import type { Player } from '@/types/game'
 
+export type NPCMessageFilter = 'important' | 'trade' | 'all'
+
+/** Apply inbox categories before pagination so trade cannot push invitations out of view. */
+export const filterNPCMessages = <T extends { type: string }>(items: readonly T[], filter: NPCMessageFilter): T[] =>
+  items.filter(item => filter === 'all' || (filter === 'trade' ? item.type === 'trade' : item.type !== 'trade'))
+
 /** Delete the six NPC inbox categories without accepting or rejecting their contents. */
 export const clearNPCMessages = (player: Player): void => {
   player.npcActivityNotifications = []

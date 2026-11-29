@@ -15,7 +15,8 @@ import type {
 } from '@/types/game'
 import { decryptData, encryptData } from './crypto'
 import { generatePlanetTemperature } from '@/logic/planetLogic'
-import { repairPlayerPlanetState } from '@/logic/planetStateLogic'
+import { repairPlanetData, repairPlayerPlanetState } from '@/logic/planetStateLogic'
+import { repairSavedGameClock } from '@/logic/gameClockLogic'
 import pkg from '../../package.json'
 
 /**
@@ -24,8 +25,8 @@ import pkg from '../../package.json'
  */
 
 type PlanetKind = 'planet' | 'moon'
-type RemappedPlanetEntry = { newId: string; name: string }
-type DuplicatePlanetKindMap = Map<PlanetKind, RemappedPlanetEntry>
+type RemappedPlanetEntry = { newId: string; name: string; kind: PlanetKind }
+type DuplicatePlanetKindMap = Map<string, RemappedPlanetEntry>
 type DuplicatePlanetPositionMap = Map<string, DuplicatePlanetKindMap>
 
 // oldPlanetId -> position -> planet/moon -> remapped target
@@ -36,6 +37,7 @@ interface MigratablePlayer extends Player {
 }
 
 interface MigratableGameData {
+  gameTime?: number
   currentPlanetId?: string
   player?: MigratablePlayer
   npcs?: NPC[]
@@ -78,18 +80,14 @@ const readPersistedData = <T>(key: string): T | undefined => {
 }
 
 const getPlanetPositionKey = (position: Position): string => {
-  return `${position.galaxy}:${position.system}:${position.position}`
+  return `${position?.galaxy}:${position?.system}:${position?.position}`
 }
 
 const getPlanetKindKey = (isMoon?: boolean): PlanetKind => {
   return isMoon ? 'moon' : 'planet'
 }
 
-const getPlanetEntriesFor = (
-  planetId: string,
-  idMap: DuplicatePlanetIdMap,
-  position?: Position
-): DuplicatePlanetKindMap | undefined => {
+const getPlanetEntriesFor = (planetId: string, idMap: DuplicatePlanetIdMap, position?: Position): DuplicatePlanetKindMap | undefined => {
   if (!position) return undefined
 
   return idMap.get(planetId)?.get(getPlanetPositionKey(position))
@@ -145,14 +143,21 @@ const buildDuplicatePlanetIdMap = (player: Player): DuplicatePlanetIdMap => {
   })
 
   const idMap: DuplicatePlanetIdMap = new Map()
+  const usedIds = new Set(player.planets.map(planet => planet.id))
 
   planetsByOriginalId.forEach((planets, originalId) => {
     if (planets.length <= 1) return
 
     planets.forEach((planet, index) => {
-      if (index === 0) return
-
-      const newId = `${originalId}_${Math.random().toString(36).substring(2, 9)}`
+      // Deterministic, collision-checked recovery also works when the clock/random source repeats.
+      let newId = originalId
+      if (index !== 0) {
+        const base = `${originalId}_recovered_${getPlanetPositionKey(planet.position)}_${getPlanetKindKey(planet.isMoon)}`
+        newId = base
+        let suffix = 1
+        while (usedIds.has(newId)) newId = `${base}_${suffix++}`
+        usedIds.add(newId)
+      }
       const positionKey = getPlanetPositionKey(planet.position)
 
       let byPosition = idMap.get(originalId)
@@ -167,9 +172,10 @@ const buildDuplicatePlanetIdMap = (player: Player): DuplicatePlanetIdMap => {
         byPosition.set(positionKey, byKind)
       }
 
-      byKind.set(getPlanetKindKey(planet.isMoon), {
+      byKind.set(newId, {
         newId,
-        name: planet.name
+        name: planet.name,
+        kind: getPlanetKindKey(planet.isMoon)
       })
 
       planet.id = newId
@@ -195,7 +201,8 @@ const resolveRemappedPlanetId = (
 
     // 只有在位置或名称足够区分目标时才重写引用，避免把旧引用误指到错误星球
     if (context.isMoon !== undefined) {
-      return byKind.get(getPlanetKindKey(context.isMoon))?.newId
+      const candidates = Array.from(byKind.values()).filter(entry => entry.kind === getPlanetKindKey(context.isMoon))
+      return (getUniqueEntryByName(candidates, context.planetName) || (candidates.length === 1 ? candidates[0] : undefined))?.newId
     }
 
     const matchedByName = getUniqueEntryByName(byKind.values(), context.planetName)
@@ -226,11 +233,7 @@ const getUpdatedPlanetId = (
   return remappedPlanetId
 }
 
-const updateTargetPlanetId = (
-  target: HasTargetPlanetId,
-  idMap: DuplicatePlanetIdMap,
-  context: PlanetReferenceContext = {}
-): boolean => {
+const updateTargetPlanetId = (target: HasTargetPlanetId, idMap: DuplicatePlanetIdMap, context: PlanetReferenceContext = {}): boolean => {
   const remappedPlanetId = getUpdatedPlanetId(target.targetPlanetId, idMap, context)
   if (!remappedPlanetId) {
     return false
@@ -240,11 +243,7 @@ const updateTargetPlanetId = (
   return true
 }
 
-const updateOriginPlanetId = (
-  target: HasOriginPlanetId,
-  idMap: DuplicatePlanetIdMap,
-  context: PlanetReferenceContext = {}
-): boolean => {
+const updateOriginPlanetId = (target: HasOriginPlanetId, idMap: DuplicatePlanetIdMap, context: PlanetReferenceContext = {}): boolean => {
   const remappedPlanetId = getUpdatedPlanetId(target.originPlanetId, idMap, context)
   if (!remappedPlanetId) {
     return false
@@ -254,11 +253,7 @@ const updateOriginPlanetId = (
   return true
 }
 
-const updateParentPlanetId = (
-  target: HasParentPlanetId,
-  idMap: DuplicatePlanetIdMap,
-  context: PlanetReferenceContext = {}
-): boolean => {
+const updateParentPlanetId = (target: HasParentPlanetId, idMap: DuplicatePlanetIdMap, context: PlanetReferenceContext = {}): boolean => {
   const remappedPlanetId = getUpdatedPlanetId(target.parentPlanetId, idMap, context)
   if (!remappedPlanetId) {
     return false
@@ -268,11 +263,7 @@ const updateParentPlanetId = (
   return true
 }
 
-const updateCurrentPlanetId = (
-  target: HasCurrentPlanetId,
-  idMap: DuplicatePlanetIdMap,
-  context: PlanetReferenceContext = {}
-): boolean => {
+const updateCurrentPlanetId = (target: HasCurrentPlanetId, idMap: DuplicatePlanetIdMap, context: PlanetReferenceContext = {}): boolean => {
   const remappedPlanetId = getUpdatedPlanetId(target.currentPlanetId, idMap, context)
   if (!remappedPlanetId) {
     return false
@@ -296,47 +287,32 @@ const updateSpyReportTargetPlanetId = (report: SpyReport, idMap: DuplicatePlanet
   })
 }
 
-const updateSpiedNotificationTargetPlanetId = (
-  notification: SpiedNotification,
-  idMap: DuplicatePlanetIdMap
-): boolean => {
+const updateSpiedNotificationTargetPlanetId = (notification: SpiedNotification, idMap: DuplicatePlanetIdMap): boolean => {
   return updateTargetPlanetId(notification, idMap, {
     planetName: notification.targetPlanetName
   })
 }
 
-const updateNPCActivityTargetPlanetId = (
-  notification: NPCActivityNotification,
-  idMap: DuplicatePlanetIdMap
-): boolean => {
+const updateNPCActivityTargetPlanetId = (notification: NPCActivityNotification, idMap: DuplicatePlanetIdMap): boolean => {
   return updateTargetPlanetId(notification, idMap, {
     position: notification.targetPosition,
     planetName: notification.targetPlanetName
   })
 }
 
-const updateIncomingAlertTargetPlanetId = (
-  alert: IncomingFleetAlert,
-  idMap: DuplicatePlanetIdMap
-): boolean => {
+const updateIncomingAlertTargetPlanetId = (alert: IncomingFleetAlert, idMap: DuplicatePlanetIdMap): boolean => {
   return updateTargetPlanetId(alert, idMap, {
     planetName: alert.targetPlanetName
   })
 }
 
-const updateJointAttackTargetPlanetId = (
-  invite: JointAttackInvite,
-  idMap: DuplicatePlanetIdMap
-): boolean => {
+const updateJointAttackTargetPlanetId = (invite: JointAttackInvite, idMap: DuplicatePlanetIdMap): boolean => {
   return updateTargetPlanetId(invite, idMap, {
     position: invite.targetPosition
   })
 }
 
-const updateAllyDefenseTargetPlanetId = (
-  notification: AllyDefenseNotification,
-  idMap: DuplicatePlanetIdMap
-): boolean => {
+const updateAllyDefenseTargetPlanetId = (notification: AllyDefenseNotification, idMap: DuplicatePlanetIdMap): boolean => {
   return updateTargetPlanetId(notification, idMap, {
     planetName: notification.targetPlanetName
   })
@@ -345,16 +321,20 @@ const updateAllyDefenseTargetPlanetId = (
 const updateMissionReportPlanetIds = (report: MissionReport, idMap: DuplicatePlanetIdMap): boolean => {
   let mutated = false
 
-  if (updateOriginPlanetId(report, idMap, {
-    planetName: report.originPlanetName
-  })) {
+  if (
+    updateOriginPlanetId(report, idMap, {
+      planetName: report.originPlanetName
+    })
+  ) {
     mutated = true
   }
 
-  if (updateTargetPlanetId(report, idMap, {
-    position: report.targetPosition,
-    planetName: report.targetPlanetName
-  })) {
+  if (
+    updateTargetPlanetId(report, idMap, {
+      position: report.targetPosition,
+      planetName: report.targetPlanetName
+    })
+  ) {
     mutated = true
   }
 
@@ -377,10 +357,13 @@ const fixPlayerPlanetsAndQueues = (player: Player, idMap: DuplicatePlanetIdMap):
   let mutated = false
 
   player.planets.forEach(planet => {
-    if (planet.isMoon && updateParentPlanetId(planet, idMap, {
-      position: planet.position,
-      isMoon: false
-    })) {
+    if (
+      planet.isMoon &&
+      updateParentPlanetId(planet, idMap, {
+        position: planet.position,
+        isMoon: false
+      })
+    ) {
       mutated = true
     }
 
@@ -396,11 +379,7 @@ const fixPlayerPlanetsAndQueues = (player: Player, idMap: DuplicatePlanetIdMap):
   return mutated
 }
 
-const fixPlayerReferences = (
-  player: Player,
-  data: MigratableGameData,
-  idMap: DuplicatePlanetIdMap
-): boolean => {
+const fixPlayerReferences = (player: Player, data: MigratableGameData, idMap: DuplicatePlanetIdMap): boolean => {
   let mutated = false
 
   if (updateCurrentPlanetId(data, idMap)) {
@@ -513,7 +492,7 @@ const fixNpcReferences = (npcs: NPC[], idMap: DuplicatePlanetIdMap): boolean => 
  * 缺少位置或名称上下文、无法安全判定归属的旧引用会保留原ID，
  * 继续指向保留下来的首个星球，避免把数据误指到错误目标。
  */
-const fixDuplicatePlanetIds = (data: MigratableGameData): boolean => {
+const fixDuplicatePlanetIds = (data: MigratableGameData, storedNpcs?: NPC[]): boolean => {
   const player = data.player
   if (!player || !Array.isArray(player.planets) || player.planets.length === 0) {
     return false
@@ -539,6 +518,7 @@ const fixDuplicatePlanetIds = (data: MigratableGameData): boolean => {
   if (data.npcs && fixNpcReferences(data.npcs, idMap)) {
     mutated = true
   }
+  if (storedNpcs) fixNpcReferences(storedNpcs, idMap)
 
   return mutated
 }
@@ -558,6 +538,33 @@ export const migrateGameData = (): void => {
 
     // 标记是否有数据需要保存
     let needsSave = false
+    const npcStorageKey = `${pkg.name}-npcs`
+    const storedNpcData = readPersistedData<{
+      npcs: NPC[]
+      lastGrowthCheck?: Record<string, number>
+    }>(npcStorageKey)
+    const storedUniverseData = readPersistedData<{
+      planets: Record<string, Planet>
+      debrisFields: Record<string, DebrisField>
+    }>(universeStorageKey)
+    const now = Date.now()
+    const recoveryTime = typeof oldData.gameTime === 'number' && Number.isFinite(oldData.gameTime) ? Math.max(now, oldData.gameTime) : now
+    const relatedPlanets = [
+      ...(oldData.player?.planets || []),
+      ...(oldData.npcs || []).flatMap(npc => npc.planets || []),
+      ...Object.values(oldData.universePlanets || {}),
+      ...(storedNpcData?.npcs || []).flatMap(npc => npc.planets || []),
+      ...Object.values(storedUniverseData?.planets || {})
+    ]
+    // Run before any coordinate access or queue iteration in legacy migrations/hydration.
+    if (oldData.player?.planets && repairPlanetData(oldData.player.planets, recoveryTime, relatedPlanets)) needsSave = true
+    for (const npc of oldData.npcs || []) if (repairPlanetData(npc.planets || [], recoveryTime)) needsSave = true
+    if (oldData.universePlanets && repairPlanetData(Object.values(oldData.universePlanets), recoveryTime)) needsSave = true
+    let storedNpcsChanged = false
+    for (const npc of storedNpcData?.npcs || []) if (repairPlanetData(npc.planets || [], recoveryTime)) storedNpcsChanged = true
+    if (storedUniverseData?.planets && repairPlanetData(Object.values(storedUniverseData.planets), recoveryTime)) {
+      localStorage.setItem(universeStorageKey, encryptData(storedUniverseData))
+    }
 
     // 修复NPC数据（确保所有必需字段都存在）
     if (oldData.npcs && Array.isArray(oldData.npcs)) {
@@ -623,8 +630,9 @@ export const migrateGameData = (): void => {
     }
 
     // 修复重复的星球ID
-    if (fixDuplicatePlanetIds(oldData)) {
+    if (fixDuplicatePlanetIds(oldData, storedNpcData?.npcs)) {
       needsSave = true
+      storedNpcsChanged = !!storedNpcData
     }
 
     // 迁移温度数据：为没有温度的星球生成温度
@@ -732,9 +740,11 @@ export const migrateGameData = (): void => {
     if (hasOldMapData) {
       // 准备 universeStore 数据
       const universeData: {
+        npcPlanetsGenerated: boolean
         planets: Record<string, Planet>
         debrisFields: Record<string, DebrisField>
       } = {
+        npcPlanetsGenerated: true,
         planets: {},
         debrisFields: {}
       }
@@ -773,9 +783,15 @@ export const migrateGameData = (): void => {
     const existingUniverseData = localStorage.getItem(universeStorageKey)
     if (existingUniverseData) {
       try {
-        const universeData = readPersistedData<{ planets: Record<string, Planet>; debrisFields: Record<string, DebrisField> }>(universeStorageKey) || { planets: {}, debrisFields: {} }
+        const universeData = readPersistedData<{
+          npcPlanetsGenerated?: boolean
+          planets: Record<string, Planet>
+          debrisFields: Record<string, DebrisField>
+        }>(universeStorageKey) || { planets: {}, debrisFields: {} }
 
-        let universePlanetMigrated = false
+        // 存在旧地图存档表示世界已经生成，清空后的地图也不能自动重生。
+        let universePlanetMigrated = universeData.npcPlanetsGenerated === undefined
+        if (universePlanetMigrated) universeData.npcPlanetsGenerated = true
         if (universeData.planets) {
           Object.values(universeData.planets).forEach((planet: Planet) => {
             if (!planet.isMoon && !planet.temperature) {
@@ -794,15 +810,26 @@ export const migrateGameData = (): void => {
     }
 
     // 旧版本把攻击 NPC 后生成的月球加入玩家列表；修复归属、孤立月球和失效选择。
-    const npcStorageKey = `${pkg.name}-npcs`
-    const storedNpcData = readPersistedData<{ npcs: NPC[] }>(npcStorageKey)
-    const storedUniverseData = readPersistedData<{ planets: Record<string, Planet>; debrisFields: Record<string, DebrisField> }>(universeStorageKey)
     const repairNpcs = storedNpcData?.npcs || oldData.npcs || []
-    const repairUniverse = storedUniverseData || { planets: {}, debrisFields: {} }
+    const repairUniverse = readPersistedData<{
+      planets: Record<string, Planet>
+      debrisFields: Record<string, DebrisField>
+    }>(universeStorageKey) || { planets: {}, debrisFields: {} }
     repairUniverse.planets ||= {}
+    if (
+      repairSavedGameClock(oldData, repairNpcs, repairUniverse.planets, now, {
+        growthClocks: storedNpcData?.lastGrowthCheck,
+        debrisFields: repairUniverse.debrisFields
+      })
+    ) {
+      needsSave = true
+      if (storedNpcData) storedNpcsChanged = true
+      if (Object.keys(repairUniverse.planets).length || Object.keys(repairUniverse.debrisFields || {}).length)
+        localStorage.setItem(universeStorageKey, encryptData(repairUniverse))
+    }
     const repaired = repairPlayerPlanetState(oldData, repairNpcs, repairUniverse.planets)
     if (repaired.gameChanged) needsSave = true
-    if (repaired.npcsChanged) {
+    if (repaired.npcsChanged || storedNpcsChanged) {
       if (storedNpcData) localStorage.setItem(npcStorageKey, encryptData(storedNpcData))
       else needsSave = true
     }

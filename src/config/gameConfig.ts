@@ -126,7 +126,7 @@ export const BUILDINGS: Record<BuildingType, BuildingConfig> = {
     baseTime: 30, // 减少建造时间：60→30秒
     costMultiplier: 2,
     spaceUsage: 5,
-    fleetStorageBonus: 1000, // 每级增加1000舰队仓储
+    fleetStorageBonus: 1000, // 首级增加1000舰队仓储，后续增量按仓储配置递增
     requirements: { [BuildingType.RoboticsFactory]: 2 },
     levelRequirements: {
       8: { [BuildingType.RoboticsFactory]: 5, [BuildingType.ResearchLab]: 5 },
@@ -141,7 +141,7 @@ export const BUILDINGS: Record<BuildingType, BuildingConfig> = {
     baseTime: 20,
     costMultiplier: 1.8,
     spaceUsage: 3,
-    fleetStorageBonus: 1500, // 每级增加1500舰队仓储，比船坞更高
+    fleetStorageBonus: 1500, // 首级增加1500舰队仓储，后续增量按仓储配置递增
     planetOnly: true, // OGame规则：月球不能建造机库
     requirements: { [BuildingType.RoboticsFactory]: 1 }, // 只需要1级机器人工厂
     levelRequirements: {
@@ -1420,7 +1420,8 @@ export const PLANET_CONFIG = {
 // 舰队仓储配置
 export const FLEET_STORAGE_CONFIG = {
   baseStorage: 1000, // 基础舰队仓储
-  shipyardBonus: 1000, // 每级造船厂增加的仓储
+  buildingLevelGrowth: 1.2, // 建筑每次升级提供的新增容量比前一级高20%，首级不变
+  shipyardBonus: 1000, // 首级造船厂增加的仓储
   computerTechBonus: 500 // 每级计算机技术全局增加的仓储
 }
 

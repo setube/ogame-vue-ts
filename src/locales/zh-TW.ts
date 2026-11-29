@@ -9,6 +9,8 @@ export default {
     agreeAndStart: '同意並開始'
   },
   common: {
+    upgradeRequirements: '升級條件',
+    nextLevelRequirements: '升至 Lv {level} 的條件',
     confirm: '確認',
     cancel: '取消',
     save: '儲存',
@@ -88,6 +90,7 @@ export default {
     expand: '展開選單'
   },
   resources: {
+    depositEfficiency: '礦脈儲量效率',
     metal: '金屬',
     crystal: '晶體',
     deuterium: '重氫',
@@ -135,6 +138,7 @@ export default {
     points: '總積分'
   },
   buildings: {
+    productionContext: '此表依目前星球的礦脈、電力、溫度、科技與加成估算各級產量。',
     metalMine: '金屬礦',
     crystalMine: '晶體礦',
     deuteriumSynthesizer: '重氫合成器',
@@ -185,7 +189,7 @@ export default {
     depletionTime: '預計耗盡',
     depositDepleted: '已耗盡',
     depositWarning: '警告：礦脈儲量即將耗盡（低於10%）！',
-    depositDepletedMessage: '礦脈已耗盡，產量已停止。'
+    depositDepletedMessage: '礦脈已耗盡，仍保留基礎產能的20%；升級礦井仍可提高保底產量，恢復礦脈可提高開採效率。'
   },
   buildingDescriptions: {
     metalMine: '開採金屬資源',
@@ -363,6 +367,7 @@ export default {
     darkMatterSpecialist: '提升暗物質採集效率'
   },
   queue: {
+    waitingCount: '已等待 {count} 項',
     title: '進行中的任務',
     empty: '當前沒有進行中的隊列',
     buildQueueBonus: '建造佇列',
@@ -451,6 +456,10 @@ export default {
     build: '建造'
   },
   shipyardView: {
+    scrapHint: '可在下方卡片填寫駐留艦船的拆除數量，拆除後返還50%的建造資源並立即釋放艦隊倉儲。',
+    confirmScrap: '確認拆除艦船',
+    scrapConfirmation: '確定拆除 {count} 艘{ship}？',
+    scrapCapacityHint: '返還資源受本星球倉儲上限限制，超出部分不會保留。',
     title: '船塢',
     fleetStorage: '艦隊倉儲',
     attack: '攻擊力',
@@ -740,6 +749,10 @@ export default {
     defenseLosses: '防禦損失'
   },
   messagesView: {
+    importantNPCMessages: '動態與邀請',
+    tradeNPCMessages: '貿易',
+    allNPCMessages: '全部',
+    noNPCMessagesInCategory: '此分類暫無訊息',
     title: '訊息中心',
     battles: '戰鬥',
     spy: '偵查',

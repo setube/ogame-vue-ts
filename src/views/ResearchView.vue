@@ -57,14 +57,25 @@
               </div>
             </div>
 
+            <UpgradeRequirements
+              v-if="TECHNOLOGIES[techType].maxLevel === undefined || getTechLevel(techType) < TECHNOLOGIES[techType].maxLevel!"
+              :requirements="getRequirementsList(techType)"
+              :target-level="getTechLevel(techType) + 1"
+            />
+            <p v-if="getResearchBlockedReason(techType)" class="text-xs text-destructive">{{ getResearchBlockedReason(techType) }}</p>
+
             <Button @click="handleResearch(techType, $event)" :disabled="!canResearch(techType)" class="w-full">
               {{ getResearchButtonText(techType) }}
             </Button>
 
             <!-- 添加到等待队列按钮 -->
-            <Button v-if="canAddToWaitingQueue(techType)" @click="handleAddToWaiting(techType, $event)" variant="outline" class="w-full">
-              {{ t('queue.addToWaiting') }}
-            </Button>
+            <WaitingQueueButton
+              :queue="player.waitingResearchQueue"
+              queue-type="technology"
+              :item-type="techType"
+              :can-add="canAddToWaitingQueue(techType)"
+              @click="handleAddToWaiting(techType, $event)"
+            />
           </div>
         </CardContent>
       </Card>
@@ -108,6 +119,8 @@
   import { Button } from '@/components/ui/button'
   import { Badge } from '@/components/ui/badge'
   import ResourceIcon from '@/components/common/ResourceIcon.vue'
+  import WaitingQueueButton from '@/components/common/WaitingQueueButton.vue'
+  import UpgradeRequirements from '@/components/common/UpgradeRequirements.vue'
   import {
     AlertDialog,
     AlertDialogAction,
@@ -291,6 +304,12 @@
     return player.value.technologies[techType] || 0
   }
 
+  const getResearchBlockedReason = (techType: TechnologyType): string => {
+    if (!planet.value) return ''
+    const result = researchValidation.validateTechnologyResearch(planet.value, techType, player.value.technologies, player.value.researchQueue)
+    return !result.valid && result.reason !== 'errors.requirementsNotMet' && result.reason ? t(result.reason) : ''
+  }
+
   // 检查是否可以研究
   const canResearch = (techType: TechnologyType): boolean => {
     if (!planet.value) return false
@@ -318,7 +337,7 @@
     const cost = getTechnologyCost(techType, currentLevel + 1)
 
     return (
-      publicLogic.checkRequirements(planet.value, gameStore.player.technologies, config.requirements) &&
+      checkUpgradeRequirements(techType) &&
       planet.value.resources.metal >= cost.metal &&
       planet.value.resources.crystal >= cost.crystal &&
       planet.value.resources.deuterium >= cost.deuterium &&
@@ -411,6 +430,7 @@
 
   // 添加到等待队列
   const handleAddToWaiting = (techType: TechnologyType, event: MouseEvent) => {
+    if (!planet.value) return
     const currentLevel = getTechLevel(techType)
 
     // 计算目标等级：当前等级 + 正式队列中的升级数 + 等待队列中的升级数 + 1
@@ -419,7 +439,7 @@
     const upgradesInWaitingQueue = waitingQueue.filter(q => q.type === 'technology' && q.itemType === techType).length
     const targetLevel = currentLevel + upgradesInResearchQueue + upgradesInWaitingQueue + 1
 
-    const item = waitingQueueLogic.createResearchWaitingItem(techType, targetLevel)
+    const item = waitingQueueLogic.createResearchWaitingItem(techType, targetLevel, planet.value.id)
 
     const result = waitingQueueLogic.canAddToResearchWaitingQueue(player.value, item)
     if (!result.canAdd) {

@@ -1,6 +1,7 @@
-import type { Resources, BuildQueueItem, Fleet } from '@/types/game'
+import type { Resources, BuildQueueItem, Fleet, Planet } from '@/types/game'
 import { ShipType, DefenseType, BuildingType, TechnologyType } from '@/types/game'
 import { SHIPS, DEFENSES } from '@/config/gameConfig'
+import { calculateResourceCapacity } from './resourceLogic'
 
 // 用于生成唯一ID的计数器
 let shipQueueIdCounter = 0
@@ -280,6 +281,25 @@ export const calculateShipScrapRefund = (shipType: ShipType, quantity: number): 
   }
 }
 
+/** 与实际拆除共用容量计算，避免预览全额返还后又在下一帧丢失超储资源。 */
+export const getShipScrapRefundPreview = (
+  planet: Planet,
+  shipType: ShipType,
+  quantity: number,
+  storageCapacityBonus: number = 0
+): { refund: Resources; added: Resources; overflow: Resources } => {
+  const validQuantity = Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 0
+  const refund = calculateShipScrapRefund(shipType, validQuantity)
+  const capacity = calculateResourceCapacity(planet, storageCapacityBonus)
+  const added: Resources = { metal: 0, crystal: 0, deuterium: 0, darkMatter: 0, energy: 0 }
+  const overflow: Resources = { ...added }
+  for (const key of ['metal', 'crystal', 'deuterium', 'darkMatter'] as const) {
+    added[key] = Math.min(refund[key], Math.max(0, capacity[key] - planet.resources[key]))
+    overflow[key] = refund[key] - added[key]
+  }
+  return { refund, added, overflow }
+}
+
 /**
  * 计算舰船拆除时间
  * 拆除时间为建造时间的50%
@@ -292,7 +312,7 @@ export const calculateShipScrapTime = (
   naniteFactoryLevel: number = 0
 ): number => {
   const buildTime = calculateShipBuildTime(shipType, quantity, buildingSpeedBonus, roboticsFactoryLevel, naniteFactoryLevel)
-  return Math.floor(buildTime * 0.5)
+  return Math.max(1, Math.floor(buildTime * 0.5))
 }
 
 /**

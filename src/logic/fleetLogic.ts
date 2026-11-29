@@ -1,4 +1,4 @@
-import type { FleetMission, Planet, Resources, Fleet, BattleResult, SpyReport, Player, Officer, DebrisField, NPC } from '@/types/game'
+import type { FleetMission, MissileAttack, Planet, Resources, Fleet, BattleResult, SpyReport, Player, Officer, DebrisField, NPC } from '@/types/game'
 import type { Locale } from '@/locales'
 import { ShipType, DefenseType, MissionType, BuildingType, OfficerType, TechnologyType, ExpeditionZone } from '@/types/game'
 import { FLEET_STORAGE_CONFIG, EXPEDITION_ZONES, SHIPS } from '@/config/gameConfig'
@@ -14,6 +14,87 @@ import * as fleetStorageLogic from './fleetStorageLogic'
 import * as officerLogic from './officerLogic'
 import * as planetLogic from './planetLogic'
 import { findMissionTargetPlanet, getPlanetStorageKey } from './planetStateLogic'
+
+interface CombatArrivalQueue {
+  tail: Promise<void>
+  pending: number
+  target: Planet | undefined
+  mirrors: Set<Planet>
+  destroyed: boolean
+}
+
+const pendingCombatMissions = new Set<string>()
+const combatArrivalQueues = new Map<string, CombatArrivalQueue>()
+
+/**
+ * Worker calculations yield to subsequent game ticks. Deduplicate a mission
+ * before yielding and serialize battles at the same target so each snapshot
+ * sees the preceding battle's final forces and resources.
+ */
+const processCombatArrival = async <T>(
+  mission: FleetMission | MissileAttack,
+  target: Planet | undefined,
+  settle: () => T | Promise<T>,
+  destroysTarget?: (result: T) => boolean
+): Promise<T | null> => {
+  if ((mission.status !== 'outbound' && mission.status !== 'flying') || pendingCombatMissions.has(mission.id)) return null
+  pendingCombatMissions.add(mission.id)
+
+  const key = target?.id || `missing:${mission.id}`
+  let queue = combatArrivalQueues.get(key)
+  if (!queue) {
+    queue = { tail: Promise.resolve(), pending: 0, target, mirrors: new Set(), destroyed: false }
+    combatArrivalQueues.set(key, queue)
+  }
+  if (target) queue.mirrors.add(target)
+  const previous = queue.tail
+  let release!: () => void
+  queue.tail = new Promise<void>(resolve => { release = resolve })
+  queue.pending++
+  let started = false
+
+  try {
+    await previous
+    if (mission.status !== 'outbound' && mission.status !== 'flying') return null
+    if (queue.destroyed) {
+      mission.status = mission.status === 'flying' ? 'arrived' : 'returning'
+      return null
+    }
+    if (target && queue.target && target !== queue.target) {
+      target.fleet = { ...queue.target.fleet }
+      target.defense = { ...queue.target.defense }
+      target.resources = { ...queue.target.resources }
+    }
+    started = true
+    const result = await settle()
+    if (destroysTarget?.(result)) queue.destroyed = true
+    return result
+  } finally {
+    if (started && target) {
+      queue.target = target
+      // Universe/NPC/player stores can hold separate objects for one planet.
+      // Keep all queued callers on the same settled state without double loss.
+      for (const mirror of queue.mirrors) {
+        if (mirror === target) continue
+        mirror.fleet = { ...target.fleet }
+        mirror.defense = { ...target.defense }
+        mirror.resources = { ...target.resources }
+      }
+    }
+    pendingCombatMissions.delete(mission.id)
+    queue.pending--
+    release()
+    if (queue.pending === 0) combatArrivalQueues.delete(key)
+  }
+}
+
+/** Settle missiles in the same target queue as fleet battles. */
+export const processMissileArrival = <T>(attack: MissileAttack, target: Planet | undefined, settle: () => T): Promise<T | null> =>
+  processCombatArrival(attack, target, () => {
+    const result = settle()
+    attack.status = 'arrived'
+    return result
+  })
 
 /**
  * 计算两个星球之间的距离
@@ -100,10 +181,19 @@ const limitCargo = (cargo: Resources, capacity: number): Resources => {
 }
 
 // 幸存舰船先保留已装载货物，再利用剩余空间装载掠夺物。
-const loadBattleCargo = (mission: FleetMission, battleResult: BattleResult): void => {
+const loadBattleCargo = (mission: FleetMission, battleResult: BattleResult, liveResources: Resources): void => {
   const capacity = Object.entries(mission.fleet).reduce((total, [type, count]) => total + SHIPS[type as ShipType].cargoCapacity * count, 0)
   const retainedCargo = limitCargo(mission.cargo, capacity)
   const occupied = retainedCargo.metal + retainedCargo.crystal + retainedCargo.deuterium + retainedCargo.darkMatter
+  // Construction and resource production can continue while the Worker runs.
+  // Never load more than the simulated loot or the target can actually pay.
+  battleResult.plunder = {
+    metal: Math.min(battleResult.plunder.metal, Math.max(0, liveResources.metal)),
+    crystal: Math.min(battleResult.plunder.crystal, Math.max(0, liveResources.crystal)),
+    deuterium: Math.min(battleResult.plunder.deuterium, Math.max(0, liveResources.deuterium)),
+    darkMatter: Math.min(battleResult.plunder.darkMatter, Math.max(0, liveResources.darkMatter)),
+    energy: 0
+  }
   battleResult.plunder = limitCargo(battleResult.plunder, capacity - occupied)
   mission.cargo = {
     metal: retainedCargo.metal + battleResult.plunder.metal,
@@ -182,11 +272,11 @@ export const processTransportArrival = (
 /**
  * 处理攻击任务到达
  */
-export const processAttackArrival = async (
+const settleAttackArrival = async (
   mission: FleetMission,
   targetPlanet: Planet | undefined,
   attacker: Player,
-  defender: Player | null,
+  defender: { technologies: Record<TechnologyType, number>; officers?: Record<OfficerType, Officer> } | null,
   allPlanets: Planet[]
 ): Promise<{ battleResult: BattleResult; moon: Planet | null; debrisField: DebrisField | null } | null> => {
   if (!targetPlanet || targetPlanet.ownerId === attacker.id) {
@@ -225,7 +315,7 @@ export const processAttackArrival = async (
     }
   })
   mission.fleet = survivingFleet
-  loadBattleCargo(mission, battleResult)
+  loadBattleCargo(mission, battleResult, targetPlanet.resources)
 
   // 更新目标星球舰队和防御
   Object.entries(battleResult.defenderLosses.fleet).forEach(([shipType, lost]) => {
@@ -236,17 +326,13 @@ export const processAttackArrival = async (
     targetPlanet.defense[defenseType as DefenseType] = Math.max(0, targetPlanet.defense[defenseType as DefenseType] - lost)
   })
 
-  // 防御设施修复（70%概率）
-  const defenseBeforeBattle: Partial<Record<DefenseType, number>> = { ...targetPlanet.defense }
-  Object.entries(battleResult.defenderLosses.defense).forEach(([defenseType, lost]) => {
-    defenseBeforeBattle[defenseType as DefenseType] = (defenseBeforeBattle[defenseType as DefenseType] || 0) + lost
-  })
-  targetPlanet.defense = battleLogic.repairDefense(defenseBeforeBattle, targetPlanet.defense) as Record<DefenseType, number>
+  // The shared simulator already deducts repaired defenses from net losses.
 
   // 扣除掠夺的资源（防止下溢到负数）
   targetPlanet.resources.metal = Math.max(0, targetPlanet.resources.metal - battleResult.plunder.metal)
   targetPlanet.resources.crystal = Math.max(0, targetPlanet.resources.crystal - battleResult.plunder.crystal)
   targetPlanet.resources.deuterium = Math.max(0, targetPlanet.resources.deuterium - battleResult.plunder.deuterium)
+  targetPlanet.resources.darkMatter = Math.max(0, targetPlanet.resources.darkMatter - battleResult.plunder.darkMatter)
 
   mission.status = 'returning'
 
@@ -277,11 +363,14 @@ export const processAttackArrival = async (
   return { battleResult, moon, debrisField }
 }
 
+export const processAttackArrival = (...args: Parameters<typeof settleAttackArrival>) =>
+  processCombatArrival(args[0], args[1], () => settleAttackArrival(...args))
+
 /**
  * 处理NPC攻击玩家星球
  * 专门用于NPC作为攻击方的情况
  */
-export const processNPCAttackArrival = async (
+const settleNPCAttackArrival = async (
   npc: NPC,
   mission: FleetMission,
   targetPlanet: Planet,
@@ -320,7 +409,7 @@ export const processNPCAttackArrival = async (
     }
   })
   mission.fleet = survivingFleet
-  loadBattleCargo(mission, battleResult)
+  loadBattleCargo(mission, battleResult, targetPlanet.resources)
 
   // 更新玩家星球舰队和防御
   Object.entries(battleResult.defenderLosses.fleet).forEach(([shipType, lost]) => {
@@ -331,18 +420,14 @@ export const processNPCAttackArrival = async (
     targetPlanet.defense[defenseType as DefenseType] = Math.max(0, (targetPlanet.defense[defenseType as DefenseType] || 0) - lost)
   })
 
-  // 防御设施修复（70%概率）
-  const defenseBeforeBattle: Partial<Record<DefenseType, number>> = { ...targetPlanet.defense }
-  Object.entries(battleResult.defenderLosses.defense).forEach(([defenseType, lost]) => {
-    defenseBeforeBattle[defenseType as DefenseType] = (defenseBeforeBattle[defenseType as DefenseType] || 0) + lost
-  })
-  targetPlanet.defense = battleLogic.repairDefense(defenseBeforeBattle, targetPlanet.defense) as Record<DefenseType, number>
+  // The shared simulator already deducts repaired defenses from net losses.
 
   // 扣除玩家星球被掠夺的资源
   if (battleResult.plunder) {
     targetPlanet.resources.metal = Math.max(0, targetPlanet.resources.metal - battleResult.plunder.metal)
     targetPlanet.resources.crystal = Math.max(0, targetPlanet.resources.crystal - battleResult.plunder.crystal)
     targetPlanet.resources.deuterium = Math.max(0, targetPlanet.resources.deuterium - battleResult.plunder.deuterium)
+    targetPlanet.resources.darkMatter = Math.max(0, targetPlanet.resources.darkMatter - battleResult.plunder.darkMatter)
   }
 
   mission.status = 'returning'
@@ -389,6 +474,9 @@ export const processNPCAttackArrival = async (
 
   return { battleResult, moon, debrisField }
 }
+
+export const processNPCAttackArrival = (...args: Parameters<typeof settleNPCAttackArrival>) =>
+  processCombatArrival(args[1], args[2], () => settleNPCAttackArrival(...args))
 
 /**
  * 计算玩家最大星球数量
@@ -446,7 +534,7 @@ export const processColonizeArrival = (
     id: generateId('planet'),
     name: `${colonyNameTemplate} ${mission.targetPosition.galaxy}:${mission.targetPosition.system}:${mission.targetPosition.position}`,
     ownerId: player.id,
-    position: mission.targetPosition,
+    position: { ...mission.targetPosition },
     resources: { metal: 500, crystal: 500, deuterium: 0, darkMatter: 0, energy: 0 },
     buildings: {} as Record<BuildingType, number>,
     fleet: {
@@ -1042,11 +1130,11 @@ export interface DestroyResult {
   moon?: Planet // 战斗产生的月球
 }
 
-export const processDestroyArrival = async (
+const settleDestroyArrival = async (
   mission: FleetMission,
   targetPlanet: Planet | undefined,
   attacker: Player,
-  defender: Player | null,
+  defender: { technologies: Record<TechnologyType, number>; officers?: Record<OfficerType, Officer> } | null,
   allPlanets: Planet[]
 ): Promise<DestroyResult> => {
   if (!targetPlanet) {
@@ -1112,6 +1200,9 @@ export const processDestroyArrival = async (
       defender?.technologies || ({} as Record<TechnologyType, number>),
       gameStore.battleToFinish
     )
+    // Destruction missions fight the garrison but do not plunder. Reports must
+    // match the unchanged target resources and the fleet's original cargo.
+    battleResult.plunder = { metal: 0, crystal: 0, deuterium: 0, darkMatter: 0, energy: 0 }
 
     // 更新战斗报告
     battleResult.id = generateId('battle')
@@ -1241,6 +1332,9 @@ export const processDestroyArrival = async (
   }
 }
 
+export const processDestroyArrival = (...args: Parameters<typeof settleDestroyArrival>) =>
+  processCombatArrival(args[0], args[1], () => settleDestroyArrival(...args), result => result.success)
+
 /**
  * 处理舰队任务返回
  */
@@ -1310,6 +1404,8 @@ export const updateFleetMissions = async (
         ...(allNpcs?.flatMap(npc => npc.planets) || [])
       ].filter(planet => !destroyedPlanetIds.includes(planet.id))
       const targetPlanet = findMissionTargetPlanet(mission, allPlanets)
+      const combatDefender = allNpcs?.find(npc => npc.id === targetPlanet?.ownerId) ||
+        (defender?.id === targetPlanet?.ownerId ? defender : null)
 
       switch (mission.missionType) {
         case MissionType.Transport:
@@ -1317,7 +1413,7 @@ export const updateFleetMissions = async (
           break
 
         case MissionType.Attack: {
-          const attackResult = await processAttackArrival(mission, targetPlanet, attacker, defender, allPlanets)
+          const attackResult = await processAttackArrival(mission, targetPlanet, attacker, combatDefender, allPlanets)
           if (attackResult) {
             battleReports.push(attackResult.battleResult)
             if (attackResult.moon) {
@@ -1393,7 +1489,8 @@ export const updateFleetMissions = async (
           break
 
         case MissionType.Destroy: {
-          const destroyResult = await processDestroyArrival(mission, targetPlanet, attacker, defender, allPlanets)
+          const destroyResult = await processDestroyArrival(mission, targetPlanet, attacker, combatDefender, allPlanets)
+          if (!destroyResult) break
 
           // 处理战斗报告
           if (destroyResult.battleResult) {
@@ -1448,6 +1545,13 @@ export const updateFleetMissions = async (
             for (const [key, planet] of planets) {
               if (affectedIds.has(planet.id)) planets.delete(key)
             }
+            // Persist the same precise deletion in live ownership records.
+            // Otherwise the next mission tick can rediscover a destroyed NPC
+            // planet through allNpcs and growth can make it visible again.
+            for (const npc of allNpcs || []) {
+              npc.planets = npc.planets.filter(planet => !affectedIds.has(planet.id))
+            }
+            if (defender) defender.planets = defender.planets.filter(planet => !affectedIds.has(planet.id))
             for (let index = newMoons.length - 1; index >= 0; index--) {
               if (affectedIds.has(newMoons[index]!.id)) newMoons.splice(index, 1)
             }

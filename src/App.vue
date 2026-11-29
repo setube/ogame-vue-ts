@@ -546,6 +546,7 @@
   import * as resourceLogic from '@/logic/resourceLogic'
   import * as researchValidation from '@/logic/researchValidation'
   import * as fleetLogic from '@/logic/fleetLogic'
+  import * as missileLogic from '@/logic/missileLogic'
   import * as shipLogic from '@/logic/shipLogic'
   import * as npcGrowthLogic from '@/logic/npcGrowthLogic'
   import * as npcBehaviorLogic from '@/logic/npcBehaviorLogic'
@@ -557,6 +558,7 @@
   import pkg from '../package.json'
   import { toast } from 'vue-sonner'
   import { addGeneratedMoon, findMissionTargetPlanet, getParentPlanet, getPlanetStorageKey } from '@/logic/planetStateLogic'
+  import { createGameClock } from '@/logic/gameClockLogic'
   import { checkLatestVersion } from '@/utils/versionCheck'
   import { StarsBackground } from '@/components/ui/bg-stars'
   import { ParticlesBg } from '@/components/ui/particles-bg'
@@ -810,10 +812,13 @@
     confirmDialogOpen.value = false
   }
 
+  const gameClock = createGameClock(() => ({ growthClocks: npcStore.lastGrowthCheck, debrisFields: universeStore.debrisFields }))
+  const readGameTime = () => gameClock.read(gameStore, npcStore.npcs, universeStore.planets)
+
   const initGame = async () => {
     const shouldInit = gameLogic.shouldInitializeGame(gameStore.player.planets)
     if (!shouldInit) {
-      const now = Date.now()
+      const now = readGameTime()
       // 迁移矿脉储量数据（为没有矿脉数据的星球初始化）
       gameStore.player.planets.forEach(planet => {
         oreDepositLogic.migrateOreDeposits(planet)
@@ -841,10 +846,8 @@
         resourceLogic.updatePlanetResources(planet, now, bonuses, gameStore.gameSpeed, miningTechLevel, techBonuses)
       })
 
-      // 只在没有NPC星球时才生成（首次加载已有玩家数据时）
-      if (Object.keys(universeStore.planets).length === 0) {
-        generateNPCPlanets()
-      }
+      // 已被清空的宇宙仍是已生成的世界，不能在重新加载时复活敌人。
+      universeStore.ensureNPCPlanetsGenerated(generateNPCPlanets, npcStore.npcs.length > 0)
 
       // 数据迁移：为没有 bonusPoints 的玩家计算奖励积分
       if (gameStore.player.bonusPoints === undefined) {
@@ -879,7 +882,7 @@
     gameStore.player.planets = [initialPlanet]
     gameStore.currentPlanetId = initialPlanet.id
     // 新玩家初始化时生成NPC星球
-    generateNPCPlanets()
+    universeStore.ensureNPCPlanetsGenerated(generateNPCPlanets)
     // 初始化玩家积分
     gameStore.player.points = publicLogic.calculatePlayerPoints(gameStore.player)
   }
@@ -896,7 +899,7 @@
   }
 
   const updateGame = async () => {
-    const now = Date.now()
+    const now = readGameTime()
     if (gameStore.isPaused) return
     gameStore.gameTime = now
     // 检查军官过期
@@ -919,7 +922,10 @@
       if (missileAttack && missileAttack.status === 'flying' && now >= missileAttack.arrivalTime) {
         await processMissileAttackArrival(missileAttack)
         // 导弹攻击是单程的，到达后直接从数组中移除
-        gameStore.player.missileAttacks.splice(i, 1)
+        const completedIndex = gameStore.player.missileAttacks.indexOf(missileAttack)
+        if (completedIndex >= 0 && gameStore.player.missileAttacks[completedIndex]?.status === 'arrived') {
+          gameStore.player.missileAttacks.splice(completedIndex, 1)
+        }
       }
     }
 
@@ -1054,7 +1060,10 @@
         read: false
       })
     } else if (mission.missionType === MissionType.Attack) {
-      const attackResult = await fleetLogic.processAttackArrival(mission, targetPlanet, gameStore.player, null, getAllPlanets())
+      const defender = targetPlanet?.ownerId === gameStore.player.id
+        ? gameStore.player
+        : npcStore.npcs.find(npc => npc.id === targetPlanet?.ownerId)
+      const attackResult = await fleetLogic.processAttackArrival(mission, targetPlanet, gameStore.player, defender || null, getAllPlanets())
       if (attackResult) {
         gameStore.player.battleReports.push(attackResult.battleResult)
 
@@ -1074,10 +1083,8 @@
             // 同步战斗损失到NPC的实际星球数据
             const npcPlanet = targetNpc.planets.find(p => p.id === targetPlanet.id)
             if (npcPlanet && npcPlanet !== targetPlanet) {
-              // 同步舰队损失
-              Object.entries(attackResult.battleResult.defenderLosses.fleet).forEach(([shipType, lost]) => {
-                npcPlanet.fleet[shipType as ShipType] = Math.max(0, (npcPlanet.fleet[shipType as ShipType] || 0) - lost)
-              })
+              // 复制结算后的状态；两个Planet可能共用fleet/defense引用，不能再次扣损。
+              npcPlanet.fleet = { ...targetPlanet.fleet }
               // 同步防御损失（修复后的数据已在targetPlanet中）
               npcPlanet.defense = { ...targetPlanet.defense }
               // 同步资源（被掠夺后的）
@@ -1090,8 +1097,7 @@
           storeGeneratedMoon(attackResult.moon)
         }
         if (attackResult.debrisField) {
-          // 将残骸场添加到游戏状态
-          universeStore.debrisFields[attackResult.debrisField.id] = attackResult.debrisField
+          universeStore.addDebrisField(attackResult.debrisField)
         }
       }
     } else if (mission.missionType === MissionType.Colonize) {
@@ -1294,7 +1300,11 @@
       }
     } else if (mission.missionType === MissionType.Destroy) {
       // 处理行星毁灭任务（需要先战斗，再计算毁灭概率）
-      const destroyResult = await fleetLogic.processDestroyArrival(mission, targetPlanet, gameStore.player, null, getAllPlanets())
+      const defender = targetPlanet?.ownerId === gameStore.player.id
+        ? gameStore.player
+        : npcStore.npcs.find(npc => npc.id === targetPlanet?.ownerId)
+      const destroyResult = await fleetLogic.processDestroyArrival(mission, targetPlanet, gameStore.player, defender || null, getAllPlanets())
+      if (!destroyResult) return
 
       // 处理战斗报告（如果发生了战斗）
       if (destroyResult.battleResult) {
@@ -1309,9 +1319,7 @@
             // 同步战斗损失到NPC的实际星球数据
             const npcPlanet = targetNpc.planets.find(p => p.id === targetPlanet.id)
             if (npcPlanet && npcPlanet !== targetPlanet) {
-              Object.entries(destroyResult.battleResult.defenderLosses.fleet).forEach(([shipType, lost]) => {
-                npcPlanet.fleet[shipType as ShipType] = Math.max(0, (npcPlanet.fleet[shipType as ShipType] || 0) - lost)
-              })
+              npcPlanet.fleet = { ...targetPlanet.fleet }
               npcPlanet.defense = { ...targetPlanet.defense }
               npcPlanet.resources = { ...targetPlanet.resources }
             }
@@ -1326,7 +1334,7 @@
 
       // 处理残骸场
       if (destroyResult.debrisField) {
-        universeStore.debrisFields[destroyResult.debrisField.id] = destroyResult.debrisField
+        universeStore.addDebrisField(destroyResult.debrisField)
       }
 
       // 更新成就统计 - 行星毁灭
@@ -1641,20 +1649,7 @@
 
           // 如果生成残骸场，添加到宇宙残骸场列表
           if (attackResult.debrisField) {
-            const existingDebris = universeStore.debrisFields[attackResult.debrisField.id]
-            if (existingDebris) {
-              // 累加残骸资源
-              universeStore.debrisFields[attackResult.debrisField.id] = {
-                ...existingDebris,
-                resources: {
-                  metal: existingDebris.resources.metal + attackResult.debrisField.resources.metal,
-                  crystal: existingDebris.resources.crystal + attackResult.debrisField.resources.crystal
-                }
-              }
-            } else {
-              // 新残骸场
-              universeStore.debrisFields[attackResult.debrisField.id] = attackResult.debrisField
-            }
+            universeStore.addDebrisField(attackResult.debrisField)
           }
         }
 
@@ -1677,6 +1672,7 @@
       originPlanet.resources.metal += mission.cargo.metal
       originPlanet.resources.crystal += mission.cargo.crystal
       originPlanet.resources.deuterium += mission.cargo.deuterium
+      originPlanet.resources.darkMatter += mission.cargo.darkMatter
     }
 
     // 从NPC任务列表中移除
@@ -1690,9 +1686,7 @@
 
   // 处理导弹攻击到达
   const processMissileAttackArrival = async (missileAttack: MissileAttack) => {
-    // 动态导入导弹逻辑
-    const missileLogic = await import('@/logic/missileLogic')
-
+    if (missileAttack.status !== 'flying') return
     // 找到目标星球
     const targetKey = gameLogic.generatePositionKey(
       missileAttack.targetPosition.galaxy,
@@ -1737,77 +1731,76 @@
       return
     }
 
-    // 计算导弹攻击结果
-    const attacker = missileAttack.playerId === gameStore.player.id ? gameStore.player : npcStore.npcs.find(npc => npc.id === missileAttack.playerId)
-    const defender = targetPlanet.ownerId === gameStore.player.id ? gameStore.player : npcStore.npcs.find(npc => npc.id === targetPlanet.ownerId)
-    const impactResult = missileLogic.calculateMissileImpact(
-      missileAttack.missileCount,
-      targetPlanet,
-      attacker?.technologies[TechnologyType.WeaponsTechnology] || 0,
-      defender?.technologies[TechnologyType.ArmourTechnology] || 0
-    )
+    await fleetLogic.processMissileArrival(missileAttack, targetPlanet, () => {
+      // 同目标的舰队和导弹依次读取、结算防御，避免慢速战斗覆盖导弹损失。
+      const attacker = missileAttack.playerId === gameStore.player.id ? gameStore.player : npcStore.npcs.find(npc => npc.id === missileAttack.playerId)
+      const defender = targetPlanet.ownerId === gameStore.player.id ? gameStore.player : npcStore.npcs.find(npc => npc.id === targetPlanet.ownerId)
+      const impactResult = missileLogic.calculateMissileImpact(
+        missileAttack.missileCount,
+        targetPlanet,
+        attacker?.technologies[TechnologyType.WeaponsTechnology] || 0,
+        defender?.technologies[TechnologyType.ArmourTechnology] || 0
+      )
 
-    // 应用损失到目标星球
-    missileLogic.applyMissileAttackResult(targetPlanet, impactResult.defenseLosses)
+      // 应用损失到目标星球
+      missileLogic.applyMissileAttackResult(targetPlanet, impactResult.defenseLosses)
 
-    // 如果目标是NPC的星球，同步损失到NPC实际数据并扣除外交好感度
-    if (targetPlanet.ownerId && targetPlanet.ownerId !== gameStore.player.id) {
-      const targetNpc = npcStore.npcs.find(npc => npc.id === targetPlanet.ownerId)
-      if (targetNpc) {
-        // 同步防御损失到NPC的实际星球数据
-        const npcPlanet = targetNpc.planets.find(p => p.id === targetPlanet.id)
-        if (npcPlanet && npcPlanet !== targetPlanet) {
-          missileLogic.applyMissileAttackResult(npcPlanet, impactResult.defenseLosses)
+      // 如果目标是NPC的星球，同步损失到NPC实际数据并扣除外交好感度
+      if (targetPlanet.ownerId && targetPlanet.ownerId !== gameStore.player.id) {
+        const targetNpc = npcStore.npcs.find(npc => npc.id === targetPlanet.ownerId)
+        if (targetNpc) {
+          // 同步防御损失到NPC的实际星球数据
+          const npcPlanet = targetNpc.planets.find(p => p.id === targetPlanet.id)
+          if (npcPlanet && npcPlanet !== targetPlanet) {
+            npcPlanet.defense = { ...targetPlanet.defense }
+          }
+
+          // 导弹攻击扣除好感度
+          const { REPUTATION_CHANGES } = DIPLOMATIC_CONFIG
+          const reputationLoss = REPUTATION_CHANGES.ATTACK / 2 // 导弹攻击的好感度惩罚是普通攻击的一半
+
+          // 更新NPC对玩家的关系（统一使用 npc.relations 作为唯一数据源）
+          if (!targetNpc.relations) {
+            targetNpc.relations = {}
+          }
+          const npcRelation = diplomaticLogic.getOrCreateRelation(targetNpc.relations, targetNpc.id, gameStore.player.id)
+          targetNpc.relations[gameStore.player.id] = diplomaticLogic.updateReputation(
+            npcRelation,
+            reputationLoss,
+            DiplomaticEventType.Attack,
+            t('diplomacy.reports.wasAttackedByMissile')
+          )
         }
-
-        // 导弹攻击扣除好感度
-        const { REPUTATION_CHANGES } = DIPLOMATIC_CONFIG
-        const reputationLoss = REPUTATION_CHANGES.ATTACK / 2 // 导弹攻击的好感度惩罚是普通攻击的一半
-
-        // 更新NPC对玩家的关系（统一使用 npc.relations 作为唯一数据源）
-        if (!targetNpc.relations) {
-          targetNpc.relations = {}
-        }
-        const npcRelation = diplomaticLogic.getOrCreateRelation(targetNpc.relations, targetNpc.id, gameStore.player.id)
-        targetNpc.relations[gameStore.player.id] = diplomaticLogic.updateReputation(
-          npcRelation,
-          reputationLoss,
-          DiplomaticEventType.Attack,
-          t('diplomacy.reports.wasAttackedByMissile')
-        )
       }
-    }
 
-    // 标记导弹攻击为已到达
-    missileAttack.status = 'arrived'
+      // 生成导弹攻击报告
+      if (!gameStore.player.missionReports) {
+        gameStore.player.missionReports = []
+      }
+      const reportMessage =
+        impactResult.missileHits > 0
+          ? `${t('missionReports.missileAttackSuccess')}: ${impactResult.missileHits} ${t('missionReports.hits')}`
+          : t('missionReports.missileAttackIntercepted')
 
-    // 生成导弹攻击报告
-    if (!gameStore.player.missionReports) {
-      gameStore.player.missionReports = []
-    }
-    const reportMessage =
-      impactResult.missileHits > 0
-        ? `${t('missionReports.missileAttackSuccess')}: ${impactResult.missileHits} ${t('missionReports.hits')}`
-        : t('missionReports.missileAttackIntercepted')
-
-    gameStore.player.missionReports.push({
-      id: `missile-report-${missileAttack.id}`,
-      timestamp: Date.now(),
-      missionType: MissionType.MissileAttack,
-      originPlanetId: missileAttack.originPlanetId,
-      originPlanetName: gameStore.player.planets.find(p => p.id === missileAttack.originPlanetId)?.name || t('fleetView.unknownPlanet'),
-      targetPosition: missileAttack.targetPosition,
-      targetPlanetId: targetPlanet.id,
-      targetPlanetName: targetPlanet.name,
-      success: true,
-      message: reportMessage,
-      details: {
-        missileCount: missileAttack.missileCount,
-        missileHits: impactResult.missileHits,
-        missileIntercepted: impactResult.missileIntercepted,
-        defenseLosses: impactResult.defenseLosses
-      },
-      read: false
+      gameStore.player.missionReports.push({
+        id: `missile-report-${missileAttack.id}`,
+        timestamp: Date.now(),
+        missionType: MissionType.MissileAttack,
+        originPlanetId: missileAttack.originPlanetId,
+        originPlanetName: gameStore.player.planets.find(p => p.id === missileAttack.originPlanetId)?.name || t('fleetView.unknownPlanet'),
+        targetPosition: missileAttack.targetPosition,
+        targetPlanetId: targetPlanet.id,
+        targetPlanetName: targetPlanet.name,
+        success: true,
+        message: reportMessage,
+        details: {
+          missileCount: missileAttack.missileCount,
+          missileHits: impactResult.missileHits,
+          missileIntercepted: impactResult.missileIntercepted,
+          defenseLosses: impactResult.defenseLosses
+        },
+        read: false
+      })
     })
   }
 
@@ -2449,6 +2442,7 @@
 
   // 清理定时器
   onUnmounted(() => {
+    gameClock.dispose()
     if (gameLoop.value) clearInterval(gameLoop.value)
     if (pointsUpdateInterval.value) clearInterval(pointsUpdateInterval.value)
     if (konamiCleanup.value) konamiCleanup.value()

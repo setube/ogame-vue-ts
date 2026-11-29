@@ -18,10 +18,16 @@ export const validateBuildingUpgrade = (
   valid: boolean
   reason?: string
 } => {
-  const currentLevel = planet.buildings[buildingType] || 0
+  const buildingConfig = BUILDINGS[buildingType]
+  const currentLevel = planet.buildings[buildingType] ?? 0
+  if (!buildingConfig || !Number.isSafeInteger(currentLevel) || currentLevel < 0) {
+    return { valid: false, reason: 'errors.invalidQuantity' }
+  }
   const targetLevel = currentLevel + 1
   const cost = buildingLogic.calculateBuildingCost(buildingType, targetLevel)
-  const buildingConfig = BUILDINGS[buildingType]
+  if (buildingConfig.maxLevel !== undefined && targetLevel > buildingConfig.maxLevel) {
+    return { valid: false, reason: 'buildingsView.maxLevelReached' }
+  }
 
   // 检查队列中是否已存在该建筑的升级或拆除任务
   const existingQueueItem = planet.buildQueue.find(
@@ -54,14 +60,14 @@ export const validateBuildingUpgrade = (
     return { valid: false, reason: 'errors.insufficientSpace' }
   }
 
-  // 检查资源
-  if (!resourceLogic.checkResourcesAvailable(planet.resources, cost)) {
-    return { valid: false, reason: 'errors.insufficientResources' }
-  }
-
   // 检查前置条件
   if (!buildingLogic.checkBuildingRequirements(buildingType, planet, technologies)) {
     return { valid: false, reason: 'errors.requirementsNotMet' }
+  }
+
+  // 条件缺失应先反馈，避免资源不足遮住后续等级门槛。
+  if (!resourceLogic.checkResourcesAvailable(planet.resources, cost)) {
+    return { valid: false, reason: 'errors.insufficientResources' }
   }
 
   return { valid: true }

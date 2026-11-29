@@ -9,6 +9,8 @@ export default {
     agreeAndStart: 'Zustimmen & Starten'
   },
   common: {
+    upgradeRequirements: 'Ausbauvoraussetzungen',
+    nextLevelRequirements: 'Voraussetzungen für Stufe {level}',
     confirm: 'Bestätigen',
     cancel: 'Abbrechen',
     save: 'Speichern',
@@ -86,6 +88,7 @@ export default {
     expand: 'Ausklappen'
   },
   resources: {
+    depositEfficiency: 'Effizienz der Erzvorkommen',
     metal: 'Metall',
     crystal: 'Kristall',
     deuterium: 'Deuterium',
@@ -133,6 +136,7 @@ export default {
     points: 'Gesamtpunkte'
   },
   buildings: {
+    productionContext: 'Die Ertragsvorschau berücksichtigt die aktuellen Vorkommen, Energie, Temperatur, Technologien und Boni dieses Planeten.',
     metalMine: 'Metallmine',
     crystalMine: 'Kristallmine',
     deuteriumSynthesizer: 'Deuterium-Synthesizer',
@@ -183,7 +187,7 @@ export default {
     depletionTime: 'Erschöpfung',
     depositDepleted: 'Erschöpft',
     depositWarning: 'Warnung: Erzvorkommen sind fast erschöpft (unter 10%)!',
-    depositDepletedMessage: 'Erzvorkommen sind erschöpft. Produktion gestoppt.'
+    depositDepletedMessage: 'Erschöpfte Vorkommen behalten 20% der Grundproduktion. Minenausbauten erhöhen auch diesen Mindestwert; die Regeneration verbessert die Fördereffizienz.'
   },
   buildingDescriptions: {
     metalMine: 'Fördert Metallressourcen',
@@ -369,6 +373,7 @@ export default {
     darkMatterSpecialist: 'Verbessert Dunkle-Materie-Sammlungseffizienz'
   },
   queue: {
+    waitingCount: '{count} wartende Aufträge',
     title: 'Aktive Aufgaben',
     empty: 'Keine aktiven Warteschlangen',
     buildQueue: 'Bauauftrag',
@@ -457,6 +462,10 @@ export default {
     totalTime: 'Gesamtzeit'
   },
   shipyardView: {
+    scrapHint: 'Trage unten bei einem Schiff die Anzahl zum Verschrotten ein. Du erhältst 50% der Bauressourcen zurück und gibst sofort Flottenlager frei.',
+    confirmScrap: 'Verschrottung bestätigen',
+    scrapConfirmation: '{count} {ship} verschrotten?',
+    scrapCapacityHint: 'Die Erstattung ist auf die Lagerkapazität dieses Planeten begrenzt; Überschüsse gehen verloren.',
     title: 'Raumschiffwerft',
     fleetStorage: 'Flottenspeicher',
     attack: 'Angriff',
@@ -746,6 +755,10 @@ export default {
     phalanxInsufficientDeuterium: 'Unzureichend Deuterium'
   },
   messagesView: {
+    importantNPCMessages: 'Aktivität & Einladungen',
+    tradeNPCMessages: 'Handel',
+    allNPCMessages: 'Alle',
+    noNPCMessagesInCategory: 'Keine Nachrichten in dieser Kategorie',
     title: 'Nachrichten',
     battles: 'Kämpfe',
     spy: 'Spionage',

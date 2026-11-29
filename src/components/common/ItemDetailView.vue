@@ -1,5 +1,6 @@
 <template>
   <div class="space-y-4">
+    <p v-if="isMiningBuilding" class="text-xs text-muted-foreground">{{ t('buildings.productionContext') }}</p>
     <!-- 建筑/科技：等级范围表格 -->
     <div v-if="type === 'building' || type === 'technology'" class="border rounded-lg">
       <Table>
@@ -47,6 +48,7 @@
               {{ t('buildings.researchSpeedBonus') }}
             </TableHead>
             <TableHead class="text-center">{{ t('player.points') }}</TableHead>
+            <TableHead class="min-w-40">{{ t('common.upgradeRequirements') }}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -160,6 +162,14 @@
                 +
                 <NumberWithTooltip :value="getLevelData(level).points" />
               </span>
+            </TableCell>
+            <TableCell class="text-xs">
+              <ul v-if="getLevelRequirements(level).length" class="space-y-1">
+                <li v-for="requirement in getLevelRequirements(level)" :key="requirement.name" :class="{ 'text-destructive': !requirement.met }">
+                  {{ requirement.name }} Lv {{ requirement.requiredLevel }}
+                </li>
+              </ul>
+              <span v-else>-</span>
             </TableCell>
           </TableRow>
         </TableBody>
@@ -437,6 +447,7 @@
   import { ref, computed } from 'vue'
   import { useI18n } from '@/composables/useI18n'
   import { useGameStore } from '@/stores/gameStore'
+  import { useGameConfig } from '@/composables/useGameConfig'
   import { BuildingType, TechnologyType, type ShipType, type DefenseType } from '@/types/game'
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
   import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -452,6 +463,8 @@
   import * as shipLogic from '@/logic/shipLogic'
   import * as oreDepositLogic from '@/logic/oreDepositLogic'
   import * as resourceLogic from '@/logic/resourceLogic'
+  import * as fleetStorageLogic from '@/logic/fleetStorageLogic'
+  import * as publicLogic from '@/logic/publicLogic'
   import { SHIPS, DEFENSES, ORE_DEPOSIT_CONFIG } from '@/config/gameConfig'
   import { formatTime } from '@/utils/format'
   import { Progress } from '@/components/ui/progress'
@@ -460,6 +473,7 @@
 
   const { t } = useI18n()
   const gameStore = useGameStore()
+  const { BUILDINGS, TECHNOLOGIES } = useGameConfig()
 
   const props = defineProps<{
     type: 'building' | 'technology' | 'ship' | 'defense'
@@ -479,6 +493,11 @@
   const activeBonuses = computed(() => {
     return officerLogic.calculateActiveBonuses(gameStore.player.officers, gameStore.gameTime)
   })
+  const productionTechBonuses = computed(() => ({
+    mineralResearchLevel: gameStore.player.technologies[TechnologyType.MineralResearch] || 0,
+    crystalResearchLevel: gameStore.player.technologies[TechnologyType.CrystalResearch] || 0,
+    fuelResearchLevel: gameStore.player.technologies[TechnologyType.FuelResearch] || 0
+  }))
 
   // 获取工厂等级（用于建造时间计算）
   const roboticsFactoryLevel = computed(() => {
@@ -529,11 +548,9 @@
   // 控制建筑列显示
   const showDarkMatterColumn = computed(() => {
     if (props.type === 'building') {
-      const buildingType = props.itemType as BuildingType
-      return buildingType === 'darkMatterCollector'
+      return BUILDINGS.value[props.itemType as BuildingType].baseCost.darkMatter > 0
     } else if (props.type === 'technology') {
-      const techType = props.itemType as TechnologyType
-      return techType === 'gravitonTechnology'
+      return TECHNOLOGIES.value[props.itemType as TechnologyType].baseCost.darkMatter > 0
     }
     return false
   })
@@ -604,12 +621,8 @@
     const isDepleted = remaining <= 0
 
     // 计算当前产量（每小时）
-    const production = resourceLogic.calculateResourceProduction(currentPlanet.value, {
-      resourceProductionBonus: activeBonuses.value.resourceProductionBonus,
-      darkMatterProductionBonus: activeBonuses.value.darkMatterProductionBonus,
-      energyProductionBonus: activeBonuses.value.energyProductionBonus
-    })
-    const productionPerHour = production[resourceType]
+    const production = resourceLogic.calculateResourceProduction(currentPlanet.value, activeBonuses.value, productionTechBonuses.value)
+    const productionPerHour = production[resourceType] * gameStore.gameSpeed
 
     // 计算耗尽时间
     const depletionTimeHours = productionPerHour > 0 ? remaining / productionPerHour : Infinity
@@ -632,7 +645,7 @@
   const showCapacityColumn = computed(() => {
     if (props.type !== 'building') return false
     const buildingType = props.itemType as BuildingType
-    return ['metalStorage', 'crystalStorage', 'deuteriumTank', 'darkMatterCollector', 'darkMatterTank'].includes(buildingType)
+    return ['metalStorage', 'crystalStorage', 'deuteriumTank', 'darkMatterTank'].includes(buildingType)
   })
 
   const showFleetStorageColumn = computed(() => {
@@ -786,6 +799,23 @@
     return levels
   })
 
+  const getLevelRequirements = (level: number) => {
+    if (level <= 0 || !currentPlanet.value || (props.type !== 'building' && props.type !== 'technology')) return []
+    if (props.type === 'building') {
+      return buildingLogic.getBuildingUpgradeRequirements(currentPlanet.value, props.itemType as BuildingType, gameStore.player.technologies, level).map(requirement => ({
+        ...requirement,
+        name: requirement.type === 'building'
+          ? BUILDINGS.value[requirement.itemType as BuildingType].name
+          : TECHNOLOGIES.value[requirement.itemType as TechnologyType].name
+      }))
+    }
+    return Object.entries(publicLogic.getLevelRequirements(TECHNOLOGIES.value[props.itemType as TechnologyType], level)).map(([key, requiredLevel]) => {
+      const isBuilding = Object.values(BuildingType).includes(key as BuildingType)
+      const currentLevel = isBuilding ? currentPlanet.value!.buildings[key as BuildingType] || 0 : gameStore.player.technologies[key as TechnologyType] || 0
+      return { name: isBuilding ? BUILDINGS.value[key as BuildingType].name : TECHNOLOGIES.value[key as TechnologyType].name, requiredLevel, met: currentLevel >= requiredLevel }
+    })
+  }
+
   // 建筑/科技：获取某个等级的数据
   const getLevelData = (level: number) => {
     if (level === 0) {
@@ -868,8 +898,7 @@
           capacity: Math.floor(baseCapacity * Math.pow(2, lvl) * storageBonus)
         }),
         darkMatterCollector: lvl => ({
-          capacity: 1000 + lvl * 100,
-          production: Math.floor(25 * lvl * Math.pow(1.5, lvl)),
+          production: Math.floor(100 * lvl * Math.pow(1.5, lvl) * (1 + (activeBonuses.value.darkMatterProductionBonus || 0) / 100) * gameStore.gameSpeed),
           consumption: Math.floor(10 * lvl * Math.pow(1.1, lvl))
         }),
         darkMatterTank: lvl => ({
@@ -879,11 +908,11 @@
           production: Math.floor(150 * lvl * Math.pow(1.15, lvl))
         }),
         shipyard: lvl => ({
-          fleetStorage: 1000 * lvl,
+          fleetStorage: fleetStorageLogic.calculateBuildingFleetStorageBonus(BuildingType.Shipyard, lvl),
           consumption: Math.floor(8 * lvl * Math.pow(1.1, lvl))
         }),
         hangar: lvl => ({
-          fleetStorage: 500 * lvl
+          fleetStorage: fleetStorageLogic.calculateBuildingFleetStorageBonus(BuildingType.Hangar, lvl)
         }),
         lunarBase: () => ({
           spaceBonus: 30
@@ -926,6 +955,10 @@
         spaceBonus = result.spaceBonus ?? spaceBonus
         buildSpeedBonus = result.buildSpeedBonus ?? buildSpeedBonus
         researchSpeedBonus = result.researchSpeedBonus ?? researchSpeedBonus
+      }
+      if (currentPlanet.value && miningResourceType.value) {
+        const previewPlanet = { ...currentPlanet.value, buildings: { ...currentPlanet.value.buildings, [buildingType]: level } }
+        production = Math.floor(resourceLogic.calculateResourceProduction(previewPlanet, activeBonuses.value, productionTechBonuses.value)[miningResourceType.value] * gameStore.gameSpeed)
       }
 
       const points = pointsLogic.calculateBuildingPoints(buildingType, level - 1, level)

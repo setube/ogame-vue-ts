@@ -153,6 +153,7 @@ jobs:
           CONTAINER=$(docker run -d -p 127.0.0.1:8080:80 ogame-vue-ts:verify)
           trap 'docker rm -f "$CONTAINER" >/dev/null' EXIT
           docker exec "$CONTAINER" nginx -t
+          docker exec "$CONTAINER" apk info --exists 'zlib>=1.4-r0'
           docker exec "$CONTAINER" sh -ec 'test ! -e /app && test ! -e /node_modules && test ! -e /pkg && test ! -e /android && test ! -e /dist-electron'
           docker cp "$CONTAINER:/usr/share/nginx/html/." "$CHECK_DIR/"
           diff -qr docs "$CHECK_DIR"

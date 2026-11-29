@@ -24,6 +24,15 @@ export const calculateFleetStorageUsage = (fleet: Fleet): number => {
   return totalUsage
 }
 
+/** 建筑累计仓储：首级保持原值，后续每级新增容量递增20%。 */
+export const calculateBuildingFleetStorageBonus = (buildingType: BuildingType, level: number): number => {
+  const baseBonus = BUILDINGS[buildingType].fleetStorageBonus || 0
+  if (baseBonus === 0 || !Number.isFinite(level) || level <= 0) return 0
+  const growth = FLEET_STORAGE_CONFIG.buildingLevelGrowth
+  const total = baseBonus * (Math.pow(growth, Math.floor(level)) - 1) / (growth - 1)
+  return Math.min(Number.MAX_SAFE_INTEGER, Math.round(total))
+}
+
 /**
  * 计算星球的最大舰队仓储容量
  * @param planet 星球对象
@@ -36,20 +45,18 @@ export const calculateMaxFleetStorage = (planet: Planet, technologies: Record<Te
 
   // 2. 造船厂建筑加成（每个星球独立）
   const shipyardLevel = planet.buildings[BuildingType.Shipyard] || 0
-  const shipyardBonus = BUILDINGS[BuildingType.Shipyard].fleetStorageBonus || 0
-  maxStorage += shipyardLevel * shipyardBonus
+  maxStorage += calculateBuildingFleetStorageBonus(BuildingType.Shipyard, shipyardLevel)
 
   // 3. 机库建筑加成（每个星球独立）
   const hangarLevel = planet.buildings[BuildingType.Hangar] || 0
-  const hangarBonus = BUILDINGS[BuildingType.Hangar].fleetStorageBonus || 0
-  maxStorage += hangarLevel * hangarBonus
+  maxStorage += calculateBuildingFleetStorageBonus(BuildingType.Hangar, hangarLevel)
 
   // 4. 计算机技术全局加成
   const computerTechLevel = technologies[TechnologyType.ComputerTechnology] || 0
   const computerTechBonus = TECHNOLOGIES[TechnologyType.ComputerTechnology].fleetStorageBonus || 0
   maxStorage += computerTechLevel * computerTechBonus
 
-  return maxStorage
+  return Math.min(Number.MAX_SAFE_INTEGER, maxStorage)
 }
 
 /**
@@ -86,6 +93,7 @@ export const hasEnoughFleetStorage = (
   quantity: number,
   technologies: Record<TechnologyType, number>
 ): boolean => {
+  if (!Number.isSafeInteger(quantity) || quantity < 0) return false
   const currentUsage = calculateFleetStorageUsage(planet.fleet)
   const queueUsage = calculateQueueFleetStorageUsage(planet.buildQueue)
   const maxStorage = calculateMaxFleetStorage(planet, technologies)
@@ -103,8 +111,9 @@ export const hasEnoughFleetStorage = (
  */
 export const getMaxBuildableShips = (planet: Planet, shipType: ShipType, technologies: Record<TechnologyType, number>): number => {
   const currentUsage = calculateFleetStorageUsage(planet.fleet)
+  const queueUsage = calculateQueueFleetStorageUsage(planet.buildQueue)
   const maxStorage = calculateMaxFleetStorage(planet, technologies)
-  const availableStorage = maxStorage - currentUsage
+  const availableStorage = maxStorage - currentUsage - queueUsage
   const shipStorageUsage = SHIPS[shipType].storageUsage
 
   if (shipStorageUsage === 0) return Number.MAX_SAFE_INTEGER

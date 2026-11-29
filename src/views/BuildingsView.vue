@@ -90,14 +90,13 @@
               </div>
             </div>
 
-            <div v-if="missingUpgradeRequirements[buildingType]?.length" class="space-y-1 text-xs text-destructive">
-              <p class="font-medium">{{ t('common.requirementsNotMet') }}</p>
-              <ul class="space-y-1">
-                <li v-for="requirement in missingUpgradeRequirements[buildingType]" :key="requirement.name">
-                  {{ requirement.name }} Lv {{ requirement.requiredLevel }} ({{ t('common.current') }}: Lv {{ requirement.currentLevel }})
-                </li>
-              </ul>
-            </div>
+            <UpgradeRequirements
+              :requirements="upgradeRequirements[buildingType] || []"
+              :target-level="getBuildingLevel(buildingType) + 1"
+            />
+            <p v-if="getUpgradeBlockedReason(buildingType)" class="text-xs text-destructive">
+              {{ getUpgradeBlockedReason(buildingType) }}
+            </p>
 
             <!-- 升级按钮 -->
             <Button @click="handleUpgrade(buildingType, $event)" :disabled="!canUpgrade(buildingType)" class="w-full">
@@ -105,14 +104,13 @@
             </Button>
 
             <!-- 添加到等待队列按钮 -->
-            <Button
-              v-if="canAddToWaitingQueue(buildingType)"
+            <WaitingQueueButton
+              :queue="planet.waitingBuildQueue"
+              queue-type="building"
+              :item-type="buildingType"
+              :can-add="canAddToWaitingQueue(buildingType)"
               @click="handleAddToWaiting(buildingType, $event)"
-              variant="outline"
-              class="w-full"
-            >
-              {{ t('queue.addToWaiting') }}
-            </Button>
+            />
 
             <!-- 拆除按钮 -->
             <Button
@@ -206,6 +204,8 @@
   import { Button } from '@/components/ui/button'
   import { Badge } from '@/components/ui/badge'
   import ResourceIcon from '@/components/common/ResourceIcon.vue'
+  import WaitingQueueButton from '@/components/common/WaitingQueueButton.vue'
+  import UpgradeRequirements from '@/components/common/UpgradeRequirements.vue'
   import CardUnlockOverlay from '@/components/common/CardUnlockOverlay.vue'
   import {
     AlertDialog,
@@ -247,7 +247,7 @@
   // 拆除确认对话框状态
   const demolishConfirmOpen = ref(false)
   const demolishConfirmMessage = ref('')
-  const pendingDemolishBuilding = ref<BuildingType | null>(null)
+  const pendingDemolishBuilding = ref<{ planetId: string; buildingType: BuildingType } | null>(null)
 
   // 资源类型配置（用于成本显示）
   const costResourceTypes = [
@@ -369,46 +369,35 @@
     const currentPlanet = planet.value
     if (!currentPlanet) return []
 
-    const config = BUILDINGS.value[buildingType]
-    const currentLevel = getBuildingLevel(buildingType)
-    const targetLevel = currentLevel + 1
-
-    // 获取目标等级的所有前置条件（包括等级门槛）
-    const requirements = publicLogic.getLevelRequirements(config, targetLevel)
-
-    const items: Array<{ name: string; requiredLevel: number; currentLevel: number; met: boolean }> = []
-    for (const [key, requiredLevel] of Object.entries(requirements)) {
-      // 检查是否为建筑类型
-      if (Object.values(BuildingType).includes(key as BuildingType)) {
-        const bt = key as BuildingType
-        if (currentPlanet.isMoon && BUILDINGS.value[bt].planetOnly) continue
-
-        const currentLevel = currentPlanet.buildings[bt] || 0
-        const name = BUILDINGS.value[bt]?.name || bt
-        items.push({ name, requiredLevel, currentLevel, met: currentLevel >= requiredLevel })
-      }
-      // 检查是否为科技类型
-      else if (Object.values(TechnologyType).includes(key as TechnologyType)) {
-        const tt = key as TechnologyType
-        const currentLevel = gameStore.player.technologies[tt] || 0
-        const name = TECHNOLOGIES.value[tt]?.name || tt
-        items.push({ name, requiredLevel, currentLevel, met: currentLevel >= requiredLevel })
-      }
-    }
-    return items
+    return buildingLogic.getBuildingUpgradeRequirements(currentPlanet, buildingType, gameStore.player.technologies).map(requirement => ({
+      ...requirement,
+      name: requirement.type === 'building'
+        ? BUILDINGS.value[requirement.itemType as BuildingType].name
+        : TECHNOLOGIES.value[requirement.itemType as TechnologyType].name
+    }))
   }
 
-  const missingUpgradeRequirements = computed(() => {
+  const upgradeRequirements = computed(() => {
     const requirementsByBuilding: Partial<Record<BuildingType, ReturnType<typeof getRequirementsList>>> = {}
     for (const buildingType of availableBuildings.value) {
       const currentLevel = getBuildingLevel(buildingType)
       const maxLevel = BUILDINGS.value[buildingType].maxLevel
-      if (currentLevel === 0 || (maxLevel !== undefined && currentLevel >= maxLevel)) continue
+      if (maxLevel !== undefined && currentLevel >= maxLevel) continue
 
-      requirementsByBuilding[buildingType] = getRequirementsList(buildingType).filter(requirement => !requirement.met)
+      requirementsByBuilding[buildingType] = getRequirementsList(buildingType)
     }
     return requirementsByBuilding
   })
+
+  const getUpgradeBlockedReason = (buildingType: BuildingType): string => {
+    if (!planet.value) return ''
+    const bonuses = officerLogic.calculateActiveBonuses(gameStore.player.officers, gameStore.gameTime)
+    const result = buildingValidation.validateBuildingUpgrade(planet.value, buildingType, gameStore.player.technologies, gameStore.player.officers)
+    if (!result.valid && result.reason !== 'errors.requirementsNotMet') return result.reason ? t(result.reason) : ''
+    const active = planet.value.buildQueue.filter(item => item.type === 'building' || item.type === 'demolish').length
+    if (active >= publicLogic.getMaxBuildQueue(planet.value, bonuses.additionalBuildQueue)) return t('errors.buildQueueFull')
+    return ''
+  }
 
   // 检查是否可以升级
   const canUpgrade = (buildingType: BuildingType): boolean => {
@@ -482,6 +471,7 @@
   }
 
   const handleDemolish = (buildingType: BuildingType) => {
+    if (!planet.value) return
     const refund = getDemolishRefund(buildingType)
     demolishConfirmMessage.value = `${t('buildingsView.demolishRefund')}
 ${refund.metal ? `${t('resources.metal')}: ${formatNumber(refund.metal)}` : ''}
@@ -489,13 +479,13 @@ ${refund.crystal ? `${t('resources.crystal')}: ${formatNumber(refund.crystal)}` 
 ${refund.deuterium ? `${t('resources.deuterium')}: ${formatNumber(refund.deuterium)}` : ''}
 ${refund.darkMatter ? `${t('resources.darkMatter')}: ${formatNumber(refund.darkMatter)}` : ''}`
 
-    pendingDemolishBuilding.value = buildingType
+    pendingDemolishBuilding.value = { planetId: planet.value.id, buildingType }
     demolishConfirmOpen.value = true
   }
 
   const confirmDemolish = () => {
-    if (pendingDemolishBuilding.value) {
-      const success = demolishBuilding(pendingDemolishBuilding.value)
+    if (pendingDemolishBuilding.value && planet.value?.id === pendingDemolishBuilding.value.planetId) {
+      const success = demolishBuilding(pendingDemolishBuilding.value.buildingType)
       if (!success) {
         alertDialogTitle.value = t('buildingsView.demolishFailed')
         alertDialogMessage.value = t('buildingsView.demolishFailedMessage')

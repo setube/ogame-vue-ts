@@ -26,6 +26,9 @@ RUN bun run build
 # 生产阶段：静态站点无需完整镜像中的额外动态模块
 FROM nginx:alpine-slim
 
+# 使用镜像自身的稳定仓库安装安全修复，不混入其他 Alpine 分支的软件包。
+RUN apk add --no-cache --upgrade 'zlib>=1.4-r0'
+
 # 复制 nginx 配置文件
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 

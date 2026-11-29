@@ -83,7 +83,7 @@ export const tryGenerateMoon = (
     id: generateId('moon'),
     name: `Moon [${planetPosition.galaxy}:${planetPosition.system}:${planetPosition.position}]`,
     ownerId: playerId,
-    position: planetPosition,
+    position: { ...planetPosition },
     resources: { metal: 0, crystal: 0, deuterium: 0, darkMatter: 0, energy: 0 },
     buildings: {} as Record<BuildingType, number>,
     fleet: {

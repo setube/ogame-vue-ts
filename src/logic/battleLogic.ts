@@ -19,6 +19,13 @@ export const simulateBattle = async (
   defenderTechnologies: Record<TechnologyType, number>,
   battleToFinish: boolean = false // 战斗到底模式
 ): Promise<BattleResult> => {
+  // Reports describe the battle's starting forces, not mutable live planet
+  // dictionaries that arrival settlement will immediately change.
+  attackerFleet = { ...attackerFleet }
+  defenderFleet = { ...defenderFleet }
+  defenderDefense = { ...defenderDefense }
+  defenderResources = { ...defenderResources }
+
   // 从科技系统读取实际科技等级
   const attackerWeaponTech = attackerTechnologies['weaponsTechnology'] || 0
   const attackerShieldTech = attackerTechnologies['shieldingTechnology'] || 0

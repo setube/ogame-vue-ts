@@ -69,6 +69,8 @@ docker build -f Dockerfile.ci -t ogame-vue-ts:local .
 
 最终运行镜像使用 `nginx:alpine-slim`，只包含 Nginx 运行环境、站点配置和 `docs/` 中的 Web/PWA 文件。站点配置仅使用核心静态服务功能，无需完整版 Alpine 镜像额外安装的动态模块。Android、Electron、Go 的发行包，以及源码、`node_modules/` 和签名文件均不在构建上下文白名单中。本地源码构建阶段安装的 Node.js、Bun 和依赖只用于生成站点文件。
 
+两个 Dockerfile 都会从基础镜像自带的 Alpine 稳定仓库升级 `zlib`，要求版本不低于 `1.4-r0`，修复 CVE-2026-4738。构建不会追加 edge 或其他发行版的软件源；若当前仓库没有符合要求的安全版本，构建会失败。CI 同时检查容器内的实际版本，并继续使用 Trivy 扫描待发布镜像。
+
 CI 推送前会加载单架构测试镜像，验证 Nginx 配置、逐文件比较镜像内站点与 `docs/`、请求首页并核对响应内容，同时输出站点和镜像大小。通过后再发布 `linux/amd64`、`linux/arm64` 镜像。
 
 可以分别查看最终镜像、镜像分层和本机 Docker 磁盘占用：

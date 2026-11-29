@@ -9,6 +9,8 @@ export default {
     agreeAndStart: '同意して開始'
   },
   common: {
+    upgradeRequirements: 'アップグレード条件',
+    nextLevelRequirements: 'Lv {level} に必要な条件',
     confirm: '確認',
     cancel: 'キャンセル',
     save: '保存',
@@ -88,6 +90,7 @@ export default {
     expand: 'メニューを開く'
   },
   resources: {
+    depositEfficiency: '鉱床の採掘効率',
     metal: '金属',
     crystal: 'クリスタル',
     deuterium: '重水素',
@@ -145,6 +148,7 @@ export default {
     points: '総ポイント'
   },
   buildings: {
+    productionContext: '生産量は現在の惑星の鉱床、電力、温度、技術、ボーナスをもとに見積もっています。',
     metalMine: '金属鉱山',
     crystalMine: 'クリスタル鉱山',
     deuteriumSynthesizer: '重水素合成装置',
@@ -195,7 +199,7 @@ export default {
     depletionTime: '枯渇予測',
     depositDepleted: '枯渇',
     depositWarning: '警告：鉱脈埋蔵量が残りわずか（10%以下）！',
-    depositDepletedMessage: '鉱脈が枯渇しました。生産が停止しています。'
+    depositDepletedMessage: '鉱床が枯渇しても基礎生産量の20%は維持されます。鉱山を強化すれば最低生産量も増え、鉱床の回復で採掘効率が向上します。'
   },
   buildingDescriptions: {
     metalMine: '金属資源を採掘',
@@ -381,6 +385,7 @@ export default {
     darkMatterSpecialist: 'ダークマター採取効率を向上'
   },
   queue: {
+    waitingCount: '待機中：{count}件',
     title: '進行中のタスク',
     empty: '進行中のキューはありません',
     buildQueue: '建設キュー',
@@ -492,6 +497,10 @@ export default {
     totalTime: '総時間'
   },
   shipyardView: {
+    scrapHint: '下の艦船カードに解体数を入力できます。解体すると建造資源の50%が返還され、艦隊保管容量がすぐに空きます。',
+    confirmScrap: '艦船の解体を確認',
+    scrapConfirmation: '{ship}を{count}隻解体しますか？',
+    scrapCapacityHint: '返還資源はこの惑星の貯蔵上限までとなり、超過分は失われます。',
     title: '造船所',
     fleetStorage: '艦隊ストレージ',
     owned: '所有',
@@ -771,6 +780,10 @@ export default {
     defenseLosses: '防衛損失'
   },
   messagesView: {
+    importantNPCMessages: '活動と招待',
+    tradeNPCMessages: '交易',
+    allNPCMessages: 'すべて',
+    noNPCMessagesInCategory: 'この分類にはメッセージがありません',
     title: 'メッセージセンター',
     battles: '戦闘',
     spy: 'スパイ',

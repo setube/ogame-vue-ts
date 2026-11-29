@@ -256,26 +256,26 @@ jobs:
           echo "待上传的最终发布资源："
           ls -R ./final-release
 
-      # 3. 删除已存在的同名 APK 资源（避免 422 错误）
-      - name: 删除已有 APK 资源
-        run: |
-          # 获取已有发布版本的资源并删除 APK 文件
-          gh release view "$VERSION" --json assets -q '.assets[].name' 2>/dev/null | grep -i '\.apk$' | while read asset; do
-            echo "正在删除已有资源：$asset"
-            gh release delete-asset "$VERSION" "$asset" -y || true
-          done
+      # 3. 使用运行器内置的 GitHub CLI 创建或更新发布版本
+      - name: 创建或更新 GitHub 发布版本
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
           VERSION: ${{ steps.get_version.outputs.VERSION }}
+        run: |
+          shopt -s nullglob
+          assets=(./final-release/*)
+          if (( ${#assets[@]} == 0 )); then
+            echo '::error::没有可上传的发布资源'
+            exit 1
+          fi
 
-      # 4. 一次性上传，禁止重复匹配
-      - name: 创建 GitHub 发布版本
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
-        with:
-          tag_name: ${{ steps.get_version.outputs.VERSION }}
-          name: 发布版本 ${{ steps.get_version.outputs.VERSION }}
-          # 重点：只上传这个干净目录下的所有文件，不要再写具体的通配符防止重复
-          files: ./final-release/*
-          generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            # 同名资源直接替换，保留已有发布说明与预发布状态。
+            gh release upload "$VERSION" "${assets[@]}" --clobber
+            gh release edit "$VERSION" --title "发布版本 $VERSION" --draft=false
+          else
+            # CLI 在资源全部上传后发布，自动生成多行发布说明。
+            gh release create "$VERSION" "${assets[@]}" \
+              --title "发布版本 $VERSION" --generate-notes
+          fi

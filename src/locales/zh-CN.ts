@@ -9,6 +9,8 @@ export default {
     agreeAndStart: '同意并开始'
   },
   common: {
+    upgradeRequirements: '升级条件',
+    nextLevelRequirements: '升至 Lv {level} 的条件',
     confirm: '确认',
     cancel: '取消',
     save: '保存',
@@ -93,6 +95,7 @@ export default {
     expand: '展开菜单'
   },
   resources: {
+    depositEfficiency: '矿脉储量效率',
     metal: '金属',
     crystal: '晶体',
     deuterium: '重氢',
@@ -145,6 +148,7 @@ export default {
     points: '总积分'
   },
   buildings: {
+    productionContext: '此表按当前星球的矿脉、电力、温度、科技和加成估算各级产量。',
     metalMine: '金属矿',
     crystalMine: '晶体矿',
     deuteriumSynthesizer: '重氢合成器',
@@ -192,7 +196,7 @@ export default {
     depletionTime: '预计耗尽',
     depositDepleted: '已耗尽',
     depositWarning: '警告：矿脉储量即将耗尽（低于10%）！',
-    depositDepletedMessage: '矿脉已耗尽，产量已停止。'
+    depositDepletedMessage: '矿脉已耗尽，仍保留基础产能的20%；升级矿井仍可提高保底产量，恢复矿脉可提高开采效率。'
   },
   buildingDescriptions: {
     metalMine: '开采金属资源',
@@ -370,6 +374,7 @@ export default {
     darkMatterSpecialist: '提升暗物质采集效率'
   },
   queue: {
+    waitingCount: '已等待 {count} 项',
     title: '进行中的任务',
     empty: '当前没有进行中的队列',
     buildQueueBonus: '建造队列',
@@ -453,6 +458,10 @@ export default {
     totalTime: '总时间'
   },
   shipyardView: {
+    scrapHint: '驻留舰船可在下方卡片填写拆除数量，拆除后返还50%的建造资源并立即释放舰队仓储。',
+    confirmScrap: '确认拆除舰船',
+    scrapConfirmation: '确定拆除 {count} 艘{ship}？',
+    scrapCapacityHint: '返还资源受本星球仓储上限限制，超出部分不会保留。',
     title: '船坞',
     fleetStorage: '舰队仓储',
     attack: '攻击力',
@@ -735,6 +744,10 @@ export default {
     defenseLosses: '防御损失'
   },
   messagesView: {
+    importantNPCMessages: '动态与邀请',
+    tradeNPCMessages: '贸易',
+    allNPCMessages: '全部',
+    noNPCMessagesInCategory: '此分类暂无消息',
     title: '消息中心',
     battles: '战斗',
     spy: '侦查',

@@ -4,6 +4,9 @@
 # 静态站点只需要核心 Nginx，无需额外动态模块
 FROM nginx:alpine-slim
 
+# 使用镜像自身的稳定仓库安装安全修复，不混入其他 Alpine 分支的软件包。
+RUN apk add --no-cache --upgrade 'zlib>=1.4-r0'
+
 # 添加构建参数用于缓存破坏
 ARG BUILD_DATE
 ARG VERSION

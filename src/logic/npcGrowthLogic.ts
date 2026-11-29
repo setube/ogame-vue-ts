@@ -373,10 +373,10 @@ export const autoBuildNPCFleet = (npc: NPC): void => {
 
     // 检查建造需求
     const canBuild = Object.entries(shipConfig.requirements || {}).every(([reqType, reqLevel]) => {
-      if (reqType in BuildingType) {
+      if (Object.values(BuildingType).includes(reqType as BuildingType)) {
         return (planet.buildings[reqType as BuildingType] || 0) >= reqLevel
       }
-      if (reqType in TechnologyType) {
+      if (Object.values(TechnologyType).includes(reqType as TechnologyType)) {
         return (npc.technologies[reqType as TechnologyType] || 0) >= reqLevel
       }
       return false
@@ -565,28 +565,16 @@ export const initializeNPCStartingPower = (
 }
 
 /**
- * 确保所有NPC都有最低数量的间谍探测器
- * 用于修复旧版本保存的NPC数据
+ * Normalize missing legacy probe inventory without granting free ships.
+ * Fresh NPC starting fleets are supplied only by explicit initialization;
+ * subsequent replacement ships must be built with resources.
  */
 export const ensureNPCSpyProbes = (npcs: NPC[]): void => {
   npcs.forEach(npc => {
     const planet = npc.planets[0]
     if (!planet) return
-
-    // 如果没有舰队数据，初始化
-    if (!planet.fleet) {
-      planet.fleet = {} as any
-    }
-
-    // 检查间谍探测器数量
-    const currentProbes = planet.fleet[ShipType.EspionageProbe] || 0
-
-    // 如果没有探测器，根据NPC难度给予基础数量
-    if (currentProbes === 0) {
-      const config = NPC_GROWTH_CONFIG[npc.difficulty]
-      const fleetRatio = Math.sqrt(config.powerRatio)
-      planet.fleet[ShipType.EspionageProbe] = Math.max(5, Math.floor(10 * fleetRatio))
-    }
+    planet.fleet ??= {} as Planet['fleet']
+    planet.fleet[ShipType.EspionageProbe] ??= 0
   })
 }
 
@@ -783,6 +771,14 @@ export const ensureAllNPCsAIType = (npcs: NPC[]): void => {
 export const initializeNPCByDistance = (npc: NPC, homeworldPosition: { galaxy: number; system: number; position: number }): void => {
   const planet = npc.planets[0]
   if (!planet) return
+
+  // Existing distance metadata marks an initialized (or migrated) live NPC.
+  // Re-running setup must not recreate ships, defenses, or plundered resources.
+  if (npc.distanceToHomeworld !== undefined) {
+    npc.difficultyLevel ??= calculateDifficultyLevel(npc.distanceToHomeworld)
+    ensureNPCAIType(npc)
+    return
+  }
 
   const distance = calculateDistanceToHomeworld(planet.position, homeworldPosition)
 

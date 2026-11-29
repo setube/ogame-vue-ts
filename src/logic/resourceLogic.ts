@@ -478,12 +478,6 @@ export const calculateProductionBreakdown = (
   const darkMatterCollectorLevel = planet.buildings[BuildingType.DarkMatterCollector] || 0
   const solarPlantLevel = planet.buildings[BuildingType.SolarPlant] || 0
 
-  // 计算能量平衡（基于产出vs消耗，而不是当前能量值）
-  const energyProduction = calculateEnergyProduction(planet, { energyProductionBonus: 0 })
-  const energyConsumption = calculateEnergyConsumption(planet)
-  const hasPositiveEnergyBalance = energyProduction >= energyConsumption
-  const productionEfficiency = hasPositiveEnergyBalance ? 1 : 0
-
   // 收集每个军官的加成信息
   const activeOfficerBonuses: Array<{
     type: OfficerType
@@ -510,6 +504,14 @@ export const calculateProductionBreakdown = (
   const totalResourceBonus = activeOfficerBonuses.reduce((sum, officer) => sum + officer.resourceBonus, 0)
   const totalDarkMatterBonus = activeOfficerBonuses.reduce((sum, officer) => sum + officer.darkMatterBonus, 0)
   const totalEnergyBonus = activeOfficerBonuses.reduce((sum, officer) => sum + officer.energyBonus, 0)
+  // 与实际生产一致：军官能量加成也参与是否停产的判断。
+  const energyProduction = calculateEnergyProduction(planet, { energyProductionBonus: totalEnergyBonus })
+  const energyConsumption = calculateEnergyConsumption(planet)
+  const hasPositiveEnergyBalance = energyProduction >= energyConsumption
+  const productionEfficiency = hasPositiveEnergyBalance ? 1 : 0
+  const metalDepositEfficiency = oreDepositLogic.calculateDepositEfficiency(planet.oreDeposits, 'metal')
+  const crystalDepositEfficiency = oreDepositLogic.calculateDepositEfficiency(planet.oreDeposits, 'crystal')
+  const deuteriumDepositEfficiency = oreDepositLogic.calculateDepositEfficiency(planet.oreDeposits, 'deuterium')
 
   // 计算科技加成
   const researchBonus = calculateResearchProductionBonus(
@@ -546,16 +548,24 @@ export const calculateProductionBreakdown = (
     })
   }
 
+  if (metalDepositEfficiency < 1) {
+    metalBonuses.push({
+      name: 'resources.depositEfficiency',
+      percentage: (metalDepositEfficiency - 1) * 100,
+      value: metalBase * (1 + totalResourceBonus / 100) * (1 + researchBonus.metalBonus / 100) * (metalDepositEfficiency - 1),
+      source: 'other'
+    })
+  }
   if (!hasPositiveEnergyBalance) {
     metalBonuses.push({
       name: 'resources.noEnergy',
       percentage: -100,
-      value: -metalBase * (1 + totalResourceBonus / 100) * (1 + researchBonus.metalBonus / 100),
+      value: -metalBase * (1 + totalResourceBonus / 100) * (1 + researchBonus.metalBonus / 100) * metalDepositEfficiency,
       source: 'other'
     })
   }
 
-  const metalFinal = metalBase * (1 + totalResourceBonus / 100) * (1 + researchBonus.metalBonus / 100) * productionEfficiency
+  const metalFinal = metalBase * (1 + totalResourceBonus / 100) * (1 + researchBonus.metalBonus / 100) * productionEfficiency * metalDepositEfficiency
 
   // 晶体矿产量
   const crystalBase = crystalMineLevel * 1000 * Math.pow(1.5, crystalMineLevel)
@@ -584,16 +594,24 @@ export const calculateProductionBreakdown = (
     })
   }
 
+  if (crystalDepositEfficiency < 1) {
+    crystalBonuses.push({
+      name: 'resources.depositEfficiency',
+      percentage: (crystalDepositEfficiency - 1) * 100,
+      value: crystalBase * (1 + totalResourceBonus / 100) * (1 + researchBonus.crystalBonus / 100) * (crystalDepositEfficiency - 1),
+      source: 'other'
+    })
+  }
   if (!hasPositiveEnergyBalance) {
     crystalBonuses.push({
       name: 'resources.noEnergy',
       percentage: -100,
-      value: -crystalBase * (1 + totalResourceBonus / 100) * (1 + researchBonus.crystalBonus / 100),
+      value: -crystalBase * (1 + totalResourceBonus / 100) * (1 + researchBonus.crystalBonus / 100) * crystalDepositEfficiency,
       source: 'other'
     })
   }
 
-  const crystalFinal = crystalBase * (1 + totalResourceBonus / 100) * (1 + researchBonus.crystalBonus / 100) * productionEfficiency
+  const crystalFinal = crystalBase * (1 + totalResourceBonus / 100) * (1 + researchBonus.crystalBonus / 100) * productionEfficiency * crystalDepositEfficiency
 
   // 重氢合成器产量（受温度影响）
   // OGame 原版规则：温度越低，重氢产量越高
@@ -637,19 +655,27 @@ export const calculateProductionBreakdown = (
     })
   }
 
+  if (deuteriumDepositEfficiency < 1) {
+    deuteriumBonuses.push({
+      name: 'resources.depositEfficiency',
+      percentage: (deuteriumDepositEfficiency - 1) * 100,
+      value: deuteriumBase * (1 + totalResourceBonus / 100) * (1 + researchBonus.deuteriumBonus / 100) * (deuteriumDepositEfficiency - 1),
+      source: 'other'
+    })
+  }
   if (!hasPositiveEnergyBalance) {
     deuteriumBonuses.push({
       name: 'resources.noEnergy',
       percentage: -100,
-      value: -deuteriumBase * (1 + totalResourceBonus / 100) * (1 + researchBonus.deuteriumBonus / 100),
+      value: -deuteriumBase * (1 + totalResourceBonus / 100) * (1 + researchBonus.deuteriumBonus / 100) * deuteriumDepositEfficiency,
       source: 'other'
     })
   }
 
-  const deuteriumFinal = deuteriumBase * (1 + totalResourceBonus / 100) * (1 + researchBonus.deuteriumBonus / 100) * productionEfficiency
+  const deuteriumFinal = deuteriumBase * (1 + totalResourceBonus / 100) * (1 + researchBonus.deuteriumBonus / 100) * productionEfficiency * deuteriumDepositEfficiency
 
   // 暗物质收集器产量
-  const darkMatterBase = darkMatterCollectorLevel * 25 * Math.pow(1.5, darkMatterCollectorLevel)
+  const darkMatterBase = darkMatterCollectorLevel * 100 * Math.pow(1.5, darkMatterCollectorLevel)
   const darkMatterBonuses: ProductionBonus[] = []
 
   activeOfficerBonuses.forEach(officer => {

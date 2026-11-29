@@ -9,6 +9,8 @@ export default {
     agreeAndStart: 'Agree & Start'
   },
   common: {
+    upgradeRequirements: 'Upgrade requirements',
+    nextLevelRequirements: 'Requirements for Lv {level}',
     confirm: 'Confirm',
     cancel: 'Cancel',
     save: 'Save',
@@ -92,6 +94,7 @@ export default {
     expand: 'Expand'
   },
   resources: {
+    depositEfficiency: 'Ore deposit efficiency',
     metal: 'Metal',
     crystal: 'Crystal',
     deuterium: 'Deuterium',
@@ -144,6 +147,7 @@ export default {
     points: 'Total Points'
   },
   buildings: {
+    productionContext: 'Production estimates use this planet’s current deposits, power, temperature, technologies and bonuses.',
     metalMine: 'Metal Mine',
     crystalMine: 'Crystal Mine',
     deuteriumSynthesizer: 'Deuterium Synthesizer',
@@ -191,7 +195,7 @@ export default {
     depletionTime: 'Est. Depletion',
     depositDepleted: 'Depleted',
     depositWarning: 'Warning: Ore deposits are running low (below 10%)!',
-    depositDepletedMessage: 'Ore deposits have been exhausted. Production has stopped.'
+    depositDepletedMessage: 'Depleted deposits retain 20% of base production. Upgrading mines still increases this minimum output; restoring deposits improves mining efficiency.'
   },
   buildingDescriptions: {
     metalMine: 'Extracts metal resources',
@@ -369,6 +373,7 @@ export default {
     darkMatterSpecialist: 'Improves dark matter collection efficiency'
   },
   queue: {
+    waitingCount: '{count} waiting tasks',
     title: 'Active Tasks',
     empty: 'No active queues',
     buildQueueBonus: 'Build Queue',
@@ -455,6 +460,10 @@ export default {
     totalTime: 'Total Time'
   },
   shipyardView: {
+    scrapHint: 'Enter a scrap quantity on a ship card below. Scrapping returns 50% of its construction resources and immediately frees fleet storage.',
+    confirmScrap: 'Confirm ship scrapping',
+    scrapConfirmation: 'Scrap {count} {ship}?',
+    scrapCapacityHint: 'Refunds are limited by storage on this planet; any excess is lost.',
     title: 'Shipyard',
     fleetStorage: 'Fleet Storage',
     attack: 'Attack',
@@ -749,6 +758,10 @@ export default {
     defenseLosses: 'Defense Losses'
   },
   messagesView: {
+    importantNPCMessages: 'Activity & invitations',
+    tradeNPCMessages: 'Trade',
+    allNPCMessages: 'All',
+    noNPCMessagesInCategory: 'No messages in this category',
     title: 'Messages',
     battles: 'Battles',
     spy: 'Spy',

@@ -9,6 +9,8 @@ export default {
     agreeAndStart: '동의 후 시작'
   },
   common: {
+    upgradeRequirements: '업그레이드 조건',
+    nextLevelRequirements: 'Lv {level} 필요 조건',
     confirm: '확인',
     cancel: '취소',
     save: '저장',
@@ -86,6 +88,7 @@ export default {
     expand: '메뉴 펼치기'
   },
   resources: {
+    depositEfficiency: '광맥 채굴 효율',
     metal: '금속',
     crystal: '크리스탈',
     deuterium: '중수소',
@@ -133,6 +136,7 @@ export default {
     points: '총 점수'
   },
   buildings: {
+    productionContext: '생산량은 이 행성의 현재 광맥, 전력, 온도, 기술 및 보너스를 반영한 예상치입니다.',
     metalMine: '금속 광산',
     crystalMine: '크리스탈 광산',
     deuteriumSynthesizer: '중수소 합성기',
@@ -179,7 +183,7 @@ export default {
     depletionTime: '고갈 예상',
     depositDepleted: '고갈됨',
     depositWarning: '경고: 광맥 매장량이 거의 고갈되었습니다 (10% 미만)!',
-    depositDepletedMessage: '광맥이 고갈되었습니다. 생산이 중단되었습니다.'
+    depositDepletedMessage: '광맥이 고갈되어도 기본 생산량의 20%는 유지됩니다. 광산 업그레이드는 이 최소 생산량도 늘리며, 광맥 복구로 채굴 효율을 높일 수 있습니다.'
   },
   buildingDescriptions: {
     metalMine: '금속 자원 채굴',
@@ -358,6 +362,7 @@ export default {
     darkMatterSpecialist: '암흑 물질 수집 효율 향상'
   },
   queue: {
+    waitingCount: '대기 작업 {count}개',
     title: '진행 중인 작업',
     empty: '활성 대기열 없음',
     buildQueueBonus: '건설 대기열',
@@ -441,6 +446,10 @@ export default {
     totalTime: '총 시간'
   },
   shipyardView: {
+    scrapHint: '아래 함선 카드에 해체 수량을 입력하세요. 해체 시 건조 자원의 50%를 돌려받고 함대 저장 공간이 즉시 확보됩니다.',
+    confirmScrap: '함선 해체 확인',
+    scrapConfirmation: '{ship} {count}척을 해체하시겠습니까?',
+    scrapCapacityHint: '반환 자원은 이 행성의 저장 한도까지 지급되며 초과분은 사라집니다.',
     title: '조선소',
     fleetStorage: '함대 저장소',
     attack: '공격력',
@@ -726,6 +735,10 @@ export default {
     defenseLosses: '방어 손실'
   },
   messagesView: {
+    importantNPCMessages: '활동 및 초대',
+    tradeNPCMessages: '무역',
+    allNPCMessages: '전체',
+    noNPCMessagesInCategory: '이 분류에 메시지가 없습니다',
     title: '메시지 센터',
     battles: '전투',
     spy: '정찰',

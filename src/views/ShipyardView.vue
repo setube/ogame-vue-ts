@@ -1,9 +1,10 @@
 <template>
   <div v-if="planet" class="container mx-auto p-4 sm:p-6">
     <!-- 未解锁遮罩 -->
-    <UnlockRequirement :required-building="BuildingType.Shipyard" :required-level="1" />
+    <UnlockRequirement v-if="!hasStationedShips" :required-building="BuildingType.Shipyard" :required-level="1" />
 
     <h1 class="text-2xl sm:text-3xl font-bold mb-4 sm:mb-6">{{ t('shipyardView.title') }}</h1>
+    <p v-if="hasStationedShips" class="mb-4 text-sm text-muted-foreground">{{ t('shipyardView.scrapHint') }}</p>
 
     <!-- 舰队仓储显示 -->
     <div class="mb-4 sm:mb-6 p-3 sm:p-4 bg-muted/50 rounded-lg border">
@@ -139,18 +140,18 @@
             <Button @click="handleBuild(shipType, $event)" :disabled="!canBuild(shipType)" class="w-full">{{ t('shipyardView.build') }}</Button>
 
             <!-- 添加到等待队列按钮 -->
-            <Button
-              v-if="canAddToWaitingQueue(shipType)"
+            <WaitingQueueButton
+              :queue="planet.waitingBuildQueue"
+              queue-type="ship"
+              :item-type="shipType"
+              :can-add="canAddToWaitingQueue(shipType)"
               @click="handleAddToWaiting(shipType, $event)"
-              variant="outline"
-              class="w-full"
-            >
-              {{ t('queue.addToWaiting') }}
-            </Button>
+            />
 
             <!-- 拆除返还资源显示 -->
             <div v-if="scrapQuantities[shipType] > 0" class="text-xs sm:text-sm space-y-1.5 sm:space-y-2 p-2.5 sm:p-3 bg-destructive/10 rounded-lg border border-destructive/30">
               <p class="font-medium text-destructive">{{ t('shipyardView.scrapRefund') }}:</p>
+              <p class="text-muted-foreground">{{ t('shipyardView.scrapCapacityHint') }}</p>
               <div class="space-y-1 sm:space-y-1.5">
                 <div
                   v-for="resourceType in costResourceTypes"
@@ -170,7 +171,7 @@
             <!-- 拆除按钮 -->
             <Button
               v-if="(planet.fleet[shipType] || 0) > 0"
-              @click="handleScrap(shipType, $event)"
+              @click="requestScrap(shipType)"
               :disabled="!canScrap(shipType)"
               variant="destructive"
               class="w-full"
@@ -196,6 +197,22 @@
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+
+    <AlertDialog :open="scrapConfirmation !== null" @update:open="!$event && (scrapConfirmation = null)">
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{{ t('shipyardView.confirmScrap') }}</AlertDialogTitle>
+          <AlertDialogDescription v-if="scrapConfirmation" class="whitespace-pre-line">
+            {{ t('shipyardView.scrapConfirmation', { count: formatNumber(scrapConfirmation.quantity), ship: SHIPS[scrapConfirmation.shipType].name }) }}
+            {{ t('shipyardView.scrapCapacityHint') }}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel @click="scrapConfirmation = null">{{ t('common.cancel') }}</AlertDialogCancel>
+          <Button @click="confirmScrap">{{ t('shipyardView.scrap') }}</Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </div>
 </template>
 
@@ -212,9 +229,11 @@
   import { Input } from '@/components/ui/input'
   import { Label } from '@/components/ui/label'
   import ResourceIcon from '@/components/common/ResourceIcon.vue'
+  import WaitingQueueButton from '@/components/common/WaitingQueueButton.vue'
   import {
     AlertDialog,
     AlertDialogAction,
+    AlertDialogCancel,
     AlertDialogContent,
     AlertDialogDescription,
     AlertDialogFooter,
@@ -238,6 +257,8 @@
   const { t } = useI18n()
   const { SHIPS } = useGameConfig()
   const planet = computed(() => gameStore.currentPlanet)
+  const hasStationedShips = computed(() => Object.values(planet.value?.fleet || {}).some(count => (count || 0) > 0))
+  const scrapConfirmation = ref<{ planetId: string; shipType: ShipType; quantity: number } | null>(null)
 
   // AlertDialog 状态
   const alertDialogOpen = ref(false)
@@ -447,22 +468,33 @@
   // 计算拆除返还资源
   const getScrapRefund = (shipType: ShipType) => {
     const quantity = scrapQuantities.value[shipType]
-    return shipLogic.calculateShipScrapRefund(shipType, quantity)
+    if (!planet.value || !Number.isSafeInteger(quantity) || quantity <= 0) return { metal: 0, crystal: 0, deuterium: 0, darkMatter: 0, energy: 0 }
+    const bonuses = officerLogic.calculateActiveBonuses(gameStore.player.officers, gameStore.gameTime)
+    return shipLogic.getShipScrapRefundPreview(planet.value, shipType, quantity, bonuses.storageCapacityBonus).added
   }
 
   // 检查是否可以拆除
   const canScrap = (shipType: ShipType): boolean => {
     if (!planet.value) return false
 
-    const quantity = scrapQuantities.value[shipType]
-    if (quantity <= 0) return false
+    return shipValidation.validateShipScrap(planet.value, shipType, scrapQuantities.value[shipType]).valid
+  }
 
-    const available = planet.value.fleet[shipType] || 0
-    return available >= quantity
+  const requestScrap = (shipType: ShipType) => {
+    if (!planet.value || !canScrap(shipType)) return
+    scrapConfirmation.value = { planetId: planet.value.id, shipType, quantity: scrapQuantities.value[shipType] }
+  }
+
+  const confirmScrap = () => {
+    const request = scrapConfirmation.value
+    scrapConfirmation.value = null
+    if (!request || planet.value?.id !== request.planetId) return
+    scrapQuantities.value[request.shipType] = request.quantity
+    handleScrap(request.shipType)
   }
 
   // 拆除舰船
-  const handleScrap = (shipType: ShipType, _event: MouseEvent) => {
+  const handleScrap = (shipType: ShipType) => {
     // 防抖：防止快速点击
     if (isProcessing.value) return
     isProcessing.value = true

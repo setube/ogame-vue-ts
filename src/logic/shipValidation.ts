@@ -6,7 +6,7 @@ import * as resourceLogic from './resourceLogic'
 import * as officerLogic from './officerLogic'
 import * as publicLogic from './publicLogic'
 import * as fleetStorageLogic from './fleetStorageLogic'
-import { SHIPS } from '@/config/gameConfig'
+import { SHIPS, DEFENSES } from '@/config/gameConfig'
 import { assert, assertFleetQuantities, assertNonNegativeNumber, assertResourceAmounts, InvariantError } from '@/utils/assert'
 
 /**
@@ -21,6 +21,9 @@ export const validateShipBuild = (
   valid: boolean
   reason?: string
 } => {
+  if (!SHIPS[shipType] || !Number.isSafeInteger(quantity) || quantity <= 0) {
+    return { valid: false, reason: 'errors.invalidQuantity' }
+  }
   const totalCost = shipLogic.calculateShipCost(shipType, quantity)
 
   // 检查前置条件
@@ -50,7 +53,9 @@ export const executeShipBuild = (
   quantity: number,
   officers: Record<OfficerType, Officer>
 ): BuildQueueItem => {
+  assert(Number.isSafeInteger(quantity) && quantity > 0, 'Ship quantity must be a positive safe integer')
   const totalCost = shipLogic.calculateShipCost(shipType, quantity)
+  assert(resourceLogic.checkResourcesAvailable(planet.resources, totalCost), 'Ship cost exceeds source resources')
 
   // 计算军官加成
   const bonuses = officerLogic.calculateActiveBonuses(officers, Date.now())
@@ -86,6 +91,9 @@ export const validateDefenseBuild = (
   valid: boolean
   reason?: string
 } => {
+  if (!DEFENSES[defenseType] || !Number.isSafeInteger(quantity) || quantity <= 0) {
+    return { valid: false, reason: 'errors.invalidQuantity' }
+  }
   const totalCost = shipLogic.calculateDefenseCost(defenseType, quantity)
 
   // 检查前置条件
@@ -120,7 +128,9 @@ export const executeDefenseBuild = (
   quantity: number,
   officers: Record<OfficerType, Officer>
 ): BuildQueueItem => {
+  assert(Number.isSafeInteger(quantity) && quantity > 0, 'Defense quantity must be a positive safe integer')
   const totalCost = shipLogic.calculateDefenseCost(defenseType, quantity)
+  assert(resourceLogic.checkResourcesAvailable(planet.resources, totalCost), 'Defense cost exceeds source resources')
 
   // 计算军官加成
   const bonuses = officerLogic.calculateActiveBonuses(officers, Date.now())
@@ -251,13 +261,13 @@ export const validateShipScrap = (
   reason?: string
 } => {
   // 检查数量是否有效
-  if (quantity <= 0) {
+  if (!SHIPS[shipType] || !Number.isSafeInteger(quantity) || quantity <= 0) {
     return { valid: false, reason: 'errors.invalidQuantity' }
   }
 
   // 检查舰船数量是否足够
   const available = planet.fleet[shipType] || 0
-  if (available < quantity) {
+  if (!Number.isSafeInteger(available) || available < quantity) {
     return { valid: false, reason: 'errors.insufficientShips' }
   }
 
@@ -273,6 +283,9 @@ export const executeShipScrap = (
   quantity: number,
   officers: Record<OfficerType, Officer>
 ): BuildQueueItem => {
+  const validation = validateShipScrap(planet, shipType, quantity)
+  assert(validation.valid, validation.reason || 'Ship scrap quantity is invalid')
+  assertResourceAmounts(planet.resources, 'Scrap source resources')
   // 计算军官加成
   const bonuses = officerLogic.calculateActiveBonuses(officers, Date.now())
 
@@ -290,13 +303,13 @@ export const executeShipScrap = (
   )
 
   // 计算返还资源
-  const refund = shipLogic.calculateShipScrapRefund(shipType, quantity)
+  const { added } = shipLogic.getShipScrapRefundPreview(planet, shipType, quantity, bonuses.storageCapacityBonus)
 
   // 扣除舰船（立即扣除，避免拆除过程中派遣）
   planet.fleet[shipType] = (planet.fleet[shipType] || 0) - quantity
 
   // 返还资源
-  resourceLogic.addResources(planet.resources, refund)
+  resourceLogic.addResources(planet.resources, added)
 
   // 创建队列项
   return shipLogic.createShipScrapQueueItem(shipType, quantity, scrapTime)

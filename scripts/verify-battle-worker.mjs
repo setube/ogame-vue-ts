@@ -244,7 +244,7 @@ test('battle-to-finish still accepts the supported 100-round mode', () => withRa
 test('defense repair and defense result identity remain compatible', () => withRandom(0.5, () => {
   const result = expectSuccess(battle({ attacker: { ships: { deathstar: 1 } }, defender: { ships: {}, defense: { rocketLauncher: 10 } }, maxRounds: 100 }))
   assert.equal(result.winner, 'attacker')
-  assert.equal(result.rounds, 10)
+  assert.equal(result.rounds, 1) // Configured Deathstar rapid fire destroys all launchers in one round.
   assert.deepEqual(result.defenderLosses, { fleet: {}, defense: { rocketLauncher: 3 } })
   assert.deepEqual(result.defenderRemaining, { fleet: {}, defense: { rocketLauncher: 7 } })
 }))

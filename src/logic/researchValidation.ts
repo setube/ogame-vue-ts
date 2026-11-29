@@ -4,6 +4,8 @@ import * as researchLogic from './researchLogic'
 import * as resourceLogic from './resourceLogic'
 import * as publicLogic from './publicLogic'
 import * as officerLogic from './officerLogic'
+import { TECHNOLOGIES } from '@/config/gameConfig'
+import { assert } from '@/utils/assert'
 
 /**
  * 验证科技研究的所有条件
@@ -17,9 +19,17 @@ export const validateTechnologyResearch = (
   valid: boolean
   reason?: string
 } => {
-  const currentLevel = technologies[techType] || 0
+  const config = TECHNOLOGIES[techType]
+  const currentLevel = technologies[techType] ?? 0
+  if (!config || !Number.isSafeInteger(currentLevel) || currentLevel < 0) {
+    return { valid: false, reason: 'errors.invalidQuantity' }
+  }
   const targetLevel = currentLevel + 1
   const cost = researchLogic.calculateTechnologyCost(techType, targetLevel)
+  const maxLevel = config.maxLevel
+  if (maxLevel !== undefined && targetLevel > maxLevel) {
+    return { valid: false, reason: 'researchView.maxLevelReached' }
+  }
 
   // 检查队列中是否已存在该科技的研究任务
   const existingQueueItem = researchQueue.find(item => item.type === 'technology' && item.itemType === techType)
@@ -34,7 +44,7 @@ export const validateTechnologyResearch = (
   }
 
   // 检查前置条件
-  if (!researchLogic.checkTechnologyRequirements(techType, planet.buildings, technologies)) {
+  if (!researchLogic.checkTechnologyRequirements(techType, planet.buildings, technologies, targetLevel)) {
     return { valid: false, reason: 'errors.requirementsNotMet' }
   }
 
@@ -59,6 +69,10 @@ export const executeTechnologyResearch = (
 ): { queueItem: BuildQueueItem } => {
   const targetLevel = currentLevel + 1
   const cost = researchLogic.calculateTechnologyCost(techType, targetLevel)
+  // 扣费边界再次校验，避免过期等级、等待队列或其它调用者绕过规则。
+  assert(Number.isSafeInteger(currentLevel) && currentLevel >= 0 && currentLevel === (technologies[techType] || 0), 'Research level is stale or invalid')
+  const validation = validateTechnologyResearch(planet, techType, technologies, [])
+  assert(validation.valid, validation.reason || 'Research requirements are not met')
 
   // 计算军官加成
   const bonuses = officerLogic.calculateActiveBonuses(officers, Date.now())
