@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { JSDOM } from 'jsdom'
 import { createServer } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { createSSRApp, computed, reactive } from 'vue'
@@ -84,9 +85,13 @@ test('full queues keep the existing per-card count visible with a disabled add a
   const app = createSSRApp(WaitingQueueButton, { queue, queueType: 'building', itemType: 'metalMine', canAdd: false })
   app.use(createPinia())
   const html = await renderToString(app)
-  assert.match(html, /<button[^>]*disabled/)
-  assert.match(html, /已等待 2 项/)
-  assert.match(html.replace(/<!--.*?-->/g, ''), /aria-live="polite"[^>]*>2</)
+  const button = JSDOM.fragment(html).querySelector('button')
+  assert.ok(button)
+  assert.equal(button.disabled, true)
+  assert.match(button.getAttribute('aria-label') || '', /已等待 2 项/)
+  const countBadge = button.querySelector('[aria-live="polite"]')
+  assert.ok(countBadge)
+  assert.equal(countBadge.textContent, '2')
 })
 
 test('upgrade requirements show the target level and both required and current levels', async () => {
