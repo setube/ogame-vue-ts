@@ -8,7 +8,7 @@
     "email": "1962257451@qq.com"
   },
   "private": true,
-  "version": "1.6.5",
+  "version": "1.7.0",
   "buildDate": "2026/1/23 02:22:24",
   "main": "dist-electron/main.js",
   "type": "module",
