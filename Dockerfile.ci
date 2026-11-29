@@ -1,7 +1,8 @@
 # GitHub Actions 构建用的 Dockerfile
 # 使用预构建的产物，不包含源代码构建过程
 
-FROM nginx:alpine
+# 静态站点只需要核心 Nginx，无需额外动态模块
+FROM nginx:alpine-slim
 
 # 添加构建参数用于缓存破坏
 ARG BUILD_DATE

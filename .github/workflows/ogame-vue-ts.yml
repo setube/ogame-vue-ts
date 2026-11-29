@@ -81,15 +81,6 @@ jobs:
           echo "version=$VERSION" >> $GITHUB_OUTPUT
           echo "当前版本: $VERSION"
 
-      # 准备 CI 构建环境
-      - name: 准备 CI 构建环境
-        run: |
-          # 使用 CI 专用的 dockerignore
-          cp .dockerignore.ci .dockerignore
-          echo "已切换到 CI 构建模式"
-          echo "当前构建上下文文件："
-          ls -la | grep -E "(docs|nginx.conf|Dockerfile.ci|\.dockerignore)$"
-
       # 清理可能冲突的镜像标签
       - name: 清理可能冲突的镜像标签
         continue-on-error: true
@@ -135,7 +126,36 @@ jobs:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      # 构建并推送多架构镜像（使用构建产物）
+      # 先加载单架构镜像，核对运行环境与实际打包内容
+      - name: 构建待验证镜像
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./Dockerfile.ci
+          platforms: linux/amd64
+          load: true
+          tags: ogame-vue-ts:verify
+          pull: true
+          cache-from: type=gha
+
+      - name: 验证镜像内容和服务
+        run: |
+          set -euo pipefail
+          CHECK_DIR=$(mktemp -d)
+          CONTAINER=$(docker run -d -p 127.0.0.1:8080:80 ogame-vue-ts:verify)
+          trap 'docker rm -f "$CONTAINER" >/dev/null' EXIT
+          docker exec "$CONTAINER" nginx -t
+          docker exec "$CONTAINER" sh -ec 'test ! -e /app && test ! -e /node_modules && test ! -e /pkg && test ! -e /android && test ! -e /dist-electron'
+          docker cp "$CONTAINER:/usr/share/nginx/html/." "$CHECK_DIR/"
+          diff -qr docs "$CHECK_DIR"
+          curl --fail --silent --show-error --retry 5 --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:8080/ -o "$RUNNER_TEMP/ogame-index.html"
+          cmp docs/index.html "$RUNNER_TEMP/ogame-index.html"
+          echo "Web/PWA 产物大小："
+          du -sh docs
+          docker image inspect ogame-vue-ts:verify --format '镜像未压缩大小：{{.Size}} bytes'
+
+      # 验证通过后再构建并推送多架构镜像（使用构建产物）
       - name: 构建并推送多架构镜像
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:

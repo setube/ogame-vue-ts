@@ -1,0 +1,8 @@
+# docker build -f Dockerfile.ci 时自动采用此文件，无需覆盖根 .dockerignore。
+# CI 只发送 Web/PWA 产物与 Nginx 配置，其他文件默认排除。
+**
+!Dockerfile.ci
+!Dockerfile.ci.dockerignore
+!nginx.conf
+!docs/
+!docs/**

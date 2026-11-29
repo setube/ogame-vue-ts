@@ -54,9 +54,32 @@ docker run -d --name ogame-vue-ts --restart unless-stopped -p 8080:80 ghcr.io/se
 
 - `Dockerfile` - 本地构建用，包含完整的源代码构建流程
 - `Dockerfile.ci` - GitHub Actions 构建用，使用预构建产物
-- `.dockerignore` - 本地构建时排除的文件
-- `.dockerignore.ci` - CI 构建时排除的文件
+- `.dockerignore` - 本地构建白名单，只发送 Web 源码及其构建配置
+- `Dockerfile.ci.dockerignore` - CI 构建白名单，只发送 `docs/`、Nginx 配置和 Docker 构建文件
 - `build-docker.sh` / `build-docker.bat` - 本地构建便捷脚本
+
+指定 `-f Dockerfile.ci` 时，Docker 自动使用 `Dockerfile.ci.dockerignore`，无需覆盖根目录的 `.dockerignore`。已经在本地生成 Web/PWA 产物时，也可以直接使用 CI 构建方式：
+
+```bash
+bun run build
+docker build -f Dockerfile.ci -t ogame-vue-ts:local .
+```
+
+## 镜像内容与体积
+
+最终运行镜像使用 `nginx:alpine-slim`，只包含 Nginx 运行环境、站点配置和 `docs/` 中的 Web/PWA 文件。站点配置仅使用核心静态服务功能，无需完整版 Alpine 镜像额外安装的动态模块。Android、Electron、Go 的发行包，以及源码、`node_modules/` 和签名文件均不在构建上下文白名单中。本地源码构建阶段安装的 Node.js、Bun 和依赖只用于生成站点文件。
+
+CI 推送前会加载单架构测试镜像，验证 Nginx 配置、逐文件比较镜像内站点与 `docs/`、请求首页并核对响应内容，同时输出站点和镜像大小。通过后再发布 `linux/amd64`、`linux/arm64` 镜像。
+
+可以分别查看最终镜像、镜像分层和本机 Docker 磁盘占用：
+
+```bash
+docker image inspect ogame-vue-ts:local --format '{{.Size}}'
+docker history ogame-vue-ts:local
+docker system df
+```
+
+第一条命令输出最终镜像的未压缩字节数；镜像仓库显示的通常是压缩层大小，两者口径不同。`docker system df` 还会单独列出构建缓存，多阶段构建的依赖和中间产物可能占用较多本机缓存空间。
 
 ## 配置说明
 

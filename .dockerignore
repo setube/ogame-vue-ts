@@ -1,35 +1,13 @@
-# 排除不需要的文件和目录，减少 Docker 构建上下文大小
-
-# 开发工具
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# Git
-.git/
-.gitignore
-
-# 构建产物（本地构建时会重新生成）
-node_modules/
-doc/verification/local/
-android/app/release.keystore
-*.jks
-docs/
-pkg/
-
-# 临时文件
-*.tmp
-*.temp
-.DS_Store
-Thumbs.db
-
-# CI 相关文件
-.github/
-Dockerfile.ci
-
-# 其他不需要的目录
-android/app/build/
-android/.gradle/
-resources/
-electron/dist/
+# 只发送 Web 源码构建所需输入；其他平台产物、依赖、缓存和机密默认排除。
+**
+!Dockerfile
+!nginx.conf
+!package.json
+!bun.lock
+!index.html
+!vite.config.ts
+!tsconfig*.json
+!src/
+!src/**
+!public/
+!public/**

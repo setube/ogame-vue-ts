@@ -15,14 +15,16 @@ COPY package.json bun.lock ./
 # 安装依赖
 RUN bun install --frozen-lockfile --ignore-scripts
 
-# 复制源代码
-COPY . .
+# 只复制 Web 构建输入，不携带 Android、Electron 或发行包
+COPY src ./src
+COPY public ./public
+COPY index.html vite.config.ts tsconfig*.json ./
 
 # 构建项目
 RUN bun run build
 
-# 生产阶段
-FROM nginx:alpine
+# 生产阶段：静态站点无需完整镜像中的额外动态模块
+FROM nginx:alpine-slim
 
 # 复制 nginx 配置文件
 COPY nginx.conf /etc/nginx/conf.d/default.conf
