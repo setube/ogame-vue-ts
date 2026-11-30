@@ -30,6 +30,15 @@
       </div>
     </div>
 
+    <div v-if="production && !planet.isMoon" class="rounded-lg border px-3 py-2 text-sm">
+      <p :class="{ 'text-destructive': energyBalance < 0 }" class="font-medium">
+        {{ t('overview.energyBalance', { amount: (energyBalance > 0 ? '+' : '') + formatNumber(energyBalance) }) }}
+      </p>
+      <p class="text-xs text-muted-foreground">
+        {{ t(energyBalance < 0 ? 'overview.energyShortage' : 'overview.energyBalanceHelp') }}
+      </p>
+    </div>
+
     <!-- 放弃殖民地确认对话框 -->
     <AlertDialog :open="showAbandonDialog" @update:open="showAbandonDialog = $event">
       <AlertDialogContent>
@@ -282,6 +291,8 @@
     if (!planet.value) return 0
     return scaleNumber(resourceLogic.calculateEnergyConsumption(planet.value), gameStore.gameSpeed)
   })
+
+  const energyBalance = computed(() => (production.value?.energy ?? 0) - energyConsumption.value)
 
   // 资源产量详细breakdown
   const productionBreakdown = computed(() => {

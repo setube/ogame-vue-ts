@@ -4,6 +4,7 @@
       <div>
         <h1 class="text-2xl sm:text-3xl font-bold">{{ t('diplomacy.title') }}</h1>
         <p class="text-sm text-muted-foreground mt-1">{{ t('diplomacy.description') }}</p>
+        <p class="mt-2 text-sm text-muted-foreground">{{ t('diplomacy.relationshipHelp') }}</p>
       </div>
       <!-- 视图切换和诊断按钮 -->
       <div class="flex items-center gap-2 shrink-0">

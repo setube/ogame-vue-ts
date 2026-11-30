@@ -414,6 +414,9 @@ export default {
     movedToQueue: '任务已移至正式队列'
   },
   overview: {
+    energyBalance: '供电余量 {amount}/小时',
+    energyShortage: '当前供电不足，金属、晶体和重氢矿场停产。',
+    energyBalanceHelp: '供电余量等于发电量减去耗电量。电力库存另计。',
     resourceOverview: '资源概览',
     fleetInfo: '舰队',
     currentShips: '当前星球的舰船数量',
@@ -1251,6 +1254,7 @@ export default {
     }
   },
   diplomacy: {
+    relationshipHelp: '友好表示 NPC 对你的关系。盟友是 NPC 之间的关系。对方接受赠礼后可提高好感，攻击会降低目标好感，也可能影响其盟友。',
     title: '外交',
     description: '管理与NPC的外交关系',
     tabs: {

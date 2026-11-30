@@ -445,6 +445,9 @@ export default {
     totalTime: '総時間'
   },
   overview: {
+    energyBalance: '電力収支 {amount}/時間',
+    energyShortage: '電力不足のため、メタル・クリスタル・デューテリウムの生産が停止しています。',
+    energyBalanceHelp: '電力収支は発電量から消費量を引いた値です。貯蔵電力は別に管理されます。',
     title: '惑星概要',
     resourceOverview: '資源概要',
     fleetInfo: '艦隊',
@@ -1291,6 +1294,7 @@ export default {
     }
   },
   diplomacy: {
+    relationshipHelp: '友好は NPC から見たあなたとの関係です。同盟は NPC 同士の関係です。贈り物を受け取ってもらうと評判が上がり、攻撃すると相手やその同盟先との評判に影響します。',
     sort: {
       label: '並び替え',
       ascending: '昇順',
