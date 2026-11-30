@@ -9,6 +9,7 @@ export default {
     agreeAndStart: '同意して開始'
   },
   common: {
+    switchToPlanetToUnlock: '上記の建物条件を満たす惑星に切り替えてください。',
     upgradeRequirements: 'アップグレード条件',
     nextLevelRequirements: 'Lv {level} に必要な条件',
     confirm: '確認',
@@ -41,6 +42,7 @@ export default {
     retry: '再試行'
   },
   errors: {
+    buildingAlreadyInQueue: 'この建物は建設または解体中です',
     requirementsNotMet: '前提条件を満たしていません',
     insufficientResources: '資源が不足しています',
     insufficientFleetStorage: '艦隊ストレージが不足しています',
@@ -455,6 +457,10 @@ export default {
     tabConsumption: '消費詳細'
   },
   buildingsView: {
+    planetBuildingList: '惑星で建設できる建物を表示しています。月専用の建物は月で確認できます。',
+    moonBuildingList: '月で建設できる建物を表示しています。惑星専用の建物は惑星で確認できます。',
+    insufficientBuildingSpace: '建設スペースが不足しています。残り {remaining} マス、このレベルには {required} マス必要です。',
+    queuedBuildingSpace: '建設キューが {fields} マスを予約しています',
     title: '建物',
     usedSpace: '使用済みスペース',
     spaceUsage: 'スペース使用量',
@@ -497,6 +503,8 @@ export default {
     totalTime: '総時間'
   },
   shipyardView: {
+    queuedFleetStorage: '建造キューの使用量：{amount}',
+    maxShipsByStorage: '艦隊ストレージが不足しています。残り容量で建造できるのは最大 {count} 隻です。',
     scrapHint: '下の艦船カードに解体数を入力できます。解体すると建造資源の50%が返還され、艦隊保管容量がすぐに空きます。',
     confirmScrap: '艦船の解体を確認',
     scrapConfirmation: '{ship}を{count}隻解体しますか？',
@@ -519,6 +527,10 @@ export default {
     buildFailedMessage: '資源が十分か、前提条件が満たされているか確認してください。'
   },
   defenseView: {
+    queuedMissileCount: '建造キューがミサイル {count} 発分を使用しています',
+    missileCapacityExceeded: 'ミサイル格納庫の空き容量が不足しています。建造できるのは最大 {count} 発です。',
+    shieldDomeQueued: 'シールドドームは建設中です',
+    shieldDomeSingle: 'シールドドームは種類ごとに1基まで建設できます。',
     title: '防衛施設',
     attack: '攻撃力',
     missileAttack: 'ミサイル攻撃',

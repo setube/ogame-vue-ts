@@ -138,23 +138,22 @@ export const checkDefenseRequirements = (
   return true
 }
 
-/**
- * 检查防御罩数量限制
- */
+/** 判断是否为受单座限制的护盾罩。 */
+export const isShieldDome = (defenseType: DefenseType): boolean => {
+  return defenseType === DefenseType.SmallShieldDome || defenseType === DefenseType.LargeShieldDome
+}
+
+/** 检查防御罩数量限制。 */
 export const checkShieldDomeLimit = (
   defenseType: DefenseType,
   currentDefense: Partial<Record<DefenseType, number>>,
-  quantity: number
+  quantity: number,
+  buildQueue: BuildQueueItem[]
 ): boolean => {
-  if (defenseType === DefenseType.SmallShieldDome || defenseType === DefenseType.LargeShieldDome) {
-    if ((currentDefense[defenseType] || 0) > 0) {
-      return false
-    }
-    if (quantity > 1) {
-      return false
-    }
-  }
-  return true
+  if (!isShieldDome(defenseType)) return true
+  return quantity <= 1
+    && (currentDefense[defenseType] || 0) === 0
+    && !buildQueue.some(item => item.type === 'defense' && item.itemType === defenseType)
 }
 
 /**

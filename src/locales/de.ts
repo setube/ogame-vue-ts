@@ -9,6 +9,7 @@ export default {
     agreeAndStart: 'Zustimmen & Starten'
   },
   common: {
+    switchToPlanetToUnlock: 'Wechsle zu einem Planeten, der die obige Bauvoraussetzung erfüllt.',
     upgradeRequirements: 'Ausbauvoraussetzungen',
     nextLevelRequirements: 'Voraussetzungen für Stufe {level}',
     confirm: 'Bestätigen',
@@ -25,6 +26,7 @@ export default {
     goToBuildings: 'Zu Gebäuden',
     locked: 'Gesperrt',
     viewRequirements: 'Anforderungen anzeigen',
+    buildingAlreadyInQueue: 'Für dieses Gebäude läuft bereits ein Bau- oder Abrissauftrag',
     requirementsNotMet: 'Anforderungen nicht erfüllt',
     current: 'Aktuell',
     level: 'Stufe',
@@ -421,6 +423,10 @@ export default {
     tabConsumption: 'Verbrauchsdetails'
   },
   buildingsView: {
+    planetBuildingList: 'Diese Liste zeigt Gebäude für Planeten. Mondgebäude findest du auf einem Mond.',
+    moonBuildingList: 'Diese Liste zeigt Gebäude für Monde. Planetengebäude findest du auf einem Planeten.',
+    insufficientBuildingSpace: 'Nicht genug Baufläche. {remaining} Felder frei, {required} für diese Stufe benötigt.',
+    queuedBuildingSpace: 'Die Bauwarteschlange reserviert {fields} Felder',
     title: 'Gebäude',
     spaceUsage: 'Platzbedarf',
     upgradeCost: 'Ausbaukosten',
@@ -462,6 +468,8 @@ export default {
     totalTime: 'Gesamtzeit'
   },
   shipyardView: {
+    queuedFleetStorage: 'Bauwarteschlange belegt {amount}',
+    maxShipsByStorage: 'Nicht genug Flottenspeicher. Platz für höchstens {count} Schiffe.',
     scrapHint: 'Trage unten bei einem Schiff die Anzahl zum Verschrotten ein. Du erhältst 50% der Bauressourcen zurück und gibst sofort Flottenlager frei.',
     confirmScrap: 'Verschrottung bestätigen',
     scrapConfirmation: '{count} {ship} verschrotten?',
@@ -497,6 +505,10 @@ export default {
     totalTime: 'Gesamtzeit'
   },
   defenseView: {
+    queuedMissileCount: 'Die Bauwarteschlange reserviert {count} Raketenplätze',
+    missileCapacityExceeded: 'Nicht genug Silokapazität. Platz für höchstens {count} Raketen.',
+    shieldDomeQueued: 'Schildkuppel im Bau',
+    shieldDomeSingle: 'Pro Typ kann nur eine Schildkuppel gebaut werden.',
     title: 'Verteidigung',
     attack: 'Angriff',
     missileAttack: 'Raketenangriff',

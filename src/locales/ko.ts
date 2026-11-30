@@ -9,6 +9,7 @@ export default {
     agreeAndStart: '동의 후 시작'
   },
   common: {
+    switchToPlanetToUnlock: '위 건물 조건을 충족하는 행성으로 전환하세요.',
     upgradeRequirements: '업그레이드 조건',
     nextLevelRequirements: 'Lv {level} 필요 조건',
     confirm: '확인',
@@ -41,6 +42,7 @@ export default {
     retry: '재시도'
   },
   errors: {
+    buildingAlreadyInQueue: '이 건물은 이미 건설 또는 철거 중입니다',
     requirementsNotMet: '전제 조건 미충족',
     insufficientResources: '자원 부족',
     insufficientFleetStorage: '함대 저장소 부족',
@@ -407,6 +409,10 @@ export default {
     tabConsumption: '소비 상세'
   },
   buildingsView: {
+    planetBuildingList: '행성에서 건설할 수 있는 건물입니다. 달 전용 건물은 달에서 볼 수 있습니다.',
+    moonBuildingList: '달에서 건설할 수 있는 건물입니다. 행성 전용 건물은 행성에서 볼 수 있습니다.',
+    insufficientBuildingSpace: '건설 공간이 부족합니다. 남은 공간은 {remaining}칸이며 이 레벨에는 {required}칸이 필요합니다.',
+    queuedBuildingSpace: '건설 대기열이 {fields}칸을 예약했습니다',
     title: '건물',
     spaceUsage: '공간 사용',
     upgradeCost: '업그레이드 비용',
@@ -446,6 +452,8 @@ export default {
     totalTime: '총 시간'
   },
   shipyardView: {
+    queuedFleetStorage: '건조 대기열이 {amount} 사용 중',
+    maxShipsByStorage: '함대 저장 공간이 부족합니다. 남은 공간으로 최대 {count}척을 건조할 수 있습니다.',
     scrapHint: '아래 함선 카드에 해체 수량을 입력하세요. 해체 시 건조 자원의 50%를 돌려받고 함대 저장 공간이 즉시 확보됩니다.',
     confirmScrap: '함선 해체 확인',
     scrapConfirmation: '{ship} {count}척을 해체하시겠습니까?',
@@ -481,6 +489,10 @@ export default {
     totalTime: '총 시간'
   },
   defenseView: {
+    queuedMissileCount: '건조 대기열이 미사일 {count}기 분량을 사용 중입니다',
+    missileCapacityExceeded: '미사일 사일로 공간이 부족합니다. 최대 {count}기를 건조할 수 있습니다.',
+    shieldDomeQueued: '실드 돔 건설 중',
+    shieldDomeSingle: '실드 돔은 종류마다 하나만 건설할 수 있습니다.',
     title: '방어 시설',
     attack: '공격력',
     missileAttack: '미사일 공격',
