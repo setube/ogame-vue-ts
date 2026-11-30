@@ -27,9 +27,6 @@ export default {
     goToBuildings: 'К зданиям',
     locked: 'Заблокировано',
     viewRequirements: 'Просмотр требований',
-    technologyAlreadyInQueue: 'Эта технология уже исследуется',
-    buildingAlreadyInQueue: 'Это здание уже строится или сносится',
-    levelAlreadyReached: 'Целевой уровень достигнут. Задание можно удалить.',
     requirementsNotMet: 'Требования не выполнены',
     current: 'Текущий',
     level: 'Уровень',
@@ -46,6 +43,9 @@ export default {
     retry: 'Повторить'
   },
   errors: {
+    technologyAlreadyInQueue: 'Эта технология уже исследуется',
+    buildingAlreadyInQueue: 'Это здание уже строится или сносится',
+    levelAlreadyReached: 'Целевой уровень достигнут. Задание можно удалить.',
     requirementsNotMet: 'Требования не выполнены',
     insufficientResources: 'Недостаточно ресурсов',
     insufficientFleetStorage: 'Недостаточно места для флота',

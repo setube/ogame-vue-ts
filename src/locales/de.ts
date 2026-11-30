@@ -26,9 +26,6 @@ export default {
     goToBuildings: 'Zu Gebäuden',
     locked: 'Gesperrt',
     viewRequirements: 'Anforderungen anzeigen',
-    technologyAlreadyInQueue: 'Diese Technologie wird bereits erforscht',
-    buildingAlreadyInQueue: 'Für dieses Gebäude läuft bereits ein Bau- oder Abrissauftrag',
-    levelAlreadyReached: 'Zielstufe erreicht. Dieser Eintrag kann entfernt werden.',
     requirementsNotMet: 'Anforderungen nicht erfüllt',
     current: 'Aktuell',
     level: 'Stufe',
@@ -45,6 +42,9 @@ export default {
     retry: 'Wiederholen'
   },
   errors: {
+    technologyAlreadyInQueue: 'Diese Technologie wird bereits erforscht',
+    buildingAlreadyInQueue: 'Für dieses Gebäude läuft bereits ein Bau- oder Abrissauftrag',
+    levelAlreadyReached: 'Zielstufe erreicht. Dieser Eintrag kann entfernt werden.',
     requirementsNotMet: 'Anforderungen nicht erfüllt',
     insufficientResources: 'Unzureichende Ressourcen',
     insufficientFleetStorage: 'Unzureichender Flottenspeicher',
