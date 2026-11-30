@@ -91,6 +91,19 @@ export const calculateUsedSpace = (planet: Planet): number => {
   return usedSpace
 }
 
+/** 计算已进入正式建造队列的建筑所占空间。 */
+export const calculateQueuedBuildingSpace = (planet: Planet): number => {
+  return planet.buildQueue.reduce((space, item) => {
+    if (item.type !== 'building') return space
+    return space + (BUILDINGS[item.itemType as BuildingType]?.spaceUsage ?? 0)
+  }, 0)
+}
+
+/** 计算扣除已完工建筑和正式队列占用后的空间。 */
+export const calculateAvailableBuildingSpace = (planet: Planet): number => {
+  return planet.maxSpace - calculateUsedSpace(planet) - calculateQueuedBuildingSpace(planet)
+}
+
 /**
  * 检查建筑升级条件（包括基础要求和等级门槛要求）
  */
@@ -139,12 +152,11 @@ export const checkBuildingRequirements = (
  * 检查是否有足够空间建造
  */
 export const checkSpaceAvailable = (planet: Planet, buildingType: BuildingType): boolean => {
-  const usedSpace = calculateUsedSpace(planet)
   const buildingConfig = BUILDINGS[buildingType]
   const requiredSpace = buildingConfig.spaceUsage
   // 扩容建筑不占格，旧月球即使已超占地也必须保留自救升级路径。
   if (requiredSpace === 0) return true
-  return usedSpace + requiredSpace <= planet.maxSpace
+  return requiredSpace <= calculateAvailableBuildingSpace(planet)
 }
 
 /**

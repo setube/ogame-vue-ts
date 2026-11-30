@@ -9,6 +9,7 @@ export default {
     agreeAndStart: 'Aceptar e Iniciar'
   },
   common: {
+    switchToPlanetToUnlock: 'Cambia a un planeta que cumpla el requisito de construcción indicado.',
     upgradeRequirements: 'Requisitos de mejora',
     nextLevelRequirements: 'Requisitos para el niv. {level}',
     confirm: 'Confirmar',
@@ -40,6 +41,7 @@ export default {
     retry: 'Reintentar'
   },
   errors: {
+    buildingAlreadyInQueue: 'Este edificio ya está en construcción o demolición',
     requirementsNotMet: 'Requisitos no cumplidos',
     insufficientResources: 'Recursos insuficientes',
     insufficientFleetStorage: 'Almacenamiento de flota insuficiente',
@@ -413,6 +415,10 @@ export default {
     tabConsumption: 'Detalles de Consumo'
   },
   buildingsView: {
+    planetBuildingList: 'Esta lista muestra edificios disponibles en planetas. Cambia a una luna para ver sus edificios exclusivos.',
+    moonBuildingList: 'Esta lista muestra edificios disponibles en lunas. Cambia a un planeta para ver sus edificios exclusivos.',
+    insufficientBuildingSpace: 'Espacio de construcción insuficiente. Quedan {remaining} campos y este nivel requiere {required}.',
+    queuedBuildingSpace: 'La cola de construcción reserva {fields} campos',
     spaceUsage: 'Uso de Espacio',
     upgradeCost: 'Costo de Mejora',
     upgrade: 'Mejorar',
@@ -453,6 +459,8 @@ export default {
     totalTime: 'Tiempo Total'
   },
   shipyardView: {
+    queuedFleetStorage: 'La cola de construcción ocupa {amount}',
+    maxShipsByStorage: 'Espacio de flota insuficiente. Hay espacio para un máximo de {count} naves.',
     scrapHint: 'Ingresa la cantidad a desguazar en la tarjeta de la nave. El desguace devuelve el 50% de sus recursos de construcción y libera espacio de flota de inmediato.',
     confirmScrap: 'Confirmar desguace',
     scrapConfirmation: '¿Desguazar {count} unidades de {ship}?',
@@ -487,6 +495,10 @@ export default {
     totalTime: 'Tiempo Total'
   },
   defenseView: {
+    queuedMissileCount: 'La cola de construcción reserva {count} espacios para misiles',
+    missileCapacityExceeded: 'Capacidad del silo insuficiente. Hay espacio para un máximo de {count} misiles.',
+    shieldDomeQueued: 'Cúpula de escudo en construcción',
+    shieldDomeSingle: 'Solo se puede construir una cúpula de cada tipo.',
     title: 'Defensa',
     attack: 'Ataque',
     missileAttack: 'Ataque de Misil',

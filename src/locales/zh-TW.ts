@@ -9,6 +9,7 @@ export default {
     agreeAndStart: '同意並開始'
   },
   common: {
+    switchToPlanetToUnlock: '請切換到符合上述建築條件的行星。',
     upgradeRequirements: '升級條件',
     nextLevelRequirements: '升至 Lv {level} 的條件',
     confirm: '確認',
@@ -42,6 +43,7 @@ export default {
     retry: '重試'
   },
   errors: {
+    buildingAlreadyInQueue: '該建築已有建造或拆除任務',
     requirementsNotMet: '不滿足前置條件',
     insufficientResources: '資源不足',
     insufficientFleetStorage: '艦隊倉儲空間不足',
@@ -415,6 +417,10 @@ export default {
     tabConsumption: '消耗詳情'
   },
   buildingsView: {
+    planetBuildingList: '這裡顯示行星可建造的建築。月球專屬建築需在月球上查看。',
+    moonBuildingList: '這裡顯示月球可建造的建築。行星專屬建築需在行星上查看。',
+    insufficientBuildingSpace: '建築空間不足。剩餘 {remaining} 格，本級需要 {required} 格。',
+    queuedBuildingSpace: '其中建造佇列占用 {fields} 格',
     title: '建築',
     spaceUsage: '佔用空間',
     upgradeCost: '升級消耗',
@@ -456,6 +462,8 @@ export default {
     build: '建造'
   },
   shipyardView: {
+    queuedFleetStorage: '其中建造佇列占用 {amount}',
+    maxShipsByStorage: '艦隊倉儲空間不足。按剩餘空間最多可建造 {count} 架。',
     scrapHint: '可在下方卡片填寫駐留艦船的拆除數量，拆除後返還50%的建造資源並立即釋放艦隊倉儲。',
     confirmScrap: '確認拆除艦船',
     scrapConfirmation: '確定拆除 {count} 艘{ship}？',
@@ -491,6 +499,10 @@ export default {
     totalTime: '總時間'
   },
   defenseView: {
+    queuedMissileCount: '其中建造佇列占用 {count} 枚',
+    missileCapacityExceeded: '導彈發射井容量不足。剩餘容量最多可建造 {count} 枚。',
+    shieldDomeQueued: '護盾罩正在建造',
+    shieldDomeSingle: '每種護盾罩最多建造 1 座。',
     title: '防禦設施',
     attack: '攻擊力',
     missileAttack: '導彈攻擊',

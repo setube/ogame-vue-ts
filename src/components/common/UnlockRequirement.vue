@@ -22,11 +22,15 @@
           </p>
         </div>
 
+        <p v-if="mustSwitchToPlanet" class="text-sm text-center">
+          {{ t('common.switchToPlanetToUnlock') }}
+        </p>
         <div class="flex gap-2">
-          <Button @click="goToBuildings" class="flex-1">
+          <Button v-if="!mustSwitchToPlanet" @click="goToBuildings" class="flex-1">
             <Building2 :size="16" class="mr-2" />
             {{ t('common.goToBuildings') }}
           </Button>
+          <Button v-else @click="router.push('/overview')" class="flex-1">{{ t('nav.overview') }}</Button>
         </div>
       </CardContent>
     </Card>
@@ -57,6 +61,8 @@
   const { BUILDINGS } = useGameConfig()
 
   const buildingName = computed(() => BUILDINGS.value[props.requiredBuilding]?.name || props.requiredBuilding)
+
+  const mustSwitchToPlanet = computed(() => gameStore.currentPlanet?.isMoon && BUILDINGS.value[props.requiredBuilding]?.planetOnly)
 
   const currentLevel = computed(() => {
     if (!gameStore.currentPlanet) return 0

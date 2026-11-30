@@ -107,7 +107,7 @@ export const validateDefenseBuild = (
   }
 
   // 护盾罩限制
-  if (!shipLogic.checkShieldDomeLimit(defenseType, planet.defense, quantity)) {
+  if (!shipLogic.checkShieldDomeLimit(defenseType, planet.defense, quantity, planet.buildQueue)) {
     return { valid: false, reason: 'errors.shieldDomeLimit' }
   }
 

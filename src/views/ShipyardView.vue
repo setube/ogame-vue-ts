@@ -18,6 +18,9 @@
           <span>{{ formatNumber(maxFleetStorage) }}</span>
         </div>
       </div>
+      <p v-if="queuedFleetStorage > 0" class="mt-1 text-xs text-muted-foreground">
+        {{ t('shipyardView.queuedFleetStorage', { amount: formatNumber(queuedFleetStorage) }) }}
+      </p>
       <div class="mt-2">
         <div class="w-full bg-background rounded-full h-2.5 sm:h-3 overflow-hidden">
           <div
@@ -136,6 +139,10 @@
                 </div>
               </div>
             </div>
+
+            <p v-if="quantities[shipType] > 0 && quantities[shipType] > maxShipsByStorage[shipType]" class="text-xs sm:text-sm text-destructive">
+              {{ t('shipyardView.maxShipsByStorage', { count: maxShipsByStorage[shipType] }) }}
+            </p>
 
             <Button @click="handleBuild(shipType, $event)" :disabled="!canBuild(shipType)" class="w-full">{{ t('shipyardView.build') }}</Button>
 
@@ -280,7 +287,21 @@
   // 舰队仓储使用量
   const fleetStorageUsage = computed(() => {
     if (!planet.value) return 0
-    return fleetStorageLogic.calculateFleetStorageUsage(planet.value.fleet)
+    return fleetStorageLogic.calculateFleetStorageUsage(planet.value.fleet) + queuedFleetStorage.value
+  })
+
+  const queuedFleetStorage = computed(() => {
+    return planet.value ? fleetStorageLogic.calculateQueueFleetStorageUsage(planet.value.buildQueue) : 0
+  })
+
+  const maxShipsByStorage = computed(() => {
+    const currentPlanet = planet.value
+    return Object.fromEntries(
+      Object.values(ShipType).map(shipType => [
+        shipType,
+        currentPlanet ? fleetStorageLogic.getMaxBuildableShips(currentPlanet, shipType, gameStore.player.technologies) : 0
+      ])
+    ) as Record<ShipType, number>
   })
 
   // 舰队仓储上限

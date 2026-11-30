@@ -10,19 +10,22 @@
       <div class="flex items-center justify-between">
         <div class="text-sm sm:text-base font-medium">{{ t('defenseView.missileCapacity') }}:</div>
         <div class="text-sm sm:text-base font-bold">
-          <span :class="currentMissileCount > missileSiloCapacity ? 'text-destructive' : 'text-primary'">
-            {{ formatNumber(currentMissileCount) }}
+          <span :class="occupiedMissileCount > missileSiloCapacity ? 'text-destructive' : 'text-primary'">
+            {{ formatNumber(occupiedMissileCount) }}
           </span>
           <span class="text-muted-foreground mx-1">/</span>
           <span>{{ formatNumber(missileSiloCapacity) }}</span>
         </div>
       </div>
+      <p v-if="queuedMissileCount > 0" class="mt-1 text-xs text-muted-foreground">
+        {{ t('defenseView.queuedMissileCount', { count: queuedMissileCount }) }}
+      </p>
       <div class="mt-2">
         <div class="w-full bg-background rounded-full h-2.5 sm:h-3 overflow-hidden">
           <div
             class="h-full transition-all duration-300"
-            :class="currentMissileCount > missileSiloCapacity ? 'bg-destructive' : 'bg-primary'"
-            :style="{ width: `${Math.min((currentMissileCount / missileSiloCapacity) * 100, 100)}%` }"
+            :class="occupiedMissileCount > missileSiloCapacity ? 'bg-destructive' : 'bg-primary'"
+            :style="{ width: `${Math.min((occupiedMissileCount / missileSiloCapacity) * 100, 100)}%` }"
           />
         </div>
       </div>
@@ -96,13 +99,12 @@
                 v-model.number="quantities[defenseType]"
                 type="number"
                 min="0"
-                :max="isShieldDome(defenseType) && planet.defense[defenseType] > 0 ? 0 : undefined"
-                :disabled="isShieldDome(defenseType) && planet.defense[defenseType] > 0"
+                :disabled="isShieldDomeUnavailable(defenseType)"
                 placeholder="0"
                 class="text-sm"
               />
-              <p v-if="isShieldDome(defenseType) && planet.defense[defenseType] > 0" class="text-xs text-muted-foreground">
-                {{ t('defenseView.shieldDomeBuilt') }}
+              <p v-if="isShieldDomeUnavailable(defenseType)" class="text-xs text-muted-foreground">
+                {{ t(planet.defense[defenseType] > 0 ? 'defenseView.shieldDomeBuilt' : 'defenseView.shieldDomeQueued') }}
               </p>
             </div>
 
@@ -126,6 +128,14 @@
                 </div>
               </div>
             </div>
+
+            <p v-if="shipLogic.isShieldDome(defenseType) && !isShieldDomeUnavailable(defenseType) && quantities[defenseType] > 1"
+              class="text-xs sm:text-sm text-destructive">
+              {{ t('defenseView.shieldDomeSingle') }}
+            </p>
+            <p v-if="quantities[defenseType] > 0 && !hasMissileCapacity(defenseType)" class="text-xs sm:text-sm text-destructive">
+              {{ t('defenseView.missileCapacityExceeded', { count: Math.max(0, missileSiloCapacity - occupiedMissileCount) }) }}
+            </p>
 
             <Button @click="handleBuild(defenseType, $event)" :disabled="!canBuild(defenseType)" class="w-full">
               {{ t('defenseView.build') }}
@@ -187,6 +197,7 @@
   import UnlockRequirement from '@/components/common/UnlockRequirement.vue'
   import MissingRequirements from '@/components/common/MissingRequirements.vue'
   import { formatNumber, getResourceCostColor } from '@/utils/format'
+  import * as resourceLogic from '@/logic/resourceLogic'
   import * as publicLogic from '@/logic/publicLogic'
   import * as shipValidation from '@/logic/shipValidation'
   import * as shipLogic from '@/logic/shipLogic'
@@ -208,9 +219,13 @@
     return missileLogic.calculateMissileSiloCapacity(planet.value.buildings)
   })
 
-  const currentMissileCount = computed(() => {
+  const queuedMissileCount = computed(() => {
+    return planet.value ? missileLogic.calculateQueueMissileCount(planet.value.buildQueue) : 0
+  })
+
+  const occupiedMissileCount = computed(() => {
     if (!planet.value) return 0
-    return missileLogic.calculateCurrentMissileCount(planet.value.defense)
+    return missileLogic.calculateCurrentMissileCount(planet.value.defense) + queuedMissileCount.value
   })
 
   // AlertDialog 状态
@@ -245,9 +260,19 @@
     [DefenseType.PlanetaryShield]: 0
   })
 
-  // 判断是否为护盾罩
-  const isShieldDome = (defenseType: DefenseType): boolean => {
-    return defenseType === DefenseType.SmallShieldDome || defenseType === DefenseType.LargeShieldDome
+  const isShieldDomeUnavailable = (defenseType: DefenseType): boolean => {
+    const currentPlanet = planet.value
+    return currentPlanet
+      ? !shipLogic.checkShieldDomeLimit(defenseType, currentPlanet.defense, 1, currentPlanet.buildQueue)
+      : false
+  }
+
+  const hasMissileCapacity = (defenseType: DefenseType): boolean => {
+    const currentPlanet = planet.value
+    if (!currentPlanet) return false
+    return missileLogic.checkMissileSiloLimit(
+      defenseType, currentPlanet.defense, currentPlanet.buildings, quantities.value[defenseType], currentPlanet.buildQueue
+    )
   }
 
   const buildDefense = (defenseType: DefenseType, quantity: number): { success: boolean; reason?: string } => {
@@ -301,39 +326,12 @@
     const quantity = quantities.value[defenseType]
     if (quantity <= 0) return false
 
-    // 护盾罩只能建造一个
-    if (isShieldDome(defenseType)) {
-      if (planet.value.defense[defenseType] > 0) return false
-      if (quantity > 1) return false
-    }
-
-    const config = DEFENSES.value[defenseType]
-    const totalCost = {
-      metal: config.cost.metal * quantity,
-      crystal: config.cost.crystal * quantity,
-      deuterium: config.cost.deuterium * quantity,
-      darkMatter: config.cost.darkMatter * quantity
-    }
-
-    return (
-      publicLogic.checkRequirements(planet.value, gameStore.player.technologies, config.requirements) &&
-      planet.value.resources.metal >= totalCost.metal &&
-      planet.value.resources.crystal >= totalCost.crystal &&
-      planet.value.resources.deuterium >= totalCost.deuterium &&
-      planet.value.resources.darkMatter >= totalCost.darkMatter
-    )
+    return shipValidation.validateDefenseBuild(planet.value, defenseType, quantity, gameStore.player.technologies).valid
   }
 
   // 计算总成本
   const getTotalCost = (defenseType: DefenseType) => {
-    const quantity = quantities.value[defenseType]
-    const config = DEFENSES.value[defenseType]
-    return {
-      metal: config.cost.metal * quantity,
-      crystal: config.cost.crystal * quantity,
-      deuterium: config.cost.deuterium * quantity,
-      darkMatter: config.cost.darkMatter * quantity
-    }
+    return shipLogic.calculateDefenseCost(defenseType, quantities.value[defenseType])
   }
 
   // 检查是否可以添加到等待队列
@@ -343,11 +341,7 @@
     const quantity = quantities.value[defenseType]
     if (quantity <= 0) return false
 
-    // 护盾罩只能建造一个
-    if (isShieldDome(defenseType)) {
-      if (planet.value.defense[defenseType] > 0) return false
-      if (quantity > 1) return false
-    }
+    if (!shipLogic.checkShieldDomeLimit(defenseType, planet.value.defense, quantity, planet.value.buildQueue)) return false
 
     // 检查前置条件是否满足
     const config = DEFENSES.value[defenseType]
@@ -364,7 +358,7 @@
     }
 
     // 只有当建造按钮被禁用时（资源不足）才显示等待队列按钮
-    return !canBuild(defenseType)
+    return !resourceLogic.checkResourcesAvailable(planet.value.resources, getTotalCost(defenseType))
   }
 
   // 添加到等待队列

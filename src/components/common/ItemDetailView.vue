@@ -792,8 +792,12 @@
   const levelRange = computed(() => {
     if (props.type !== 'building' && props.type !== 'technology') return []
     const current = props.currentLevel || 0
+    const maxLevel = props.type === 'building'
+      ? BUILDINGS.value[props.itemType as BuildingType].maxLevel
+      : TECHNOLOGIES.value[props.itemType as TechnologyType].maxLevel
+    const lastLevel = Math.max(current, Math.min(current + 10, maxLevel ?? Infinity))
     const levels = []
-    for (let i = current; i <= current + 10; i++) {
+    for (let i = current; i <= lastLevel; i++) {
       levels.push(i)
     }
     return levels

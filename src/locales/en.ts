@@ -9,6 +9,7 @@ export default {
     agreeAndStart: 'Agree & Start'
   },
   common: {
+    switchToPlanetToUnlock: 'Switch to a planet that meets the building requirement above.',
     upgradeRequirements: 'Upgrade requirements',
     nextLevelRequirements: 'Requirements for Lv {level}',
     confirm: 'Confirm',
@@ -40,6 +41,7 @@ export default {
     retry: 'Retry'
   },
   errors: {
+    buildingAlreadyInQueue: 'This building already has a construction or demolition task',
     requirementsNotMet: 'Requirements not met',
     insufficientResources: 'Insufficient resources',
     insufficientFleetStorage: 'Insufficient fleet storage',
@@ -420,6 +422,10 @@ export default {
     tabConsumption: 'Consumption Details'
   },
   buildingsView: {
+    planetBuildingList: 'This list shows buildings available on planets. Switch to a moon to see moon-only buildings.',
+    moonBuildingList: 'This list shows buildings available on moons. Switch to a planet to see planet-only buildings.',
+    insufficientBuildingSpace: 'Not enough building space. {remaining} fields free, {required} needed for this level.',
+    queuedBuildingSpace: 'Construction queue reserves {fields} fields',
     title: 'Buildings',
     spaceUsage: 'Space Usage',
     upgradeCost: 'Upgrade Cost',
@@ -460,6 +466,8 @@ export default {
     totalTime: 'Total Time'
   },
   shipyardView: {
+    queuedFleetStorage: 'Construction queue uses {amount}',
+    maxShipsByStorage: 'Insufficient fleet storage. There is room for up to {count} ships.',
     scrapHint: 'Enter a scrap quantity on a ship card below. Scrapping returns 50% of its construction resources and immediately frees fleet storage.',
     confirmScrap: 'Confirm ship scrapping',
     scrapConfirmation: 'Scrap {count} {ship}?',
@@ -499,6 +507,10 @@ export default {
     totalTime: 'Total Time'
   },
   defenseView: {
+    queuedMissileCount: 'Construction queue reserves {count} missile slots',
+    missileCapacityExceeded: 'Not enough silo capacity. There is room for up to {count} missiles.',
+    shieldDomeQueued: 'Shield dome under construction',
+    shieldDomeSingle: 'Only one shield dome of each type can be built.',
     title: 'Defense',
     attack: 'Attack',
     missileAttack: 'Missile Attack',

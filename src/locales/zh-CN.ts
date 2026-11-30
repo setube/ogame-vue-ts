@@ -9,6 +9,7 @@ export default {
     agreeAndStart: '同意并开始'
   },
   common: {
+    switchToPlanetToUnlock: '请切换到满足上述建筑条件的行星。',
     upgradeRequirements: '升级条件',
     nextLevelRequirements: '升至 Lv {level} 的条件',
     confirm: '确认',
@@ -41,6 +42,7 @@ export default {
     playerName: '玩家名称'
   },
   errors: {
+    buildingAlreadyInQueue: '该建筑已有建造或拆除任务',
     requirementsNotMet: '不满足前置条件',
     insufficientResources: '资源不足',
     insufficientFleetStorage: '舰队仓储空间不足',
@@ -419,6 +421,10 @@ export default {
     tabConsumption: '消耗详情'
   },
   buildingsView: {
+    planetBuildingList: '这里显示行星可建造的建筑。月球专属建筑需在月球上查看。',
+    moonBuildingList: '这里显示月球可建造的建筑。行星专属建筑需在行星上查看。',
+    insufficientBuildingSpace: '建筑空间不足。剩余 {remaining} 格，本级需要 {required} 格。',
+    queuedBuildingSpace: '其中建造队列占用 {fields} 格',
     title: '建筑',
     spaceUsage: '占用空间',
     upgradeCost: '升级消耗',
@@ -458,6 +464,8 @@ export default {
     totalTime: '总时间'
   },
   shipyardView: {
+    queuedFleetStorage: '其中建造队列占用 {amount}',
+    maxShipsByStorage: '舰队仓储空间不足。剩余空间最多可建造 {count} 架。',
     scrapHint: '驻留舰船可在下方卡片填写拆除数量，拆除后返还50%的建造资源并立即释放舰队仓储。',
     confirmScrap: '确认拆除舰船',
     scrapConfirmation: '确定拆除 {count} 艘{ship}？',
@@ -495,6 +503,10 @@ export default {
     totalTime: '总时间'
   },
   defenseView: {
+    queuedMissileCount: '其中建造队列占用 {count} 枚',
+    missileCapacityExceeded: '导弹发射井容量不足。剩余容量最多可建造 {count} 枚。',
+    shieldDomeQueued: '护盾罩正在建造',
+    shieldDomeSingle: '每种护盾罩最多建造 1 座。',
     title: '防御设施',
     attack: '攻击力',
     shield: '护盾',

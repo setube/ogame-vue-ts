@@ -10,23 +10,30 @@
           {{ t('buildingsView.spaceUsage') }}:
         </div>
         <div class="text-sm sm:text-base font-bold">
-          <span :class="getUsedSpace(planet) > planet.maxSpace ? 'text-destructive' : 'text-primary'">
-            {{ formatNumber(getUsedSpace(planet)) }}
+          <span :class="occupiedBuildingSpace > planet.maxSpace ? 'text-destructive' : 'text-primary'">
+            {{ formatNumber(occupiedBuildingSpace) }}
           </span>
           <span class="text-muted-foreground mx-1">/</span>
           <span>{{ formatNumber(planet.maxSpace) }}</span>
         </div>
       </div>
+      <p v-if="queuedBuildingSpace > 0" class="mt-1 text-xs text-muted-foreground">
+        {{ t('buildingsView.queuedBuildingSpace', { fields: queuedBuildingSpace }) }}
+      </p>
       <div class="mt-2">
         <div class="w-full bg-background rounded-full h-2.5 sm:h-3 overflow-hidden">
           <div
             class="h-full transition-all duration-300"
-            :class="getUsedSpace(planet) > planet.maxSpace ? 'bg-destructive' : 'bg-primary'"
-            :style="{ width: `${Math.min((getUsedSpace(planet) / planet.maxSpace) * 100, 100)}%` }"
+            :class="occupiedBuildingSpace > planet.maxSpace ? 'bg-destructive' : 'bg-primary'"
+            :style="{ width: `${Math.min((occupiedBuildingSpace / planet.maxSpace) * 100, 100)}%` }"
           />
         </div>
       </div>
     </div>
+
+    <p class="mb-3 text-sm text-muted-foreground">
+      {{ t(planet.isMoon ? 'buildingsView.moonBuildingList' : 'buildingsView.planetBuildingList') }}
+    </p>
 
     <div class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
       <Card v-for="buildingType in availableBuildings" :key="buildingType" :data-building="buildingType" class="relative">
@@ -51,7 +58,7 @@
         </CardHeader>
         <CardContent>
           <div class="space-y-3">
-            <div class="text-xs sm:text-sm space-y-1.5 sm:space-y-2">
+            <div v-if="upgradeBlockers[buildingType] !== 'buildingsView.maxLevelReached'" class="text-xs sm:text-sm space-y-1.5 sm:space-y-2">
               <p class="text-muted-foreground mb-1 sm:mb-2">{{ t('buildingsView.upgradeCost') }}</p>
               <div class="space-y-1 sm:space-y-1.5">
                 <div
@@ -79,7 +86,7 @@
               </div>
             </div>
 
-            <div class="text-xs sm:text-sm space-y-0.5 sm:space-y-1">
+            <div v-if="upgradeBlockers[buildingType] !== 'buildingsView.maxLevelReached'" class="text-xs sm:text-sm space-y-0.5 sm:space-y-1">
               <div class="flex items-center gap-1.5 text-muted-foreground">
                 <Clock :size="14" class="shrink-0" />
                 <span>{{ formatTime(getBuildingTime(buildingType, getBuildingLevel(buildingType) + 1)) }}</span>
@@ -94,12 +101,16 @@
               :requirements="upgradeRequirements[buildingType] || []"
               :target-level="getBuildingLevel(buildingType) + 1"
             />
-            <p v-if="getUpgradeBlockedReason(buildingType)" class="text-xs text-destructive">
-              {{ getUpgradeBlockedReason(buildingType) }}
+            <p v-if="hasInsufficientBuildingSpace(buildingType)" class="text-xs sm:text-sm text-destructive">
+              {{ t('buildingsView.insufficientBuildingSpace', { remaining: remainingBuildingSpace, required: BUILDINGS[buildingType].spaceUsage }) }}
+            </p>
+
+            <p v-if="getUpgradeQueueNotice(buildingType)" class="text-xs text-destructive">
+              {{ t(getUpgradeQueueNotice(buildingType)!) }}
             </p>
 
             <!-- 升级按钮 -->
-            <Button @click="handleUpgrade(buildingType, $event)" :disabled="!canUpgrade(buildingType)" class="w-full">
+            <Button @click="handleUpgrade(buildingType, $event)" :disabled="!!upgradeBlockers[buildingType]" class="w-full">
               {{ getUpgradeButtonText(buildingType) }}
             </Button>
 
@@ -199,7 +210,7 @@
   import { useGameConfig } from '@/composables/useGameConfig'
   import { computed, ref } from 'vue'
   import { BuildingType, TechnologyType } from '@/types/game'
-  import type { Resources, Planet } from '@/types/game'
+  import type { Resources } from '@/types/game'
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
   import { Button } from '@/components/ui/button'
   import { Badge } from '@/components/ui/badge'
@@ -293,8 +304,24 @@
     return { success: true }
   }
 
-  const getUsedSpace = (planet: Planet): number => {
-    return buildingLogic.calculateUsedSpace(planet)
+  const queuedBuildingSpace = computed(() => {
+    return planet.value ? buildingLogic.calculateQueuedBuildingSpace(planet.value) : 0
+  })
+
+  const occupiedBuildingSpace = computed(() => {
+    return planet.value ? buildingLogic.calculateUsedSpace(planet.value) + queuedBuildingSpace.value : 0
+  })
+
+  const remainingBuildingSpace = computed(() => {
+    return planet.value ? Math.max(0, buildingLogic.calculateAvailableBuildingSpace(planet.value)) : 0
+  })
+
+  const hasInsufficientBuildingSpace = (buildingType: BuildingType): boolean => {
+    const currentPlanet = planet.value
+    if (!currentPlanet) return false
+    const maxLevel = BUILDINGS.value[buildingType].maxLevel
+    if (maxLevel !== undefined && getBuildingLevel(buildingType) >= maxLevel) return false
+    return !buildingLogic.checkSpaceAvailable(currentPlanet, buildingType)
   }
 
   // 升级建筑
@@ -389,53 +416,29 @@
     return requirementsByBuilding
   })
 
-  const getUpgradeBlockedReason = (buildingType: BuildingType): string => {
-    if (!planet.value) return ''
-    const bonuses = officerLogic.calculateActiveBonuses(gameStore.player.officers, gameStore.gameTime)
-    const result = buildingValidation.validateBuildingUpgrade(planet.value, buildingType, gameStore.player.technologies, gameStore.player.officers)
-    if (!result.valid && result.reason !== 'errors.requirementsNotMet') return result.reason ? t(result.reason) : ''
-    const active = planet.value.buildQueue.filter(item => item.type === 'building' || item.type === 'demolish').length
-    if (active >= publicLogic.getMaxBuildQueue(planet.value, bonuses.additionalBuildQueue)) return t('errors.buildQueueFull')
-    return ''
-  }
+  const upgradeBlockers = computed(() => {
+    const blockers: Partial<Record<BuildingType, string>> = {}
+    const currentPlanet = planet.value
+    if (!currentPlanet) return blockers
 
-  // 检查是否可以升级
-  const canUpgrade = (buildingType: BuildingType): boolean => {
-    if (!planet.value) return false
-
-    const config = BUILDINGS.value[buildingType]
-    const currentLevel = getBuildingLevel(buildingType)
-
-    // 检查是否达到等级上限
-    if (config.maxLevel !== undefined && currentLevel >= config.maxLevel) {
-      return false
+    for (const buildingType of availableBuildings.value) {
+      const maxLevel = BUILDINGS.value[buildingType].maxLevel
+      if (maxLevel !== undefined && getBuildingLevel(buildingType) >= maxLevel) {
+        blockers[buildingType] = 'buildingsView.maxLevelReached'
+        continue
+      }
+      blockers[buildingType] = buildingValidation.validateBuildingUpgrade(
+        currentPlanet, buildingType, gameStore.player.technologies, gameStore.player.officers
+      ).reason
     }
+    return blockers
+  })
 
-    // 检查建造队列是否已满（只计算建筑类型的队列项）
-    const bonuses = officerLogic.calculateActiveBonuses(gameStore.player.officers, Date.now())
-    const maxQueue = publicLogic.getMaxBuildQueue(planet.value, bonuses.additionalBuildQueue)
-    const buildingQueueCount = planet.value.buildQueue.filter(item => item.type === 'building' || item.type === 'demolish').length
-    if (buildingQueueCount >= maxQueue) {
-      return false
+  const getUpgradeQueueNotice = (buildingType: BuildingType): string | undefined => {
+    const blocker = upgradeBlockers.value[buildingType]
+    if (blocker === 'errors.buildQueueFull' || blocker === 'errors.buildingAlreadyInQueue' || blocker === 'errors.insufficientResources') {
+      return blocker
     }
-
-    // 检查前置条件
-    const validation = buildingValidation.validateBuildingUpgrade(
-      planet.value,
-      buildingType,
-      gameStore.player.technologies,
-      gameStore.player.officers
-    )
-    if (!validation.valid) return false
-
-    const cost = getBuildingCost(buildingType, currentLevel + 1)
-
-    return (
-      planet.value.resources.metal >= cost.metal &&
-      planet.value.resources.crystal >= cost.crystal &&
-      planet.value.resources.deuterium >= cost.deuterium &&
-      planet.value.resources.darkMatter >= cost.darkMatter
-    )
   }
 
   const getBuildingCost = (buildingType: BuildingType, targetLevel: number): Resources => {

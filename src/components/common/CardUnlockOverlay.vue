@@ -88,6 +88,7 @@
       // 检查是否为建筑类型
       if (Object.values(BuildingType).includes(key as BuildingType)) {
         const buildingType = key as BuildingType
+        if (gameStore.currentPlanet.isMoon && BUILDINGS.value[buildingType]?.planetOnly) continue
         const currentLevel = gameStore.currentPlanet.buildings[buildingType] || 0
         const name = BUILDINGS.value[buildingType]?.name || buildingType
         items.push({ name, requiredLevel, currentLevel, met: currentLevel >= requiredLevel })

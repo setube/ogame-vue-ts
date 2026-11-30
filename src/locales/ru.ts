@@ -9,6 +9,7 @@ export default {
     agreeAndStart: 'Согласиться и начать'
   },
   common: {
+    switchToPlanetToUnlock: 'Переключитесь на планету, где выполнено указанное требование к постройке.',
     upgradeRequirements: 'Требования улучшения',
     nextLevelRequirements: 'Требования для ур. {level}',
     confirm: 'Подтвердить',
@@ -26,6 +27,7 @@ export default {
     goToBuildings: 'К зданиям',
     locked: 'Заблокировано',
     viewRequirements: 'Просмотр требований',
+    buildingAlreadyInQueue: 'Это здание уже строится или сносится',
     requirementsNotMet: 'Требования не выполнены',
     current: 'Текущий',
     level: 'Уровень',
@@ -424,6 +426,10 @@ export default {
     tabConsumption: 'Детали потребления'
   },
   buildingsView: {
+    planetBuildingList: 'Здесь показаны здания для планет. Здания только для лун можно посмотреть на луне.',
+    moonBuildingList: 'Здесь показаны здания для лун. Здания только для планет можно посмотреть на планете.',
+    insufficientBuildingSpace: 'Недостаточно места для строительства. Свободно полей: {remaining}, требуется для этого уровня: {required}.',
+    queuedBuildingSpace: 'Очередь строительства резервирует {fields} полей',
     title: 'Здания',
     spaceUsage: 'Использование полей',
     level: 'Уровень',
@@ -465,6 +471,8 @@ export default {
     totalTime: 'Общее время'
   },
   shipyardView: {
+    queuedFleetStorage: 'Очередь строительства занимает {amount}',
+    maxShipsByStorage: 'Недостаточно места для флота. Свободного места хватит максимум на {count} кораблей.',
     scrapHint: 'Укажите количество для разбора в карточке корабля. Разбор возвращает 50% стоимости постройки и сразу освобождает место для флота.',
     confirmScrap: 'Подтвердить разбор кораблей',
     scrapConfirmation: 'Разобрать {count} ед. {ship}?',
@@ -499,6 +507,10 @@ export default {
     totalTime: 'Общее время'
   },
   defenseView: {
+    queuedMissileCount: 'Очередь строительства занимает {count} мест для ракет',
+    missileCapacityExceeded: 'Недостаточно места в ракетной шахте. Можно построить не более {count} ракет.',
+    shieldDomeQueued: 'Щитовой купол строится',
+    shieldDomeSingle: 'Можно построить только один щитовой купол каждого типа.',
     title: 'Оборона',
     attack: 'Атака',
     missileAttack: 'Ракетная атака',
