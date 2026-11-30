@@ -65,7 +65,8 @@
                 <Sword class="h-4 w-4 shrink-0" />
                 <CardTitle class="text-base sm:text-lg">{{ t('messagesView.battleReport') }}</CardTitle>
                 <Badge v-if="!report.read" variant="default" class="text-xs">{{ t('messagesView.unread') }}</Badge>
-                <Badge :variant="getBattleResultVariant(report)" class="text-xs">
+                <Badge :variant="getBattleResultVariant(report)" class="text-xs"
+                  :class="{ 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200': report.winner === 'draw' }">
                   {{ getBattleResultText(report) }}
                 </Badge>
               </div>
@@ -75,6 +76,9 @@
             </div>
             <CardDescription class="text-xs sm:text-sm">
               {{ formatDate(report.timestamp) }}
+              <span v-if="report.winner !== 'draw'" class="ml-2">
+                {{ t(report.winner === 'attacker' ? 'messagesView.attackerWins' : 'messagesView.defenderWins') }}
+              </span>
             </CardDescription>
           </CardHeader>
         </Card>
@@ -557,7 +561,7 @@
     <FixedPagination v-model:page="currentPage[activeTab]" :total-pages="getPaginationConfig(activeTab).totalPages" />
 
     <!-- 战斗报告对话框 -->
-    <BattleReportDialog v-model:open="showBattleDialog" :report="selectedBattleReport" />
+    <BattleReportDialog v-model:open="showBattleDialog" :report="selectedBattleReport" :player-side="battleReportPlayerSide" />
 
     <!-- 间谍报告对话框 -->
     <SpyReportDialog v-model:open="showSpyDialog" :report="selectedSpyReport" />
@@ -824,6 +828,15 @@
   const showMissionDialog = ref(false)
   const showNPCActivityDialog = ref(false)
   const selectedBattleReport = ref<BattleResult | null>(null)
+  const battleReportPlayerSide = computed(() => {
+    const report = selectedBattleReport.value
+    if (report?.attackerId === gameStore.player.id) return 'attacker'
+    if (report?.defenderId === gameStore.player.id) return 'defender'
+    if (!report) return undefined
+    if (gameStore.player.planets.some(planet => planet.id === report.attackerPlanetId)) return 'attacker'
+    if (gameStore.player.planets.some(planet => planet.id === report.defenderPlanetId)) return 'defender'
+    return undefined
+  })
   const selectedSpyReport = ref<SpyReport | null>(null)
   const selectedSpiedNotification = ref<SpiedNotification | null>(null)
   const selectedMissionReport = ref<MissionReport | null>(null)
