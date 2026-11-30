@@ -1260,6 +1260,13 @@
     const hasShips = Object.values(selectedFleet.value).some(count => count > 0)
     if (!hasShips) return { valid: false, errorKey: 'fleetView.noShipsSelected' }
 
+    if (coordinateFields.some(({ key, max }) => {
+      const value = targetPosition.value[key]
+      return !Number.isInteger(value) || value < 1 || value > max
+    })) {
+      return { valid: false, errorKey: 'fleetView.invalidTargetCoordinates' }
+    }
+
     // 检查是否派遣到自己的星球
     // 回收任务、部署任务和运输任务除外：
     // - 回收任务：可能回收同位置的残骸

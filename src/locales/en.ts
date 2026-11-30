@@ -534,6 +534,7 @@ export default {
     buildFailedMessage: 'Please check if you have enough resources or if prerequisites are met. Shield domes can only be built once.'
   },
   fleetView: {
+    invalidTargetCoordinates: 'Enter target coordinates within the allowed range.',
     title: 'Fleet Management',
     fleetOverview: 'Fleet Overview',
     sendFleet: 'Send Fleet',

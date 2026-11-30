@@ -529,6 +529,7 @@ export default {
     buildFailedMessage: '请检查资源是否足够或前置条件是否满足。护盾罩只能建造一个。'
   },
   fleetView: {
+    invalidTargetCoordinates: '请输入范围内的目标坐标。',
     title: '舰队管理',
     fleetOverview: '舰队总览',
     sendFleet: '派遣舰队',

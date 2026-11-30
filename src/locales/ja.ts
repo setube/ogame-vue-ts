@@ -554,6 +554,7 @@ export default {
     buildFailedMessage: '資源が十分か、前提条件が満たされているか確認してください。シールドドームは1つのみ建設できます。'
   },
   fleetView: {
+    invalidTargetCoordinates: '範囲内の目標座標を入力してください。',
     title: '艦隊管理',
     fleetOverview: '艦隊概要',
     sendFleet: '艦隊派遣',

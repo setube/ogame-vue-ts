@@ -516,6 +516,7 @@ export default {
     buildFailedMessage: '자원이 충분한지 또는 전제 조건이 충족되었는지 확인하세요. 실드 돔은 하나만 건설할 수 있습니다.'
   },
   fleetView: {
+    invalidTargetCoordinates: '허용 범위 내의 목표 좌표를 입력하세요.',
     title: '함대 관리',
     fleetOverview: '함대 개요',
     sendFleet: '함대 파견',

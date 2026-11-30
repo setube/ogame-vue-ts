@@ -523,6 +523,7 @@ export default {
       'Por favor verifica si tienes suficientes recursos o si se cumplen los prerrequisitos. Las cúpulas de escudo solo se pueden construir una vez.'
   },
   fleetView: {
+    invalidTargetCoordinates: 'Introduce coordenadas de destino dentro del rango permitido.',
     title: 'Gestión de Flota',
     fleetOverview: 'Resumen de Flota',
     sendFleet: 'Enviar Flota',

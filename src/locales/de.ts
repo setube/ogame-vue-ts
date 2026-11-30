@@ -533,6 +533,7 @@ export default {
       'Bitte überprüfen Sie, ob Sie genügend Ressourcen haben oder die Voraussetzungen erfüllt sind. Schildkuppeln können nur einmal gebaut werden.'
   },
   fleetView: {
+    invalidTargetCoordinates: 'Gib Zielkoordinaten im gültigen Bereich ein.',
     title: 'Flottenverwaltung',
     fleetOverview: 'Flottenübersicht',
     sendFleet: 'Flotte senden',
