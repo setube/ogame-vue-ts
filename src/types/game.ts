@@ -567,6 +567,13 @@ export interface TradeOffer {
     type: 'metal' | 'crystal' | 'deuterium'
     amount: number
   }
+  demand?: {
+    itemId: string
+    itemType: string
+    itemKind: 'building' | 'ship' | 'defense' | 'technology'
+    missingAmount: number
+  }
+  reputationGain?: number
   expiresAt: number
   status: 'pending' | 'accepted' | 'declined' | 'expired'
   read?: boolean

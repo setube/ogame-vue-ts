@@ -1888,6 +1888,9 @@ export default {
     allyDefense: '同盟防衛',
     allyDefenseDesc: '{npcName}があなたの惑星を防衛するために艦隊を派遣しています',
     trade: {
+      demandHelp: '提示時に「{task}」は残り {missing} 必要でした。この取引で {amount} を受け取れます。',
+      queuedTaskImpact: '取引後、実行可能な別の待機項目で資源が不足する場合があります。',
+      supplyUnavailable: 'NPC の在庫が不足しています。',
       receivingCapacityExceeded: '受け取る資源を保管する空きがありません。',
       title: '取引提案',
       from: '送信者',

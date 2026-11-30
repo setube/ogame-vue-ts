@@ -1884,6 +1884,9 @@ export default {
     allyDefense: 'Verbündete Verteidigung',
     allyDefenseDesc: '{npcName} sendet eine Flotte, um deinen Planeten zu verteidigen',
     trade: {
+      demandHelp: 'Bei der Angebotserstellung fehlten für {task} noch {missing}. Dieses Angebot liefert {amount}.',
+      queuedTaskImpact: 'Nach dem Handel könnten Ressourcen für einen anderen bereiten Auftrag fehlen.',
+      supplyUnavailable: 'Der NPC hat nicht genug Vorrat für dieses Angebot.',
       receivingCapacityExceeded: 'Für die erhaltenen Ressourcen fehlt Lagerplatz.',
       title: 'Handelsangebote',
       from: 'Von',
