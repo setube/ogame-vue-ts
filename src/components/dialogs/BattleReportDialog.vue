@@ -60,7 +60,7 @@
                       attackerPlanet.position.position
                     }}]
                   </p>
-                  <p v-else-if="!playerSide" class="text-sm text-muted-foreground">{{ report.attackerPlanetId }}</p>
+                  <p v-else-if="report.attackerPlanetId" class="text-sm text-muted-foreground">{{ report.attackerPlanetId }}</p>
                 </div>
               </div>
             </div>
@@ -82,7 +82,7 @@
                       defenderPlanet.position.position
                     }}]
                   </p>
-                  <p v-else-if="!playerSide" class="text-sm text-muted-foreground">{{ report.defenderPlanetId }}</p>
+                  <p v-else-if="report.defenderPlanetId" class="text-sm text-muted-foreground">{{ report.defenderPlanetId }}</p>
                 </div>
               </div>
             </div>
@@ -515,14 +515,21 @@
 
   const getSideResultStyle = (side: 'attacker' | 'defender') => {
     const winner = props.report?.winner
-    if (!winner || winner === 'draw')
+    if (winner === 'draw') {
+      return side === 'attacker'
+        ? 'bg-blue-50 border-blue-300 text-blue-800 dark:bg-blue-950/40 dark:border-blue-700 dark:text-blue-200'
+        : 'bg-violet-50 border-violet-300 text-violet-800 dark:bg-violet-950/40 dark:border-violet-700 dark:text-violet-200'
+    }
+    if (!winner)
       return 'bg-gray-50 dark:bg-gray-950/30 border-gray-200 dark:border-gray-800 text-gray-700 dark:text-gray-300'
     if (winner === side)
       return 'bg-green-50 dark:bg-green-950/30 border-green-300 dark:border-green-800 text-green-700 dark:text-green-300'
     return 'bg-red-50 dark:bg-red-950/30 border-red-300 dark:border-red-800 text-red-700 dark:text-red-300'
   }
 
-  const getPlayerResultStyle = () => getSideResultStyle(isPlayerAttacker.value ? 'attacker' : 'defender')
+  const getPlayerResultStyle = () => props.report?.winner === 'draw'
+    ? 'bg-amber-100 border-amber-400 text-amber-900 dark:bg-amber-950/40 dark:border-amber-600 dark:text-amber-200'
+    : getSideResultStyle(isPlayerAttacker.value ? 'attacker' : 'defender')
 
   // 获取攻击方损失总数
   const getTotalLossCount = (losses: Record<string, number>): number => {
