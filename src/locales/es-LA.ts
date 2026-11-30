@@ -408,6 +408,9 @@ export default {
     movedToQueue: 'Tarea movida a la cola'
   },
   overview: {
+    energyBalance: 'Balance de energía {amount}/hora',
+    energyShortage: 'Falta energía. La producción de metal, cristal y deuterio está detenida.',
+    energyBalanceHelp: 'El balance resta el consumo a la generación. La energía almacenada se registra por separado.',
     resourceOverview: 'Recursos',
     fleetInfo: 'Flota',
     currentShips: 'Naves en este planeta',
@@ -1274,6 +1277,7 @@ export default {
     }
   },
   diplomacy: {
+    relationshipHelp: 'Amistoso describe la relación del PNJ contigo. Las alianzas son entre PNJ. Los regalos aceptados mejoran la reputación. Atacar perjudica la reputación con el objetivo y puede afectar a sus aliados.',
     sort: {
       label: 'Ordenar',
       ascending: 'Ascendente',

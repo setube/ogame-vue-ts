@@ -402,6 +402,9 @@ export default {
     movedToQueue: '작업이 대기열로 이동되었습니다'
   },
   overview: {
+    energyBalance: '전력 수지 시간당 {amount}',
+    energyShortage: '전력이 부족해 금속, 크리스탈 및 중수소 생산이 중단되었습니다.',
+    energyBalanceHelp: '전력 수지는 발전량에서 소비량을 뺀 값입니다. 저장 전력은 별도로 표시됩니다.',
     resourceOverview: '자원 개요',
     fleetInfo: '함대',
     currentShips: '현재 행성의 함선 수',
@@ -1241,6 +1244,7 @@ export default {
     }
   },
   diplomacy: {
+    relationshipHelp: '우호는 NPC가 플레이어를 대하는 관계입니다. 동맹은 NPC끼리의 관계입니다. 선물을 받으면 평판이 올라가고 공격하면 대상과 그 동맹의 평판에 영향을 줄 수 있습니다.',
     sort: {
       label: '정렬',
       ascending: '오름차순',

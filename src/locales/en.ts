@@ -415,6 +415,9 @@ export default {
     movedToQueue: 'Task moved to queue'
   },
   overview: {
+    energyBalance: 'Power balance {amount}/hour',
+    energyShortage: 'Power is insufficient. Metal, crystal and deuterium production has stopped.',
+    energyBalanceHelp: 'Power balance is generation minus consumption. Stored energy is tracked separately.',
     resourceOverview: 'Resources',
     fleetInfo: 'Fleet',
     currentShips: 'Ships on this planet',
@@ -1282,6 +1285,7 @@ export default {
     }
   },
   diplomacy: {
+    relationshipHelp: 'Friendly describes how an NPC views you. Allies are relationships between NPCs. Accepted gifts improve reputation. Attacks lower target reputation and can also affect their allies.',
     title: 'Diplomacy',
     description: 'Manage diplomatic relations with NPCs',
     tabs: {

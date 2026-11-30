@@ -416,6 +416,9 @@ export default {
     movedToQueue: 'Aufgabe in Warteschlange verschoben'
   },
   overview: {
+    energyBalance: 'Energiebilanz {amount}/Stunde',
+    energyShortage: 'Zu wenig Energie. Die Produktion von Metall, Kristall und Deuterium steht still.',
+    energyBalanceHelp: 'Die Energiebilanz ist Erzeugung minus Verbrauch. Gespeicherte Energie wird separat erfasst.',
     resourceOverview: 'Ressourcen',
     fleetInfo: 'Flotte',
     currentShips: 'Schiffe auf diesem Planeten',
@@ -1266,6 +1269,7 @@ export default {
     }
   },
   diplomacy: {
+    relationshipHelp: 'Freundlich beschreibt die Beziehung zu dir. Bündnisse bestehen zwischen NPCs. Angenommene Geschenke verbessern den Ruf. Angriffe verschlechtern ihn beim Ziel und möglicherweise bei dessen Verbündeten.',
     sort: {
       label: 'Sortieren',
       ascending: 'Aufsteigend',
