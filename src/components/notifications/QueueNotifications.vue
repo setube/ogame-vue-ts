@@ -34,6 +34,16 @@
 
         <ScrollArea class="h-auto max-h-96 overflow-y-auto">
           <TabsContent v-for="tab in tabConfig" :key="tab.value" :value="tab.value" class="mt-0">
+            <div v-if="tab.isWaiting" class="px-4 pt-3 text-xs text-muted-foreground flex flex-wrap gap-x-3 gap-y-1">
+              <span v-if="gameStore.currentPlanet" :class="{ 'text-destructive': buildWaitingQueue.length >= maxBuildWaiting }">
+                {{ t('queue.tabs.buildings') }} {{ buildWaitingQueue.length }}/{{ maxBuildWaiting }}
+                <span v-if="buildWaitingQueue.length >= maxBuildWaiting">· {{ t('queue.waitingQueueFull') }}</span>
+              </span>
+              <span :class="{ 'text-destructive': researchWaitingQueue.length >= maxResearchWaiting }">
+                {{ t('queue.tabs.research') }} {{ researchWaitingQueue.length }}/{{ maxResearchWaiting }}
+                <span v-if="researchWaitingQueue.length >= maxResearchWaiting">· {{ t('queue.waitingQueueFull') }}</span>
+              </span>
+            </div>
             <Empty v-if="tab.items.length === 0" class="border-0">
               <EmptyContent>
                 <Inbox class="h-10 w-10 text-muted-foreground" />
@@ -59,14 +69,6 @@
                       </span>
                     </div>
                     <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-                      <span
-                        class="text-[10px] sm:text-xs whitespace-nowrap"
-                        :class="isWaitingItemResourcesReady(item as WaitingQueueItem) ? 'text-green-500' : 'text-yellow-500'"
-                      >
-                        {{
-                          isWaitingItemResourcesReady(item as WaitingQueueItem) ? t('queue.resourcesReady') : t('queue.waitingResources')
-                        }}
-                      </span>
                       <Button
                         variant="ghost"
                         size="sm"
@@ -77,6 +79,9 @@
                       </Button>
                     </div>
                   </div>
+                  <p class="ml-4 text-xs" :class="waitingBlockers.get(item.id) ? 'text-amber-600 dark:text-amber-400' : 'text-green-600 dark:text-green-400'">
+                    {{ t(waitingBlockers.get(item.id) || 'queue.waitingReady') }}
+                  </p>
                   <!-- 预估成本显示 -->
                   <div class="flex gap-2 text-[10px] text-muted-foreground ml-4">
                     <span v-if="getWaitingItemCost(item as WaitingQueueItem).metal > 0">
@@ -149,7 +154,7 @@
   import { formatTime, formatNumber } from '@/utils/format'
   import type { BuildQueueItem, WaitingQueueItem, BuildingType, ShipType, DefenseType, TechnologyType, Resources } from '@/types/game'
   import * as waitingQueueLogic from '@/logic/waitingQueueLogic'
-  import * as resourceLogic from '@/logic/resourceLogic'
+  import * as officerLogic from '@/logic/officerLogic'
 
   const { t } = useI18n()
   const gameStore = useGameStore()
@@ -250,13 +255,24 @@
     return waitingQueueLogic.calculateWaitingItemCost(item)
   }
 
-  // 检查等待队列项资源是否足够
-  const isWaitingItemResourcesReady = (item: WaitingQueueItem): boolean => {
-    const cost = getWaitingItemCost(item)
-    const resources = gameStore.currentPlanet?.resources
-    if (!resources) return false
-    return resourceLogic.checkResourcesAvailable(resources, cost)
-  }
+  const maxBuildWaiting = computed(() => {
+    const planet = gameStore.currentPlanet
+    if (!planet) return 0
+    const bonuses = officerLogic.calculateActiveBonuses(gameStore.player.officers, currentTime.value)
+    return waitingQueueLogic.getMaxBuildWaitingQueue(planet, bonuses.additionalBuildQueue)
+  })
+
+  const maxResearchWaiting = computed(() => waitingQueueLogic.getMaxResearchWaitingQueue(gameStore.player.technologies))
+
+  const waitingBlockers = computed(() => {
+    const player = gameStore.player
+    return new Map(allWaitingQueue.value.map(item => [
+      item.id,
+      waitingQueueLogic.getWaitingItemBlocker(
+        item, gameStore.currentPlanet, player
+      )
+    ]))
+  })
 
   // 获取剩余时间（使用响应式 currentTime 确保动态更新）
   const getRemainingTime = (item: BuildQueueItem): number => {
@@ -310,7 +326,7 @@
   const getStatusDotClass = (item: BuildQueueItem | WaitingQueueItem): string => {
     // 等待队列项根据资源是否足够显示不同颜色
     if (isWaitingItem(item)) {
-      return isWaitingItemResourcesReady(item) ? 'bg-green-500 dark:bg-green-400' : 'bg-yellow-500 dark:bg-yellow-400'
+      return  !waitingBlockers.value.get(item.id) ? 'bg-green-500 dark:bg-green-400' : 'bg-yellow-500 dark:bg-yellow-400'
     }
     if (item.type === 'demolish') return 'bg-destructive'
     if (item.type === 'technology') return 'bg-blue-500 dark:bg-blue-400'

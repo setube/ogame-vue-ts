@@ -43,7 +43,9 @@ export default {
     retry: '重試'
   },
   errors: {
+    technologyAlreadyInQueue: '該科技正在研究',
     buildingAlreadyInQueue: '該建築已有建造或拆除任務',
+    levelAlreadyReached: '目標等級已達到，可移除此項',
     requirementsNotMet: '不滿足前置條件',
     insufficientResources: '資源不足',
     insufficientFleetStorage: '艦隊倉儲空間不足',
@@ -369,6 +371,8 @@ export default {
     darkMatterSpecialist: '提升暗物質採集效率'
   },
   queue: {
+    waitingReady: '等待轉入正式佇列',
+    waitingResearchLab: '需要研究實驗室',
     waitingCount: '已等待 {count} 項',
     title: '進行中的任務',
     empty: '當前沒有進行中的隊列',

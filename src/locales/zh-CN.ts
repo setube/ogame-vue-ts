@@ -42,7 +42,9 @@ export default {
     playerName: '玩家名称'
   },
   errors: {
+    technologyAlreadyInQueue: '该科技正在研究',
     buildingAlreadyInQueue: '该建筑已有建造或拆除任务',
+    levelAlreadyReached: '目标等级已达到，可移除此项',
     requirementsNotMet: '不满足前置条件',
     insufficientResources: '资源不足',
     insufficientFleetStorage: '舰队仓储空间不足',
@@ -376,6 +378,8 @@ export default {
     darkMatterSpecialist: '提升暗物质采集效率'
   },
   queue: {
+    waitingReady: '等待转入正式队列',
+    waitingResearchLab: '需要研究实验室',
     waitingCount: '已等待 {count} 项',
     title: '进行中的任务',
     empty: '当前没有进行中的队列',

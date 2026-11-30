@@ -42,7 +42,9 @@ export default {
     retry: '再試行'
   },
   errors: {
+    technologyAlreadyInQueue: 'この技術は研究中です',
     buildingAlreadyInQueue: 'この建物は建設または解体中です',
+    levelAlreadyReached: '目標レベルに達しています。この項目は削除できます。',
     requirementsNotMet: '前提条件を満たしていません',
     insufficientResources: '資源が不足しています',
     insufficientFleetStorage: '艦隊ストレージが不足しています',
@@ -387,6 +389,8 @@ export default {
     darkMatterSpecialist: 'ダークマター採取効率を向上'
   },
   queue: {
+    waitingReady: '実行キューへの移行待ち',
+    waitingResearchLab: '研究所が必要です',
     waitingCount: '待機中：{count}件',
     title: '進行中のタスク',
     empty: '進行中のキューはありません',

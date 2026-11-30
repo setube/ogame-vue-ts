@@ -41,7 +41,9 @@ export default {
     retry: 'Reintentar'
   },
   errors: {
+    technologyAlreadyInQueue: 'Esta tecnología ya se está investigando',
     buildingAlreadyInQueue: 'Este edificio ya está en construcción o demolición',
+    levelAlreadyReached: 'Nivel objetivo alcanzado. Puedes eliminar esta tarea.',
     requirementsNotMet: 'Requisitos no cumplidos',
     insufficientResources: 'Recursos insuficientes',
     insufficientFleetStorage: 'Almacenamiento de flota insuficiente',
@@ -368,6 +370,8 @@ export default {
     darkMatterSpecialist: 'Mejora la eficiencia de recolección de materia oscura'
   },
   queue: {
+    waitingReady: 'Listo para pasar a la cola activa',
+    waitingResearchLab: 'Se requiere un laboratorio de investigación',
     waitingCount: '{count} tareas en espera',
     title: 'Tareas Activas',
     empty: 'No hay colas activas',
