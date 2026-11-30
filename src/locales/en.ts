@@ -41,7 +41,9 @@ export default {
     retry: 'Retry'
   },
   errors: {
+    technologyAlreadyInQueue: 'This technology is already being researched',
     buildingAlreadyInQueue: 'This building already has a construction or demolition task',
+    levelAlreadyReached: 'Target level reached. You can remove this item.',
     requirementsNotMet: 'Requirements not met',
     insufficientResources: 'Insufficient resources',
     insufficientFleetStorage: 'Insufficient fleet storage',
@@ -375,6 +377,8 @@ export default {
     darkMatterSpecialist: 'Improves dark matter collection efficiency'
   },
   queue: {
+    waitingReady: 'Ready to enter the active queue',
+    waitingResearchLab: 'Research lab required',
     waitingCount: '{count} waiting tasks',
     title: 'Active Tasks',
     empty: 'No active queues',

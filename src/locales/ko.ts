@@ -42,7 +42,9 @@ export default {
     retry: '재시도'
   },
   errors: {
+    technologyAlreadyInQueue: '이미 연구 중인 기술입니다',
     buildingAlreadyInQueue: '이 건물은 이미 건설 또는 철거 중입니다',
+    levelAlreadyReached: '목표 레벨에 도달했습니다. 이 항목을 제거할 수 있습니다.',
     requirementsNotMet: '전제 조건 미충족',
     insufficientResources: '자원 부족',
     insufficientFleetStorage: '함대 저장소 부족',
@@ -364,6 +366,8 @@ export default {
     darkMatterSpecialist: '암흑 물질 수집 효율 향상'
   },
   queue: {
+    waitingReady: '실행 대기열로 이동할 준비 완료',
+    waitingResearchLab: '연구소가 필요합니다',
     waitingCount: '대기 작업 {count}개',
     title: '진행 중인 작업',
     empty: '활성 대기열 없음',

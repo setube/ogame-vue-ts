@@ -27,7 +27,9 @@ export default {
     goToBuildings: 'К зданиям',
     locked: 'Заблокировано',
     viewRequirements: 'Просмотр требований',
+    technologyAlreadyInQueue: 'Эта технология уже исследуется',
     buildingAlreadyInQueue: 'Это здание уже строится или сносится',
+    levelAlreadyReached: 'Целевой уровень достигнут. Задание можно удалить.',
     requirementsNotMet: 'Требования не выполнены',
     current: 'Текущий',
     level: 'Уровень',
@@ -377,6 +379,8 @@ export default {
     darkMatterSpecialist: 'Улучшает эффективность сбора тёмной материи'
   },
   queue: {
+    waitingReady: 'Готово к переносу в активную очередь',
+    waitingResearchLab: 'Требуется исследовательская лаборатория',
     waitingCount: 'Заданий в ожидании: {count}',
     title: 'Активные задачи',
     empty: 'Нет активных очередей',
