@@ -11,7 +11,6 @@ CLAUDE.md
 node_modules
 dist
 dist-ssr
-dist-electron
 docs
 *.local
 
@@ -26,14 +25,36 @@ docs
 *.njsproj
 *.sln
 *.sw?
-/docs
-/docs/assets
+# 无头引擎冒烟测试产物
+scripts/.smoke-out
 
-# Android build outputs
-android/.gradle
-android/app/build
-android/build
-android/local.properties
-android/.idea
-android/*.iml
-android/app/*.iml
+# 联机服务端产物与存档
+server-dist
+data
+.deploy-last-commit
+
+# 包管理器锁文件（统一使用 pnpm）
+package-lock.json
+yarn.lock
+
+# 环境变量与签名材料
+.env
+.env.*
+*.keystore
+*.jks
+*.p12
+
+# 构建 / 测试产物
+coverage
+*.tsbuildinfo
+
+# 本地临时文件
+*.ini
+Thumbs.db
+desktop.ini
+*.bak
+*.tmp
+*.orig
+
+.workbuddy/
+.icon-tmp/

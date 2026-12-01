@@ -1,5 +1,13 @@
 export default {
   home: {
+    modeSingle: '单机模式',
+    modeSingleDesc: '整个宇宙都在本机浏览器里，无需联网。',
+    modeSingleExisting: '检测到本机已有存档，可以继续上一次的帝国。',
+    modeSingleNew: '首次进入会创建属于你的银河系。',
+    modeSingleLocked: '联机中无法进入单机模式，请先断开联机。',
+    modeContinue: '继续单机游戏',
+    modeOnline: '联机模式',
+    modeOnlineDesc: '连接服务器，与其它指挥官共享同一个宇宙。',
     subtitle: '征服星辰大海',
     startGame: '开始游戏',
     privacyAgreement: '隐私协议',
@@ -13,6 +21,9 @@ export default {
     cancel: '取消',
     save: '保存',
     close: '关闭',
+    back: '返回',
+    soon: '暂未开放',
+    maxLevel: '已满级',
     success: '成功',
     resourceType: '资源类型',
     featureLocked: '功能已锁定',
@@ -36,9 +47,17 @@ export default {
     playerName: '玩家名称'
   },
   errors: {
+    scanOutOfRange: '超出扫描范围',
+    scanNoProbe: '没有可用的探测卫星',
+    scanInsufficientDeuterium: '重氢不足',
+    scanCooldown: '扫描冷却中',
+    renameTooShort: '名称太短（至少 2 个字符）',
+    renameAlreadyNamed: '该恒星系已被命名',
     requirementsNotMet: '不满足前置条件',
     insufficientResources: '资源不足',
     insufficientFleetStorage: '舰队仓储空间不足',
+    targetProtected: '目标处于新手保护期，暂时无法攻击',
+    attackerProtected: '你正处于新手保护期，暂时无法攻击其他玩家',
     shieldDomeLimit: '护盾罩数量限制',
     missileSiloLimit: '导弹发射井容量不足',
     insufficientMissiles: '星际导弹数量不足',
@@ -63,11 +82,39 @@ export default {
     cannotAbandonHomePlanet: '不能放弃母星',
     hasBuildQueue: '请等待建造队列完成',
     hasFleetOnPlanet: '请先转移或拆除所有舰船',
-    hasDefenseOnPlanet: '请先拆除所有防御设施'
+    hasDefenseOnPlanet: '请先拆除所有防御设施',
+    noSignal: '该恒星系没有可交互的地点',
+    alreadyClaimed: '已经领取过',
+    requiresDiscovery: '请先发现该恒星系',
+    invalidTarget: '目标无效'
+  },
+  baseHints: {
+    resourcesEnough: '资源已足够，可以直接建造，无需加入等待队列。',
+    requirements: '前置条件不足：{requirements}',
+    requirementItem: '{name} Lv{required}（当前 Lv{current}）',
+    buildQueueFull: '建造队列已满（{current}/{max}）',
+    researchQueueFull: '研究队列已满（{current}/{max}）',
+    waitingQueueFull: '等待队列已满（{current}/{max}）',
+    resourcesMissing: '资源不足：{resources}',
+    resourceItem: '{name}还差 {amount}',
+    maxLevel: '已达到最高等级 {max}（当前 {current}）',
+    alreadyQueued: '该目标已在队列中，请先等待或取消当前任务。',
+    insufficientUnitsDetail: '可拆除数量不足：需要 {required}，当前 {available}',
+    fleetStorage: '舰队仓储不足：需要 {required}，当前剩余 {available}',
+    invalidQuantity: '请先填写有效的数量。',
+    insufficientUnits: '可拆除的舰船/防御数量不足。',
+    unknown: '当前无法执行此操作，请检查前置条件、资源和队列状态。'
   },
   nav: {
     overview: '总览',
+    base: '基地',
     buildings: '建筑',
+    factory: '生产',
+    tech: '科技',
+    combat: '前线',
+    outpost: '前哨',
+    launch: '发射',
+    market: '市场',
     research: '研究',
     shipyard: '船坞',
     defense: '防御',
@@ -76,6 +123,7 @@ export default {
     simulator: '模拟',
     galaxy: '星系',
     diplomacy: '外交',
+    players: '玩家',
     achievements: '成就',
     campaign: '战役',
     ranking: '排行',
@@ -166,6 +214,8 @@ export default {
     geoResearchStation: '地质研究站',
     deepDrillingFacility: '深层钻探设施',
     university: '大学',
+    spaceport: '星球航空港',
+    deepSpaceArray: '深空通讯阵列',
     buildTime: '建造时间',
     production: '产量',
     consumption: '消耗',
@@ -215,7 +265,9 @@ export default {
     planetDestroyerFactory: '建造能够摧毁行星的终极武器',
     geoResearchStation: '研究地质结构，提高矿脉自然恢复速度。每级增加10%恢复速率',
     deepDrillingFacility: '深入地壳钻探，解锁更深层的矿脉储量。每级增加20%矿脉上限',
-    university: '培养科研人员，加快研究速度。每级减少研究时间8%（与星际研究网络叠加）'
+    university: '培养科研人员，加快研究速度。每级减少研究时间8%（与星际研究网络叠加）',
+    spaceport: '星际商路的物流枢纽。与超时空转移技术共同解锁玩家交易，每级降低 2% 交易损耗',
+    deepSpaceArray: '架设跨星系的量子通讯阵列，是启用星际通讯站的核心建筑。建造 1 级即可满足通讯站条件。'
   },
   ships: {
     lightFighter: '轻型战斗机',
@@ -319,7 +371,9 @@ export default {
     intergalacticResearchNetwork: '星际研究网络',
     mineralResearch: '矿物研究',
     crystalResearch: '晶体研究',
-    fuelResearch: '燃料研究'
+    fuelResearch: '燃料研究',
+    hyperspaceTransfer: '超时空转移技术',
+    quantumCommunication: '量子通讯技术'
   },
   technologyDescriptions: {
     energyTechnology: '提高能源利用效率',
@@ -345,7 +399,9 @@ export default {
     intergalacticResearchNetwork: '连接多个星球的研究实验室，共享研究资源。每级可连接1个额外的研究实验室（取等级最高的N个实验室）',
     mineralResearch: '研究更高效的金属提取技术，提升金属矿产量。每级增加金属产量2%',
     crystalResearch: '研究更高效的晶体提炼技术，提升晶体矿产量。每级增加晶体产量2%',
-    fuelResearch: '研究更高效的重氢合成技术，提升重氢产量。每级增加重氢产量2%'
+    fuelResearch: '研究更高效的重氢合成技术，提升重氢产量。每级增加重氢产量2%',
+    hyperspaceTransfer: '折叠局部航线，建立稳定的星际货运通道。与星球航空港共同解锁玩家交易，每级降低 2% 交易损耗',
+    quantumCommunication: '利用量子纠缠实现跨星系的即时通讯，是启用星际通讯站的关键科技。研究 1 级即可满足通讯站条件。'
   },
   officers: {
     commander: '指挥官',
@@ -501,6 +557,7 @@ export default {
     buildFailedMessage: '请检查资源是否足够或前置条件是否满足。护盾罩只能建造一个。'
   },
   fleetView: {
+    routeProgress: '航段',
     title: '舰队管理',
     fleetOverview: '舰队总览',
     sendFleet: '派遣舰队',
@@ -526,8 +583,6 @@ export default {
     missionInfo: '任务信息',
     fuelConsumption: '燃料消耗',
     flightTime: '飞行时间',
-    limitedByShips: '航程由最慢舰船决定：{ships}',
-    removeSolarSatellites: '移出太阳能卫星',
     attackMission: '攻击',
     transport: '运输',
     colonize: '殖民',
@@ -666,7 +721,81 @@ export default {
     renewFailed: '续约失败',
     insufficientResources: '资源不足！'
   },
+  galaxyMap: {
+    subtitle: '拖动平移 · 滚轮缩放 · 点击选择目标',
+    rightClickHint: '右键任意区域退出聚焦',
+    systemView: '当前恒星系',
+    regionView: '本星系',
+    galaxyView: '银河全景',
+    legendOwn: '我的星球',
+    legendNpc: 'NPC / 其他',
+    legendScanned: '已扫描',
+    hoverHint: '悬停查看信息，点击选择目标',
+    dragHint: '拖动平移 · 双指/滚轮缩放',
+    orbit: '轨道',
+    moon: '卫星',
+    planet: '星球',
+    emptyOrbit: '空闲轨道',
+    unknownOrbit: '未知轨道',
+    unknown: '未知',
+    empty: '空闲',
+    danger: '危险',
+    difficulty: '难度',
+    wealth: '繁荣',
+    station: '空间站',
+    scanned: '已扫描',
+    unscanned: '未扫描',
+    systems: '恒星系',
+    scannedSystems: '已扫描恒星系',
+    currentRegion: '当前星区',
+    region: '星区',
+    system: '恒星系',
+    regionLabel: '星系视图',
+    galaxyLabel: '银河全景',
+    galaxyHint: '点击星区进入星系级视图',
+    scanStatus: '扫描状态',
+    scanCount: '扫描次数',
+    goToPlanet: '前往该星球',
+    goToMoon: '前往该卫星',
+    selectHint: '在左侧星图中选择一个星球或空闲轨道',
+    selectSystemHint: '在星图中选择一个恒星系',
+    regionHint: '点击恒星系查看详情，或进入恒星系视图',
+    gate: '星门',
+    neutral: '中立',
+    signal: '未知信号',
+    warp: '穿越',
+    collect: '回收',
+    enterSystem: '进入恒星系',
+    scan: '扫描',
+    renamePlaceholder: '命名恒星系',
+    rename: '命名',
+    orbits: '行星轨道',
+    enterRegion: '进入星区',
+    other: '其他玩家',
+    scanSuccess: '扫描完成',
+    renameSuccess: '已命名为 {name}',
+    signalSuccess: '信号处理完成',
+    poiReward: '星图地点奖励',
+    signalKinds: {
+      derelict: '残骸',
+      ruin: '遗迹',
+      tradingPost: '贸易站',
+      lair: '巢穴',
+      wormhole: '虫洞'
+    },
+    buyForDarkMatter: '暗物质购买 · {price}',
+    soldOut: '已售出',
+    tradeRefresh: '每 6 小时刷新商品',
+    tradeSuccess: '交易完成',
+    lairPower: '建议战力 {power}',
+    lairHint: '一次性挑战，胜利后获得锈蚀合金 ×20、神经索 ×2',
+    challenge: '挑战',
+    lairCleared: '巢穴已清理',
+    cleared: '已清理',
+    scanTimeout: '扫描结果超时，请重试'
+  },
   galaxyView: {
+    phalanxOutOfRange: '超出传感器阵列射程',
     title: '星系',
     selectCoordinates: '选择坐标',
     galaxy: '银河系',
@@ -856,7 +985,7 @@ export default {
     clearNPCActivity: 'NPC活动',
     clearGiftNotifications: '礼物通知',
     clearGiftRejected: '拒绝记录',
-    clearTradeOffers: '贸易提议',
+    clearTradeOffers: 'NPC 贸易提议',
     clearIntelReports: '情报报告',
     clearJointAttackInvites: '联合攻击邀请',
     clearNow: '立即清空',
@@ -912,29 +1041,6 @@ export default {
     fleet: '舰队',
     defenseStructures: '防御设施',
     techLevels: '科技等级',
-    mySide: '我方角色',
-    iAttack: '我进攻',
-    iDefend: '我防守',
-    you: '你',
-    reference: '参考',
-    manualEntry: '手动填写',
-    chooseReference: '选择参考',
-    fillReference: '用参考填入',
-    referenceHint: '数量留空按 0 计算。科技留空使用参考等级。',
-    referenceSelectionHint: '选择来源只更新浅色提示，已填的数字会保留。',
-    spyReportSource: '侦查报告',
-    reportCount: '侦查记录 {count}',
-    currentLevel: '当前 Lv {level}',
-    referenceLevel: '参考 Lv {level}',
-    unknownReference: '未知',
-    changeRoleConfirm: '切换攻守会清空双方已填的数据和参考来源。',
-    fillReferenceConfirm: '用参考数据替换这一侧已填内容？',
-    invalidCount: '舰船、防御数量和科技等级须为非负整数。',
-    attackerRequired: '攻击方至少需要一艘舰船。',
-    defenderRequired: '防守方还未填写舰船或防御设施。',
-    techUnknown: '请为侦查报告未查到的科技填写估算等级。',
-    simulateUndefended: '按无守军模拟',
-    simulationFailed: '模拟失败，请重试。',
     weapon: '武器',
     shield: '护盾',
     armor: '装甲',
@@ -964,7 +1070,158 @@ export default {
     selectSpyReport: '选择侦查报告',
     noSpyReports: '没有侦查报告'
   },
+  online: {
+    status: {
+      idle: '未连接',
+      connecting: '连接中',
+      online: '已连接',
+      reconnecting: '重连中',
+      error: '连接失败',
+    },
+    server: '服务器地址',
+    useCurrentAddress: '使用当前地址',
+    name: '指挥官名称',
+    password: '密码',
+    passwordHint: '至少 4 位',
+    connect: '连接服务器',
+    connecting: '连接中…',
+    enterGame: '进入游戏',
+    disconnect: '断开连接',
+    mainMenu: '主菜单',
+    loginHint: '首次连接会自动注册账号；同一浏览器的多个窗口共享登录状态。',
+    backupHint: '首次连接会自动备份当前单机存档，随时可以恢复。',
+    player: '当前玩家',
+    players: '在线玩家',
+    onlineHint: '已连接：游戏由服务器推进，关闭页面后舰队仍会继续飞行。',
+    reconnectHint: '正在重连服务器…',
+    restoreLocal: '恢复单机存档',
+    restoreConfirm: '将放弃服务器进度，恢复连接前的单机存档并刷新页面。确定继续？',
+    confirm: '确定恢复',
+    cancel: '取消',
+    passwordNew: '首次进入该服务器时会自动注册账号，请牢记密码。',
+    passwordKeep: '当前设备已保存登录令牌，密码可留空。',
+    multiWindowHint: '同一浏览器的多个窗口共享登录状态。想同时登录两个账号，请使用不同浏览器（或普通 + 无痕窗口）；换号请先「恢复单机存档」再连接。',
+    error: {
+      wrongPassword: '密码错误',
+      nameTaken: '该昵称已被占用（或该账号只能用原设备令牌登录）',
+      passwordRequired: '请输入密码（至少 4 位）',
+      replaced: '该账号已在其它窗口/设备登录，本窗口已断开',
+      invalidUrl: '服务器地址需要以 ws:// 或 wss:// 开头',
+    },
+  },
+  chat: {
+    title: '银河频道',
+    stationTitle: '星际通讯站',
+    stationLockedHint:
+      '需要 {building} Lv {buildingRequired}（当前 Lv {buildingLevel}）和 {tech} Lv {techRequired}（当前 Lv {techLevel}）才能使用星际通讯站',
+    chats: '聊天',
+    contacts: '通讯录',
+    search: '搜索',
+    noConversations: '暂无聊天',
+    selectConversation: '选择一个聊天开始对话',
+    selectContact: '选择好友或群聊查看资料',
+    members: '成员',
+    channel: '公共',
+    groups: '群聊',
+    send: '发送',
+    placeholder: '说点什么…',
+    empty: '还没有人说话，打个招呼吧',
+    groupHint: '群聊 · 所有玩家可见',
+    tradeDisabled: '交易暂未开放',
+    mentionHint: '点击可 @ 该玩家',
+    offline: '未连接服务器',
+    noPlayers: '暂无在线玩家',
+  },
+  galaxy: {
+    economy: {
+      mining: '矿业',
+      industrial: '工业',
+      tech: '科技',
+      trade: '贸易',
+      agriculture: '农业',
+      military: '军事',
+    },
+    biome: {
+      lush: '乐土',
+      rocky: '岩石',
+      ocean: '海洋',
+      desert: '沙漠',
+      frozen: '冰封',
+      toxic: '毒气',
+      lava: '熔岩',
+      gas: '气态',
+      barren: '贫瘠',
+    },
+    starClass: {
+      yellow: '黄矮星',
+      red: '红矮星',
+      blue: '蓝巨星',
+      green: '绿星',
+      white: '白矮星',
+    },
+    hazard: {
+      none: '无',
+      storm: '风暴',
+      radiation: '辐射',
+      extremeCold: '极寒',
+      extremeHeat: '极热',
+    },
+    danger: {
+      low: '低',
+      medium: '中',
+      high: '高',
+    },
+    scan: {
+      needScan: '需要扫描',
+      level1: '已扫描 · 恒星系档案',
+      level2: '已扫描 · 行星明细',
+      cooldown: '扫描冷却中',
+    },
+    route: {
+      legs: '段',
+      fuel: '燃料',
+      toll: '过路费',
+      noPath: '无法抵达',
+    },
+    discovery: {
+      unknownSignal: '未知信号',
+      explorePercent: '探索度',
+    },
+  },
+  cycle: {
+    title: '周目',
+    current: '当前周目',
+    online: '在线',
+    highest: '最高抵达',
+    keep: '保留',
+    lose: '失去',
+    countdown: '倒计时',
+    cooldown: '冷却',
+    pressure: '层压制',
+    status: {
+      active: '活跃',
+      frozen: '冻结',
+      unexplored: '未探索',
+    },
+    jump: {
+      up: '跃迁到上一层',
+      down: '下潜到低层',
+      cancel: '取消',
+      confirm: '确认跃迁',
+    },
+  },
+  faction: {
+    miners_guild: '矿业联合会',
+    deep_council: '深空议会',
+    free_fleet: '自由舰队',
+    swarm: '虫群',
+  },
   settings: {
+    onlineControlled: '联机模式由服务端控制',
+    cycleJumpTitle: '周目跃迁',
+    cycleJumpDesc: '跃迁到下一个银河：保留科技与成就，重建殖民地并领取补给。',
+    cycleJumpButton: '跃迁',
+    cycleJumpConfirm: '确定跃迁到下一周目？旧星球会被拆除。',
     dataManagement: '数据管理',
     dataManagementDesc: '导出、导入或清除游戏数据',
     exportData: '导出数据',
@@ -1000,22 +1257,16 @@ export default {
     gameResumed: '游戏已恢复',
     gameSpeed: '资源产出速度',
     gameSpeedDesc: '当前资源产出速度倍率',
+    autoWave: '锈群自动攻击',
+    autoWaveDesc: '玩家在线时，每隔指定时间自动发起一次锈群攻击。默认 30 分钟。',
+    autoWaveAttack: '锈群来袭：第 {wave} 波',
+    minutes: '分钟',
     speedChanged: '资源产出速度已更改为 {speed}x',
     speedReset: '资源产出速度已重置为 1x',
     reset: '重置',
     about: '关于',
-    version: '版本',
-    checkUpdate: '检查更新',
-    checking: '检查中...',
-    newVersionAvailable: '发现新版本 {version}',
-    upToDate: '已是最新版本',
-    checkUpdateFailed: '检查更新失败，请检查网络连接',
-    viewUpdate: '查看更新',
-    updateAvailable: '有新版本可用。点击查看更新内容。',
-    download: '下载',
-    buildDate: '构建日期',
     community: '社区',
-    github: 'GitHub 仓库',
+    gitee: 'Gitee 仓库',
     qqGroup: 'QQ 交流群',
     privacyPolicy: '隐私协议',
     displaySettings: '显示设置',
@@ -1062,7 +1313,7 @@ export default {
       passwordPlaceholder: '输入密码',
       passwordHint: '密码仅存储在本地',
       basePath: '存档路径',
-      basePathPlaceholder: '例如 /ogame-saves/',
+      basePathPlaceholder: '例如 /factorio-saves/',
       testConnection: '测试连接',
       testing: '测试中...',
       testSuccess: '连接成功',
@@ -1075,7 +1326,6 @@ export default {
       uploading: '上传中...',
       uploadSuccess: '上传成功',
       uploadFailed: '上传失败',
-      download: '下载',
       downloadSuccess: '下载成功',
       downloadFailed: '下载失败',
       selectFile: '选择存档',
@@ -1211,6 +1461,10 @@ export default {
   diplomacy: {
     title: '外交',
     description: '管理与NPC的外交关系',
+    viewMode: {
+      list: '列表视图',
+      card: '卡片视图'
+    },
     tabs: {
       all: '全部',
       friendly: '友好',
@@ -1309,13 +1563,13 @@ export default {
     },
     // 通知类型
     notificationType: {
-      tradeOffer: '贸易提议',
+      tradeOffer: 'NPC 贸易提议',
       intelReport: '情报报告',
       jointAttack: '联合攻击邀请'
     },
     // 通知徽章
     notificationBadge: {
-      trade: '贸易',
+      trade: 'NPC 贸易',
       intel: '情报',
       jointAttack: '邀请'
     },
@@ -1381,8 +1635,8 @@ export default {
   // NPC增强行为通知
   npcBehavior: {
     // 中立NPC行为
-    tradeOfferReceived: '收到贸易提议',
-    tradeOfferDesc: '{npcName}向你发来了贸易提议',
+    tradeOfferReceived: '收到 NPC 贸易提议',
+    tradeOfferDesc: '{npcName} 向你发来了 NPC 贸易提议',
     attitudeChanged: 'NPC态度变化',
     becameFriendly: '{npcName}对你的态度变得友好了',
     becameHostile: '{npcName}对你的态度变得敌对了',
@@ -1397,16 +1651,10 @@ export default {
     allyDefenseDesc: '{npcName}派遣舰队协助防御你的星球',
     // 贸易相关
     trade: {
-      receivingCapacityExceeded: '收货空间不足，无法接受这笔报价。',
-      title: '贸易提议',
+      title: 'NPC 贸易提议',
       from: '来自',
       offers: '提供',
       requests: '请求',
-      paymentPlanet: '付款星球',
-      paymentBalance: '付款资源余额',
-      paymentCapacity: '仓库上限',
-      paymentShortfall: '还差',
-      overStorageCapacity: '报价超过付款星球的仓库上限。',
       expiresIn: '剩余时间',
       expired: '已过期',
       accept: '接受',
@@ -1496,7 +1744,7 @@ export default {
     sections: {
       introduction: {
         title: '简介',
-        content: '本隐私协议说明了 OGame-Vue-Ts 如何处理您的数据。我们致力于保护您的隐私，本游戏的设计完全尊重用户隐私。'
+        content: '本隐私协议说明了 Factorio Vue TS 如何处理您的数据。我们致力于保护您的隐私，本游戏的设计完全尊重用户隐私。'
       },
       dataCollection: {
         title: '数据收集',
@@ -1515,12 +1763,12 @@ export default {
       noServer: {
         title: '无服务器通信',
         content:
-          '本游戏是一个完全离线的单机游戏。除了检查更新功能（从 GitHub 获取版本信息）外，游戏不会与任何服务器通信。您的游戏数据永远不会离开您的设备。'
+          '本游戏是一个完全离线的单机游戏。游戏不会与任何服务器通信。您的游戏数据永远不会离开您的设备。'
       },
       thirdParty: {
         title: '第三方服务',
         content:
-          '本游戏使用第三方流量分析服务来统计访问量和流量来源，帮助我们了解用户使用情况并改进游戏体验。这些分析数据是匿名的，不包含任何个人身份信息。我们不使用任何广告服务或其他商业追踪工具。'
+          '本游戏不接入第三方统计或广告服务，也不会将游戏数据发送到外部服务器。'
       },
       dataControl: {
         title: '数据控制',
@@ -1551,7 +1799,7 @@ export default {
     completeButton: '完成',
     skip: '跳过引导',
     welcome: {
-      title: '欢迎来到 OGame',
+      title: '欢迎来到 Factorio',
       content: '欢迎，指挥官！本教程将引导您了解建立帝国的基础知识。点击"下一步"开始您的征程。'
     },
     resources: {
@@ -1643,7 +1891,7 @@ export default {
     // 移动端教程
     mobile: {
       welcome: {
-        title: '欢迎来到 OGame（移动版）',
+        title: '欢迎来到 Factorio（移动版）',
         content: '欢迎，指挥官！这是专为触摸屏设计的简化教程。我们将快速介绍核心功能，让您开始建设帝国。'
       },
       resources: {
@@ -1684,6 +1932,10 @@ export default {
     resetHintsDesc: '重新显示所有提示',
     hintsEnabled: '启用提示',
     hintsEnabledDesc: '访问页面时显示帮助提示',
+    base: {
+      title: '基地',
+      message: '在这里升级建筑、研究科技、建造舰船和防御设施。使用顶部切换栏在四个模块之间切换。'
+    },
     overview: {
       title: '星球总览',
       message: '在这里查看星球资源、舰队状态和生产详情。经常查看以监控进度！'
@@ -1875,6 +2127,7 @@ export default {
     startQuest: '开始任务',
     claimRewards: '领取奖励',
     objectives: '任务目标',
+    questGuide: '任务指引',
     rewards: '任务奖励',
     completed: '已完成',
     inProgress: '进行中',
@@ -1904,6 +2157,13 @@ export default {
       choiceEffect: '对话选择效果'
     },
     chapters: {
+      '7': {
+        title: '星际商路',
+        description: '建设航空港与转移技术，开启玩家贸易',
+        backgroundStory:
+          '跃迁之后，你发现真正连接银河的不是星门，而是商路。只有掌握物流与超时空转移，才能让资源在文明之间流动。'
+      },
+      '6': { title: '星海导航', description: '掌握星图、扫描、命名与跃迁', backgroundStory: '星图在你面前展开，新的航路等待命名。' },
       '1': {
         title: '起源之地',
         description: '建设你的家园，迈出星际征途的第一步',
@@ -1933,6 +2193,16 @@ export default {
       }
     },
     quests: {
+      '7_1': { title: '星港启航', description: '建造星球航空港到 1 级' },
+      '7_2': { title: '折叠航线', description: '研究超时空转移技术到 1 级' },
+      '7_3': { title: '商路枢纽', description: '将星球航空港升级到 3 级' },
+      '7_4': { title: '航路稳定', description: '将超时空转移技术研究到 3 级' },
+      '7_5': { title: '星际商队', description: '航空港与转移技术均达到 5 级，建立成熟的玩家贸易网络' },
+      '6_1': { title: '星图启航', description: '打开 2.5D 星图，扫描一个恒星系' },
+      '6_2': { title: '命名权', description: '为你的发现取一个名字' },
+      '6_3': { title: '遗迹回声', description: '回收一个未知信号' },
+      '6_4': { title: '星门之争', description: '占领一座星门' },
+      '6_5': { title: '跃迁时刻', description: '完成一次周目跃迁' },
       '1_1': {
         title: '家园建设',
         description: '建造基础设施，为你的星球奠定发展基础'
@@ -1973,6 +2243,12 @@ export default {
         title: '解密档案',
         description: '研究从遗迹中获得的数据'
       },
+      '2_6': {
+        title: '星际通讯',
+        description: '建造深空通讯阵列并研究量子通讯技术，启用星际通讯站',
+        guide:
+          '深空通讯阵列在基地的建筑页建造，量子通讯技术在研究页研究。两项都达到 1 级后，右下角的星际通讯站会自动解锁。'
+      },
       '3_1': {
         title: '和平使者',
         description: '通过外交手段提升与NPC的关系'
@@ -1987,7 +2263,9 @@ export default {
       },
       '3_4': {
         title: '联盟谈判',
-        description: '与友好NPC建立正式同盟'
+        description: '与友好NPC建立正式同盟',
+        guide:
+          '结盟没有单独的按钮：先点击任务详情右上角的「开始任务」接取本任务，再与任意 NPC 的好感度达到 80（关系显示为“友好”）即视为结盟，任务会自动完成。\n1. 打开「外交」页面，选择中立或友好的 NPC（好感度越高，礼物越不容易被拒绝）。\n2. 点击 NPC 卡片上的「赠送资源」；也可以在星系页选中其星球后点「赠送礼物」。\n3. 舰队页会预填目标并勾选「赠送模式」，选择运输舰、装载资源后派遣。\n4. 礼物被接受后好感度提升：资源价值每 1000 点 +2（金属×1、晶体×1.5、重氢×3），单次最多 +20，价值低于 500 的礼物不提升好感度；每次送价值 10000 以上的资源，约 4 次成功赠送即可达到 80。\n提示：好感度为 0 时礼物约有三成概率被拒，被拒会 -5 好感度（资源随舰队带回）；攻击、侦查被察觉、抢夺残骸、拒绝 NPC 的礼物同样会降低好感度。'
       },
       '3_5': {
         title: '备战风暴',
@@ -2070,6 +2348,11 @@ export default {
       ancientGuardian: '远古守护者'
     },
     objectiveDescriptions: {
+      scanSystem: '扫描 1 个恒星系',
+      nameSystem: '命名 1 个恒星系',
+      collectSignal: '回收 1 个未知信号',
+      captureGate: '占领 1 座星门',
+      cycleJump: '完成 1 次跃迁',
       buildMetalMine: '建造金属矿到2级',
       buildCrystalMine: '建造晶体矿到2级',
       buildSolarPlant: '建造太阳能电站到2级',
@@ -2102,7 +2385,9 @@ export default {
       reachFriendlyRelation: '与任意NPC达到友好关系',
       sendMultipleGifts: '向NPC发送3次礼物',
       spyHostileNPC: '侦查2个敌对NPC',
-      formAlliance: '与友好NPC结盟',
+      formAlliance: '与任意 NPC 好感度达到 80（结盟）',
+      buildDeepSpaceArray: '建造深空通讯阵列到1级',
+      researchQuantumCommunication: '研究量子通讯技术到1级',
       buildDefenses: '建造防御设施',
       buildMissileSilo: '建造导弹发射井到2级',
       buildCruisers: '建造10艘巡洋舰',
@@ -2119,9 +2404,24 @@ export default {
       defeatBoss: '击败古代守护者',
       colonizeSpecial: '殖民特殊位置',
       accumulateWealth: '积累总资源达到100万',
-      continueDevelopment: '继续发展'
+      continueDevelopment: '继续发展',
+      buildSpaceport: '建造星球航空港到指定等级',
+      researchHyperspaceTransfer: '研究超时空转移技术到指定等级'
     },
     dialogues: {
+      '7_1': { prologue_1: '跃迁后的第一件事，是在新星球上建起一座航空港。' },
+      '7_2': { prologue_1: '古老的航线数据指向一种折叠空间的方法……' },
+      '7_3': { prologue_1: '商队越来越频繁，现有港口已经不够用了。' },
+      '7_4': { prologue_1: '让转移技术稳定下来，才能承受更大的货运量。' },
+      '7_5': {
+        prologue_1: '航线已经贯通，现在是时候让整个银河听到你的名字。',
+        epilogue_1: '商路取代了战争的硝烟。你的帝国，终于成为群星之间的桥梁。'
+      },
+      '6_1': { prologue_1: '打开 2.5D 星图，先扫描最近的恒星系。' },
+      '6_2': { prologue_1: '给这片星空留下你的名字。' },
+      '6_3': { prologue_1: '扫描到的信号里藏着旧时代的残骸。' },
+      '6_4': { prologue_1: '星门是航道咽喉，派舰队驻守它。' },
+      '6_5': { prologue_1: '控制星门之后，你可以跃迁到下一个银河。' },
       '1_1': {
         prologue_1: '欢迎来到银河系，年轻的指挥官。这片广袤的宇宙等待着你的探索。首先，让我们建设好你的家园星球。',
         prologue_2: '我感应到了新的意识觉醒...有趣...让我们看看你能走多远...'
@@ -2163,6 +2463,9 @@ export default {
       '2_5': {
         prologue_1: '遗迹中发现了大量数据档案。研究这些数据，也许能解锁新的科技。',
         epilogue_1: '古代数据已被解密！获得了新的科技洞见。'
+      },
+      '2_6': {
+        prologue_1: '深空的信号越来越清晰。只要建成通讯阵列并掌握量子通讯，你就能与整个银河系实时对话。'
       },
       '3_1': {
         prologue_1: '在探索的同时，也不要忘记外交。与周围的势力保持良好关系对你有益。'
@@ -2247,5 +2550,56 @@ export default {
     // 删除相关
     deleteFailedHttp: '删除失败: HTTP {status}',
     deleteError: '删除错误: {error}'
+  },
+  players: {
+    subtitle: '和服务器里的玩家聊天、交易',
+    searchPlaceholder: '搜索玩家',
+    online: '在线',
+    offline: '离线',
+    me: '我',
+    total: '共 {count} 名玩家',
+    lastSeen: '最近在线',
+    selectPlayer: '选择一个玩家开始聊天',
+    noMessages: '还没有私聊消息',
+    messagePlaceholder: '输入私聊消息…',
+    send: '发送',
+    points: '积分',
+    planets: '星球',
+    tradeTitle: '玩家交易',
+    tradeTooltip: '与 {name} 交换资源，预计损耗 {loss}%。点击发起交易',
+    tradeDetails: '玩家交易详情',
+    tradeWith: '与 {name} 进行玩家交易',
+    tradeLocked: '需要先建造星球航空港并研究超时空转移技术',
+    tradeTargetLocked: '对方尚未解锁玩家交易',
+    tradeLockedHint: '需要 {building} 1 级 + {tech} 1 级',
+    tradeTargetLockedHint: '{name} 尚未解锁玩家交易',
+    tradeLossLabel: '交易损耗',
+    tradeLossHint: '当前航空港 {building} 级、转移技术 {tech} 级；最终损耗按双方较高值结算。',
+    tradeViewDetails: '查看详情',
+    tradePendingIncoming: '待你处理',
+    tradePendingOutgoing: '等待对方',
+    tradeAccepted: '已接受',
+    tradeDeclined: '已拒绝',
+    tradeCancelled: '已撤回',
+    tradeExpired: '已过期',
+    tradeOffer: '我给出',
+    tradeRequest: '我要求',
+    tradeSend: '发送交易',
+    tradeSent: '交易提议已发送',
+    tradeIncoming: '收到的交易',
+    tradeOutgoing: '发出的交易',
+    tradeAccept: '接受',
+    tradeDecline: '拒绝',
+    tradeCancel: '撤回',
+    tradeEmpty: '没有待处理的交易',
+    tradeInvalid: '请至少填写一项交易资源',
+    profileIntro: '简介',
+    commander: '银河指挥官',
+    share: '分享',
+    addToGroup: '添加到群聊',
+    sendMessage: '发消息',
+    onlineOnly: '玩家功能需要联机模式',
+    onlineOnlyDesc: '回到首页连接服务器后，才能查看在线玩家、私聊和交易。',
+    backHome: '返回首页'
   }
 }

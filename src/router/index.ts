@@ -6,50 +6,51 @@ const router = createRouter({
   routes: [
     { path: '/', name: 'home', component: () => import('@/views/HomeView.vue') },
     { path: '/overview', name: 'overview', component: () => import('@/views/OverviewView.vue') },
-    { path: '/buildings', name: 'buildings', component: () => import('@/views/BuildingsView.vue') },
-    { path: '/research', name: 'research', component: () => import('@/views/ResearchView.vue') },
-    { path: '/shipyard', name: 'shipyard', component: () => import('@/views/ShipyardView.vue') },
-    { path: '/defense', name: 'defense', component: () => import('@/views/DefenseView.vue') },
-    { path: '/fleet', name: 'fleet', component: () => import('@/views/FleetView.vue') },
-    { path: '/officers', name: 'officers', component: () => import('@/views/OfficersView.vue') },
-    { path: '/battle-simulator', name: 'battle-simulator', component: () => import('@/views/BattleSimulatorView.vue') },
-    { path: '/messages', name: 'messages', component: () => import('@/views/MessagesView.vue') },
+    { path: '/base', name: 'base', component: () => import('@/views/BaseView.vue') },
+    { path: '/buildings', redirect: { path: '/base', query: { tab: 'factory' } } },
+    { path: '/research', redirect: { path: '/base', query: { tab: 'tech' } } },
+    { path: '/shipyard', redirect: { path: '/base', query: { tab: 'outpost' } } },
+    { path: '/defense', redirect: { path: '/base', query: { tab: 'combat' } } },
+    { path: '/tech', redirect: { path: '/base', query: { tab: 'tech' } } },
+    { path: '/combat', redirect: { path: '/base', query: { tab: 'combat' } } },
+    { path: '/outpost', redirect: { path: '/base', query: { tab: 'outpost' } } },
+    { path: '/market', redirect: { path: '/base', query: { tab: 'market' } } },
+    { path: '/launch', redirect: { path: '/base', query: { tab: 'launch' } } },
     { path: '/galaxy', name: 'galaxy', component: () => import('@/views/GalaxyView.vue') },
-    { path: '/diplomacy', name: 'diplomacy', component: () => import('@/views/DiplomacyView.vue') },
-    { path: '/achievements', name: 'achievements', component: () => import('@/views/AchievementsView.vue') },
-    { path: '/campaign', name: 'campaign', component: () => import('@/views/CampaignView.vue') },
-    { path: '/ranking', name: 'ranking', component: () => import('@/views/RankingView.vue') },
+    { path: '/starmap', redirect: '/galaxy' },
+    { path: '/messages', redirect: '/overview' },
+    // 旧系统地址：全部收敛回工厂主线
+    { path: '/fleet', redirect: '/base' },
+    { path: '/officers', redirect: '/base' },
+    { path: '/battle-simulator', redirect: { path: '/base', query: { tab: 'combat' } } },
+    { path: '/campaign', redirect: '/base' },
+    // 玩家、排行、成就已并入总览页：保留旧地址跳转，避免书签失效
+    { path: '/players', redirect: { path: '/overview', query: { chat: '1' } } },
+    { path: '/achievements', redirect: '/overview' },
+    { path: '/ranking', redirect: '/overview' },
     { path: '/settings', name: 'settings', component: () => import('@/views/SettingsView.vue') },
-    { path: '/gm', name: 'gm', component: () => import('@/views/GMView.vue') },
+    { path: '/gm', redirect: '/overview' },
     { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue') }
   ]
 })
 
-// 路由守卫：检查隐私协议同意状态
+// 路由守卫：首页是「模式选择」页，始终可访问；其它页面需要先同意隐私协议
 router.beforeEach((to, _from, next) => {
-  const gameStore = useGameStore()
-
-  // 已同意隐私协议
-  if (gameStore.player.privacyAgreed) {
-    // 已同意但访问首页，重定向到总览页
-    if (to.path === '/') {
-      next('/overview')
-      return
-    }
-    // 正常访问其他页面
-    next()
-    return
-  }
-
-  // 未同意隐私协议
-  // 允许访问首页（用于显示隐私协议同意弹窗）
+  // 首页：单机 / 联机入口，永远放行
   if (to.path === '/') {
     next()
     return
   }
 
-  // 未同意隐私协议且访问其他页面，重定向到首页
-  next('/')
+  const gameStore = useGameStore()
+
+  // 其余页面：未同意隐私协议则回到首页
+  if (!gameStore.player.privacyAgreed) {
+    next('/')
+    return
+  }
+
+  next()
 })
 
 export default router

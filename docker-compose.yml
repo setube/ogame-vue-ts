@@ -1,0 +1,39 @@
+# 飞牛 fnOS 默认运行配置：只使用本地已有镜像（不会联网拉取）
+#
+# 完整流程：
+#   1. 在电脑（或能联网的机器）上构建并导出：
+#        docker build -t noskyman:latest .
+#        docker save noskyman:latest -o noskyman.tar
+#   2. 把 noskyman.tar 和本文件上传到 NAS 同一目录
+#   3. NAS 上执行：
+#        docker load -i noskyman.tar
+#        docker compose up -d
+#
+# 源码一键部署直接执行：./deploy-fnos.sh
+
+services:
+  noskyman:
+    image: noskyman:latest
+    container_name: noskyman
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${FACTORIO_PORT:-25122}:25122"
+    volumes:
+      - ./data:/app/data
+    environment:
+      PORT: "25122"
+      GAME_SPEED: "10"
+      NPC_COUNT: "200"
+      VISIBILITY: "public"
+      LOCALE: "zh-CN"
+      NEWBIE_PROTECTION_HOURS: "24"
+      MAX_ACCOUNT: ""
+      TICK_MS: "1000"
+      AUTOSAVE_MS: "30000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:25122/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s

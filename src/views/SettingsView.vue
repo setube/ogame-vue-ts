@@ -1,7 +1,15 @@
 <template>
   <div class="container mx-auto p-4 sm:p-6 space-y-6">
-    <div class="flex items-center justify-between">
-      <h1 class="text-2xl font-bold">{{ t('nav.settings') }}</h1>
+    <div class="flex flex-wrap items-center gap-2 rounded-xl border bg-gradient-to-br from-primary/[0.09] via-card to-card px-2.5 py-1.5">
+      <SidebarTrigger class="h-7 w-7 shrink-0 [&_svg]:h-4 [&_svg]:w-4" data-tutorial="mobile-menu" />
+      <div class="flex h-7 w-7 items-center justify-center rounded-lg border border-primary/15 bg-primary/10 text-primary">
+        <Settings2 class="h-4 w-4" />
+      </div>
+      <span class="text-sm font-semibold">{{ t('nav.settings') }}</span>
+      <Button variant="outline" size="sm" class="ml-auto h-7 text-[10px]" @click="router.push('/')">
+        <LayoutGrid class="mr-1.5 h-3.5 w-3.5" />
+        {{ t('online.mainMenu') }}
+      </Button>
     </div>
 
     <!-- 数据管理 -->
@@ -80,6 +88,9 @@
       </CardContent>
     </Card>
 
+    <!-- 联机模式 -->
+    <OnlinePanel />
+
     <!-- 游戏设置 -->
     <Card>
       <CardHeader>
@@ -95,9 +106,10 @@
           </div>
           <div class="flex items-center gap-2 sm:gap-4 w-full sm:w-auto">
             <div class="flex items-center gap-2 flex-1 sm:flex-initial">
-              <Button @click="decreaseSpeed" variant="outline" size="sm" :disabled="gameStore.gameSpeed <= 0.5">-</Button>
+              <Button @click="decreaseSpeed" variant="outline" size="sm" :disabled="netStore.isOnline || gameStore.gameSpeed <= 0.5">-</Button>
               <span class="min-w-[60px] text-center font-medium">{{ gameStore.gameSpeed }}x</span>
-              <Button @click="increaseSpeed" variant="outline" size="sm" :disabled="gameStore.gameSpeed >= 10">+</Button>
+              <span v-if="netStore.isOnline" class="text-xs text-muted-foreground">{{ t('settings.onlineControlled') }}</span>
+              <Button @click="increaseSpeed" variant="outline" size="sm" :disabled="netStore.isOnline || gameStore.gameSpeed >= 10">+</Button>
             </div>
             <Button @click="resetSpeed" variant="ghost" size="sm">{{ t('settings.reset') }}</Button>
           </div>
@@ -109,19 +121,46 @@
             <h3 class="font-medium">{{ t('settings.gamePause') }}</h3>
             <p class="text-sm text-muted-foreground">{{ t('settings.gamePauseDesc') }}</p>
           </div>
-          <Button @click="togglePause" :variant="gameStore.isPaused ? 'default' : 'outline'">
+          <Button @click="togglePause" :disabled="netStore.isOnline" :variant="gameStore.isPaused ? 'default' : 'outline'">
             <component :is="gameStore.isPaused ? Play : Pause" class="mr-2 h-4 w-4" />
             {{ gameStore.isPaused ? t('settings.resume') : t('settings.pause') }}
           </Button>
         </div>
 
-        <!-- 战斗模式 -->
-        <div class="flex items-center justify-between p-4 border rounded-lg">
-          <div class="space-y-1">
-            <h3 class="font-medium">{{ t('settings.battleMode') }}</h3>
-            <p class="text-sm text-muted-foreground">{{ t('settings.battleModeDesc') }}</p>
+        <!-- 在线锈群攻击 -->
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border rounded-lg gap-3">
+          <div class="space-y-1 flex-1">
+            <h3 class="font-medium">{{ t('settings.autoWave') }}</h3>
+            <p class="text-sm text-muted-foreground">{{ t('settings.autoWaveDesc') }}</p>
           </div>
-          <Switch :checked="gameStore.battleToFinish" @update:checked="(val: boolean) => (gameStore.battleToFinish = val)" />
+          <div class="flex items-center gap-2">
+            <input
+              v-model.number="gameStore.autoWaveIntervalMinutes"
+              type="number"
+              min="1"
+              max="1440"
+              step="1"
+              class="h-9 w-24 rounded-md border bg-background px-2 text-sm tabular-nums"
+              @change="normalizeAutoWaveInterval"
+              @blur="normalizeAutoWaveInterval"
+            />
+            <span class="text-sm text-muted-foreground">{{ t('settings.minutes') }}</span>
+          </div>
+        </div>
+
+        <!-- 供电优先级 -->
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border rounded-lg gap-3">
+          <div class="space-y-1 flex-1">
+            <h3 class="font-medium">电力使用顺序</h3>
+            <p class="text-sm text-muted-foreground">电力不足时按此顺序优先使用；蓄电阵列只在夜间放电，并归入光电。</p>
+          </div>
+          <select
+            :value="powerPriorityKey"
+            class="h-9 w-52 rounded-md border bg-background px-2 text-sm"
+            @change="setPowerPriority"
+          >
+            <option v-for="option in powerPriorityOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+          </select>
         </div>
       </CardContent>
     </Card>
@@ -134,7 +173,7 @@
       </CardHeader>
       <CardContent class="space-y-4">
         <!-- 浏览器通知 -->
-        <div class="flex flex-col gap-4 p-4 border rounded-lg" v-if="!Capacitor.isNativePlatform()">
+        <div class="flex flex-col gap-4 p-4 border rounded-lg">
           <div class="flex items-center justify-between">
             <div class="space-y-1">
               <h3 class="font-medium">{{ t('settings.browserNotifications') }}</h3>
@@ -259,10 +298,25 @@
         <!-- 背景动画 -->
         <div class="flex items-center justify-between p-4 border rounded-lg">
           <div class="space-y-1">
-            <h3 class="font-medium">{{ t('settings.backgroundAnimation') }}</h3>
-            <p class="text-sm text-muted-foreground">{{ t('settings.backgroundAnimationDesc') }}</p>
+            <h3 class="flex items-center gap-2 font-medium">
+              {{ t('settings.backgroundAnimation') }}
+              <Badge variant="outline" class="text-[9px] font-normal">实验性</Badge>
+            </h3>
+            <p class="text-sm text-muted-foreground">开启后显示星空/粒子背景动画（可能影响性能）。</p>
           </div>
           <Switch :checked="gameStore.player.backgroundEnabled ?? false" @update:checked="updateBackgroundSetting" />
+        </div>
+
+        <!-- 实验性昼夜主题 -->
+        <div class="flex flex-col gap-3 p-4 border rounded-lg sm:flex-row sm:items-center sm:justify-between">
+          <div class="space-y-1 flex-1">
+            <h3 class="flex items-center gap-2 font-medium">
+              昼夜动态主题
+              <Badge variant="outline" class="text-[9px] font-normal">实验性</Badge>
+            </h3>
+            <p class="text-sm text-muted-foreground">从 UI 层面平滑切换昼夜主题；开启后固定为日间模式，并禁用普通日间/夜间切换。</p>
+          </div>
+          <Switch :checked="gameStore.dayNightTheme" @update:checked="updateDayNightTheme" />
         </div>
       </CardContent>
     </Card>
@@ -273,26 +327,6 @@
         <CardTitle>{{ t('settings.about') }}</CardTitle>
       </CardHeader>
       <CardContent class="space-y-4">
-        <div class="space-y-2">
-          <div class="flex items-center justify-between text-sm">
-            <span class="text-muted-foreground">{{ t('settings.version') }}:</span>
-            <span class="font-medium">{{ pkg.version }}</span>
-          </div>
-          <div class="flex items-center justify-between text-sm">
-            <span class="text-muted-foreground">{{ t('settings.buildDate') }}:</span>
-            <span class="font-medium">{{ pkg.buildDate }}</span>
-          </div>
-          <!-- 检查更新按钮 -->
-          <div class="pt-2">
-            <Button @click="handleCheckVersion" variant="outline" size="sm" :disabled="isCheckingVersion || !canCheck" class="w-full">
-              <RefreshCw class="mr-2 h-4 w-4" :class="{ 'animate-spin': isCheckingVersion }" />
-              <template v-if="isCheckingVersion">{{ t('settings.checking') }}</template>
-              <template v-else-if="!canCheck && cooldownTime">{{ cooldownTime }}</template>
-              <template v-else>{{ t('settings.checkUpdate') }}</template>
-            </Button>
-          </div>
-        </div>
-
         <!-- 社区链接 -->
         <div class="pt-2 border-t space-y-2">
           <h3 class="text-sm font-medium">{{ t('settings.community') }}</h3>
@@ -302,13 +336,12 @@
               <Shield class="mr-2 h-4 w-4" />
               {{ t('settings.privacyPolicy') }}
             </Button>
-            <!-- GitHub -->
-            <Button variant="outline" class="w-full justify-start" @click="openGithub">
+            <!-- Gitee -->
+            <Button variant="outline" class="w-full justify-start" @click="openGitee">
               <ExternalLink class="mr-2 h-4 w-4" />
-              {{ t('settings.github') }}
+              {{ t('settings.gitee') }}
             </Button>
             <Button
-              v-if="gameStore.locale === 'zh-CN' || gameStore.locale === 'zh-TW'"
               variant="outline"
               class="w-full justify-start"
               @click="openQQGroup"
@@ -336,9 +369,6 @@
       </AlertDialogContent>
     </AlertDialog>
 
-    <!-- 更新对话框 -->
-    <UpdateDialog v-model:open="showUpdateDialog" :version-info="updateInfo" />
-
     <!-- 隐私协议弹窗 -->
     <PrivacyDialog v-model:open="showPrivacyDialog" />
 
@@ -351,11 +381,20 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, onMounted, onUnmounted } from 'vue'
+  import { ref, computed } from 'vue'
+  import { useRouter } from 'vue-router'
+  import { saveStorage, flushSaveStorage } from '@/services/saveStorage'
+  import { LayoutGrid } from 'lucide-vue-next'
   import { useGameStore } from '@/stores/gameStore'
+  import { useNetStore } from '@/stores/netStore'
+  import { useFactoryStore } from '@/stores/factoryStore'
+  import { useTheme } from '@/composables/useTheme'
+  import type { PowerSourceKey } from '@/types/factory'
+  import { Badge } from '@/components/ui/badge'
   import { useI18n } from '@/composables/useI18n'
   import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
   import { Button } from '@/components/ui/button'
+  import { SidebarTrigger } from '@/components/ui/sidebar'
   import { Switch } from '@/components/ui/switch'
   import { Label } from '@/components/ui/label'
   import {
@@ -376,7 +415,6 @@
     MessagesSquare,
     Play,
     Pause,
-    RefreshCw,
     ChevronDown,
     ChevronUp,
     RotateCcw,
@@ -388,27 +426,26 @@
   } from 'lucide-vue-next'
   import { saveAs } from 'file-saver'
   import { toast } from 'vue-sonner'
-  import { Capacitor } from '@capacitor/core'
   import { decryptData, encryptData } from '@/utils/crypto'
-  import { Filesystem, Directory, Encoding } from '@capacitor/filesystem'
   import pkg from '../../package.json'
-  import { checkLatestVersion, canCheckVersion } from '@/utils/versionCheck'
-  import type { VersionInfo } from '@/utils/versionCheck'
-  import UpdateDialog from '@/components/dialogs/UpdateDialog.vue'
+  import { APP_ID, REPO_URL } from '@/config/brand'
   import PrivacyDialog from '@/components/dialogs/PrivacyDialog.vue'
   import WebDAVConfigDialog from '@/components/settings/WebDAVConfigDialog.vue'
   import WebDAVFileListDialog from '@/components/settings/WebDAVFileListDialog.vue'
+  import OnlinePanel from '@/components/settings/OnlinePanel.vue'
   import { useHints } from '@/composables/useHints'
   import { uploadToWebDAV, downloadFromWebDAV } from '@/services/webdavService'
 
   const { t } = useI18n()
   const { hintsEnabled, setHintsEnabled, resetHints } = useHints()
   const gameStore = useGameStore()
+  const netStore = useNetStore()
+  const factoryStore = useFactoryStore()
+  const { isDark } = useTheme()
+  const router = useRouter()
 
   const fileInputRef = ref<HTMLInputElement>()
   const isExporting = ref(false)
-  const isCheckingVersion = ref(false)
-  const cooldownTime = ref('')
 
   const showConfirmDialog = ref(false)
   const confirmTitle = ref('')
@@ -485,49 +522,17 @@
     }
   }
 
-  // 计算是否可以检查版本（主动检测：5分钟内不能重复检查）
-  const canCheck = computed(() => canCheckVersion(gameStore.player.lastManualUpdateCheck || 0))
-
-  // 计算剩余冷却时间
-  const updateCooldownTime = () => {
-    if (canCheck.value) {
-      cooldownTime.value = ''
-      return
-    }
-
-    const lastCheck = gameStore.player.lastManualUpdateCheck || 0
-    const now = Date.now()
-    const fiveMinutes = 5 * 60 * 1000
-    const timePassed = now - lastCheck
-    const timeRemaining = fiveMinutes - timePassed
-
-    if (timeRemaining <= 0) {
-      cooldownTime.value = ''
-      return
-    }
-
-    const minutes = Math.floor(timeRemaining / 60000)
-    const seconds = Math.floor((timeRemaining % 60000) / 1000)
-    cooldownTime.value = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+  const openGitee = () => {
+    window.open(REPO_URL, '_blank')
   }
 
-  // 每秒更新倒计时
-  let cooldownInterval: ReturnType<typeof setInterval> | null = null
-  onMounted(() => {
-    updateCooldownTime()
-    cooldownInterval = setInterval(updateCooldownTime, 1000)
-  })
-
-  onUnmounted(() => {
-    if (cooldownInterval) clearInterval(cooldownInterval)
-  })
-
-  const openGithub = () => {
-    window.open(`https://github.com/${pkg.author.name}/${pkg.name}`, '_blank')
-  }
-
-  const openQQGroup = () => {
-    window.open(`https://qm.qq.com/q/${pkg.id}`, '_blank')
+  const openQQGroup = async () => {
+    try {
+      await navigator.clipboard.writeText(pkg.qq)
+      toast.success(`QQ 群号已复制：${pkg.qq}`)
+    } catch {
+      toast.info(`QQ 交流群：${pkg.qq}`)
+    }
   }
 
   // 隐私协议弹窗状态
@@ -538,43 +543,15 @@
     showPrivacyDialog.value = true
   }
 
-  // 手动检查版本
-  const showUpdateDialog = ref(false)
-  const updateInfo = ref<VersionInfo | null>(null)
-
-  const handleCheckVersion = async () => {
-    if (isCheckingVersion.value || !canCheck.value) return
-
-    isCheckingVersion.value = true
-    try {
-      const versionInfo = await checkLatestVersion(gameStore.player.lastManualUpdateCheck || 0, (time: number) => {
-        gameStore.player.lastManualUpdateCheck = time
-      })
-      if (versionInfo) {
-        updateInfo.value = versionInfo
-        showUpdateDialog.value = true
-      } else {
-        toast.success(t('settings.upToDate'))
-      }
-    } catch (error) {
-      console.error('Failed to check for updates:', error)
-      toast.error(t('settings.checkUpdateFailed'))
-    } finally {
-      isCheckingVersion.value = false
-    }
-  }
-
   // 导出数据（包含游戏数据和地图数据）
   const handleExport = async () => {
     try {
       isExporting.value = true
 
       // 获取游戏数据
-      const gameData = localStorage.getItem(pkg.name)
+      const gameData = saveStorage.getItem(APP_ID)
       // 获取地图数据
-      const universeData = localStorage.getItem(`${pkg.name}-universe`)
-      // 获取npc数据
-      const npcData = localStorage.getItem(`${pkg.name}-npcs`)
+      const universeData = saveStorage.getItem(`${APP_ID}-universe`)
 
       if (!gameData) {
         toast.error(t('settings.exportFailed'))
@@ -584,99 +561,14 @@
       // 合并数据
       const exportData = {
         game: gameData,
-        npcs: npcData,
         universe: universeData || null
       }
 
-      const fileName = `${pkg.name}-${new Date().toISOString().slice(0, 10)}-${Date.now()}.json`
+      const fileName = `${APP_ID}-${new Date().toISOString().slice(0, 10)}-${Date.now()}.json`
       const jsonString = JSON.stringify(exportData, null, 2)
 
-      // Android/原生平台
-      if (Capacitor.isNativePlatform()) {
-        // 尝试保存到公共 Downloads 目录
-        try {
-          const permStatus = await Filesystem.checkPermissions()
-          if (permStatus.publicStorage === 'granted') {
-            const result = await Filesystem.writeFile({
-              path: `Download/${fileName}`,
-              data: jsonString,
-              directory: Directory.ExternalStorage,
-              encoding: Encoding.UTF8
-            })
-            toast.success(t('settings.exportSuccessWithPath', { path: result.uri }))
-            return
-          }
-
-          // 尝试请求权限
-          const reqResult = await Filesystem.requestPermissions()
-          if (reqResult.publicStorage === 'granted') {
-            const result = await Filesystem.writeFile({
-              path: `Download/${fileName}`,
-              data: jsonString,
-              directory: Directory.ExternalStorage,
-              encoding: Encoding.UTF8
-            })
-            toast.success(t('settings.exportSuccessWithPath', { path: result.uri }))
-            return
-          }
-        } catch (extError) {
-          console.warn('ExternalStorage failed, trying Documents:', extError)
-        }
-
-        // 备选方案：保存到应用文档目录 (TapPlay 等沙盒环境)
-        try {
-          const result = await Filesystem.writeFile({
-            path: fileName,
-            data: jsonString,
-            directory: Directory.Documents,
-            encoding: Encoding.UTF8
-          })
-          toast.success(t('settings.exportSuccessWithPath', { path: result.uri }))
-          return
-        } catch (docError) {
-          console.warn('Documents failed, trying Data:', docError)
-        }
-
-        // 最后备选：保存到应用数据目录
-        try {
-          const result = await Filesystem.writeFile({
-            path: fileName,
-            data: jsonString,
-            directory: Directory.Data,
-            encoding: Encoding.UTF8
-          })
-          toast.success(t('settings.exportSuccessWithPath', { path: result.uri }))
-          return
-        } catch (dataError) {
-          console.warn('Data directory failed:', dataError)
-        }
-
-        // 所有文件系统方式都失败，尝试 Web Share API
-        if (navigator.share && navigator.canShare) {
-          const file = new File([jsonString], fileName, { type: 'application/json' })
-          if (navigator.canShare({ files: [file] })) {
-            await navigator.share({
-              files: [file],
-              title: t('settings.exportData')
-            })
-            toast.success(t('settings.exportSuccess'))
-            return
-          }
-        }
-
-        // 最后的备选：复制到剪贴板
-        try {
-          await navigator.clipboard.writeText(jsonString)
-          toast.success(t('settings.exportCopiedToClipboard'))
-          return
-        } catch {
-          toast.error(t('settings.exportFailed'))
-        }
-      } else {
-        // Web 使用 file-saver
-        saveAs(new Blob([jsonString], { type: 'application/json' }), fileName)
-        toast.success(t('settings.exportSuccess'))
-      }
+      saveAs(new Blob([jsonString], { type: 'application/json' }), fileName)
+      toast.success(t('settings.exportSuccess'))
     } catch (error) {
       console.error('Export failed:', error)
       toast.error(t('settings.exportFailed'))
@@ -713,16 +605,15 @@
 
             if (importData.data) {
               const data = decryptData(importData.data)
-              localStorage.setItem(pkg.name, encryptData(data.game))
-              localStorage.setItem(`${pkg.name}-universe`, encryptData(data.universe))
-              localStorage.setItem(`${pkg.name}-npcs`, encryptData(data.npcs))
+              saveStorage.setItem(APP_ID, encryptData(data.game))
+              saveStorage.setItem(`${APP_ID}-universe`, encryptData(data.universe))
               setTimeout(() => window.location.reload(), 1000)
               return
             }
 
             // 兼容旧版本：如果是旧格式（直接是字符串），只导入游戏数据
             if (typeof importData === 'string' || !importData.game) {
-              localStorage.setItem(pkg.name, result)
+              saveStorage.setItem(APP_ID, result)
               toast.success(t('settings.importSuccess'))
               setTimeout(() => window.location.reload(), 1000)
               return
@@ -730,15 +621,11 @@
 
             // 新格式：分别导入游戏数据和地图数据
             if (importData.game) {
-              localStorage.setItem(pkg.name, importData.game)
+              saveStorage.setItem(APP_ID, importData.game)
             }
 
             if (importData.universe) {
-              localStorage.setItem(`${pkg.name}-universe`, importData.universe)
-            }
-
-            if (importData.npcs) {
-              localStorage.setItem(`${pkg.name}-npcs`, importData.npcs)
+              saveStorage.setItem(`${APP_ID}-universe`, importData.universe)
             }
 
             toast.success(t('settings.importSuccess'))
@@ -768,16 +655,16 @@
     confirmCallback = clearData
   }
 
-  const clearData = () => {
+  const clearData = async () => {
     gameStore.isPaused = true
     try {
-      localStorage.clear()
-      window.location.reload()
+      saveStorage.clear()
+      // 清空请求是异步落盘的，必须等它写完再刷新，否则 IndexedDB 里会残留旧档
+      await flushSaveStorage()
     } catch (error) {
       console.error('Failed to clear data:', error)
-      // 即使出错也尝试重新加载
-      window.location.reload()
     }
+    window.location.reload()
   }
 
   // 增加游戏倍率
@@ -809,6 +696,38 @@
       toast.info(t('settings.gamePaused'))
     } else {
       toast.success(t('settings.gameResumed'))
+    }
+  }
+
+  const normalizeAutoWaveInterval = () => {
+    const value = Number(gameStore.autoWaveIntervalMinutes)
+    gameStore.autoWaveIntervalMinutes = Number.isFinite(value)
+      ? Math.min(1440, Math.max(1, Math.round(value)))
+      : 30
+  }
+
+  const powerPriorityOptions: Array<{ value: string; label: string; order: PowerSourceKey[] }> = [
+    { value: 'solar,nuclear,thermal', label: '光电 → 核电 → 火电', order: ['solar', 'nuclear', 'thermal'] },
+    { value: 'solar,thermal,nuclear', label: '光电 → 火电 → 核电', order: ['solar', 'thermal', 'nuclear'] },
+    { value: 'nuclear,solar,thermal', label: '核电 → 光电 → 火电', order: ['nuclear', 'solar', 'thermal'] },
+    { value: 'nuclear,thermal,solar', label: '核电 → 火电 → 光电', order: ['nuclear', 'thermal', 'solar'] },
+    { value: 'thermal,solar,nuclear', label: '火电 → 光电 → 核电', order: ['thermal', 'solar', 'nuclear'] },
+    { value: 'thermal,nuclear,solar', label: '火电 → 核电 → 光电', order: ['thermal', 'nuclear', 'solar'] }
+  ]
+  const powerPriorityKey = computed(() =>
+    (factoryStore.factory.powerPriority ?? ['solar', 'nuclear', 'thermal']).join(',')
+  )
+  function setPowerPriority(event: Event): void {
+    const value = (event.target as HTMLSelectElement).value
+    const option = powerPriorityOptions.find(item => item.value === value)
+    if (option) factoryStore.setPowerPriority(option.order)
+  }
+
+  const updateDayNightTheme = (value: boolean) => {
+    gameStore.dayNightTheme = value
+    if (value) {
+      isDark.value = false
+      gameStore.isDark = 'light'
     }
   }
 
@@ -850,9 +769,8 @@
     isWebDAVUploading.value = true
     try {
       // 获取游戏数据
-      const gameData = localStorage.getItem(pkg.name)
-      const universeData = localStorage.getItem(`${pkg.name}-universe`)
-      const npcData = localStorage.getItem(`${pkg.name}-npcs`)
+      const gameData = saveStorage.getItem(APP_ID)
+      const universeData = saveStorage.getItem(`${APP_ID}-universe`)
 
       if (!gameData) {
         toast.error(t('settings.exportFailed'))
@@ -862,7 +780,6 @@
       // 合并数据
       const exportData = {
         game: gameData,
-        npcs: npcData,
         universe: universeData || null
       }
 
@@ -906,16 +823,13 @@
 
           // 兼容旧版本格式
           if (typeof importData === 'string' || !importData.game) {
-            localStorage.setItem(pkg.name, result.data!)
+            saveStorage.setItem(APP_ID, result.data!)
           } else {
             if (importData.game) {
-              localStorage.setItem(pkg.name, importData.game)
+              saveStorage.setItem(APP_ID, importData.game)
             }
             if (importData.universe) {
-              localStorage.setItem(`${pkg.name}-universe`, importData.universe)
-            }
-            if (importData.npcs) {
-              localStorage.setItem(`${pkg.name}-npcs`, importData.npcs)
+              saveStorage.setItem(`${APP_ID}-universe`, importData.universe)
             }
           }
 

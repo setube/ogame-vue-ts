@@ -1,39 +1,66 @@
 {
-  "name": "ogame-vue-ts",
-  "title": "OGame-Vue-Ts",
-  "qq": "920930589",
-  "id": "2zBlHPUA6E",
+  "name": "factorio-vue-ts",
+  "title": "Factorio Vue TS",
+  "qq": "1053031064",
   "author": {
-    "name": "setube",
-    "email": "1962257451@qq.com"
+    "name": "shilianlvke",
+    "url": "https://gitee.com/shilianlvke"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://gitee.com/shilianlvke/factorio-vue-ts.git"
+  },
+  "homepage": "https://gitee.com/shilianlvke/factorio-vue-ts",
+  "bugs": {
+    "url": "https://gitee.com/shilianlvke/factorio-vue-ts/issues"
   },
   "private": true,
-  "version": "1.6.5",
-  "buildDate": "2026/1/23 02:22:24",
-  "main": "dist-electron/main.js",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port 25121",
-    "build": "vue-tsc -b && vite build && node update-build-date.js",
+    "build": "vue-tsc -b && vite build",
+    "typecheck": "vue-tsc -b",
+    "smoke": "vite build --config scripts/vite.smoke.config.ts && node scripts/.smoke-out/smoke.js",
+    "smoke:server": "cross-env SMOKE_ENTRY=scripts/server-smoke.ts vite build --config scripts/vite.smoke.config.ts && node scripts/.smoke-out/smoke.js",
+    "smoke:cycle": "cross-env SMOKE_ENTRY=scripts/cycle-smoke.ts vite build --config scripts/vite.smoke.config.ts && node scripts/.smoke-out/smoke.js",
+    "smoke:galaxy": "cross-env SMOKE_ENTRY=scripts/galaxy-smoke.ts vite build --config scripts/vite.smoke.config.ts && node scripts/.smoke-out/smoke.js",
+    "smoke:max": "cross-env SMOKE_ENTRY=scripts/max-account-smoke.ts vite build --config scripts/vite.smoke.config.ts && node scripts/.smoke-out/smoke.js",
+    "check:i18n": "node scripts/i18n.mjs check",
+    "test": "pnpm run typecheck && pnpm run check:i18n && pnpm run smoke && pnpm run smoke:cycle && pnpm run smoke:galaxy && pnpm run smoke:max && pnpm run smoke:server",
+    "build:node-server": "vite build --config scripts/vite.server.config.ts",
+    "dev:server": "pnpm run build:node-server && node server-dist/main.js",
+    "start:server": "node server-dist/main.js",
     "preview": "vite preview",
-    "build:check": "pnpm run build",
-    "build:server": "pnpm run build && go build",
-    "build:electron": "cross-env ELECTRON_BUILD=1 pnpm run build && electron-builder",
-    "build:android": "pnpm run build && npx cap sync android",
-    "build:apk": "pnpm run build:android && cd android && ./gradlew assembleRelease"
+    "smoke:factory": "cross-env SMOKE_ENTRY=scripts/factory-smoke.ts vite build --config scripts/vite.smoke.config.ts && node scripts/.smoke-out/smoke.js",
+    "smoke:factory-engine": "cross-env SMOKE_ENTRY=scripts/factory-engine-smoke.ts vite build --config scripts/vite.smoke.config.ts && node scripts/.smoke-out/smoke.js",
+    "smoke:factory-market": "cross-env SMOKE_ENTRY=scripts/factory-market-smoke.ts vite build --config scripts/vite.smoke.config.ts && node scripts/.smoke-out/smoke.js",
+    "smoke:factory-cycle": "cross-env SMOKE_ENTRY=scripts/factory-cycle-smoke.ts vite build --config scripts/vite.smoke.config.ts && node scripts/.smoke-out/smoke.js",
+    "smoke:factory-campaign": "cross-env SMOKE_ENTRY=scripts/factory-campaign-smoke.ts vite build --config scripts/vite.smoke.config.ts && node scripts/.smoke-out/smoke.js",
+    "smoke:factory-achievements": "cross-env SMOKE_ENTRY=scripts/factory-achievements-smoke.ts vite build --config scripts/vite.smoke.config.ts && node scripts/.smoke-out/smoke.js",
+    "smoke:factory-factions": "cross-env SMOKE_ENTRY=scripts/factory-factions-smoke.ts vite build --config scripts/vite.smoke.config.ts && node scripts/.smoke-out/smoke.js",
+    "smoke:factory-progression": "cross-env SMOKE_ENTRY=scripts/factory-progression-smoke.ts vite build --config scripts/vite.smoke.config.ts && node scripts/.smoke-out/smoke.js",
+    "smoke:factory-dependency": "cross-env SMOKE_ENTRY=scripts/factory-dependency-smoke.ts vite build --config scripts/vite.smoke.config.ts && node scripts/.smoke-out/smoke.js",
+    "smoke:signal": "cross-env SMOKE_ENTRY=scripts/signal-smoke.ts vite build --config scripts/vite.smoke.config.ts && node scripts/.smoke-out/smoke.js",
+    "test:factory": "pnpm run typecheck && pnpm run check:i18n && pnpm run smoke:factory && pnpm run smoke:factory-engine && pnpm run smoke:factory-market && pnpm run smoke:factory-cycle && pnpm run smoke:factory-campaign && pnpm run smoke:factory-achievements && pnpm run smoke:factory-factions && pnpm run smoke:factory-progression && pnpm run smoke:factory-dependency && pnpm run smoke:signal"
   },
   "dependencies": {
-    "@capacitor/android": "^8.0.0",
-    "@capacitor/app": "^8.0.0",
-    "@capacitor/cli": "^8.0.0",
-    "@capacitor/core": "^8.0.0",
-    "@capacitor/filesystem": "^8.0.0",
+    "ws": "^8.22.0"
+  },
+  "devDependencies": {
     "@tailwindcss/vite": "^4.1.17",
-    "@tanstack/vue-table": "^8.21.3",
+    "@types/crypto-js": "^4.2.2",
+    "@types/file-saver": "^2.0.7",
+    "@types/node": "^24.10.2",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-vue": "^6.0.1",
+    "@vue/tsconfig": "^0.8.1",
     "@vueuse/core": "^14.1.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cross-env": "^7.0.3",
     "crypto-js": "^4.2.0",
     "file-saver": "^2.0.5",
-    "finalhandler": "^2.1.1",
     "lightningcss": "^1.30.2",
     "lucide-vue-next": "^0.556.0",
     "marked": "^17.0.1",
@@ -41,82 +68,21 @@
     "pinia": "^3.0.4",
     "pinia-plugin-persistedstate": "^4.7.1",
     "reka-ui": "^2.6.1",
-    "serve-static": "^2.2.0",
-    "tailwindcss": "^4.1.17",
-    "vue": "^3.5.24",
-    "vue-router": "4",
-    "vue-sonner": "^2.0.9"
-  },
-  "devDependencies": {
-    "@csstools/postcss-cascade-layers": "^5.0.2",
-    "@types/crypto-js": "^4.2.2",
-    "@types/file-saver": "^2.0.7",
-    "@types/node": "^24.10.2",
-    "@vitejs/plugin-vue": "^6.0.1",
-    "@vue/tsconfig": "^0.8.1",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "cross-env": "^7.0.3",
-    "electron": "^39.2.7",
-    "electron-builder": "^26.0.12",
-    "electron-vite": "^5.0.0",
     "tailwind-merge": "^3.4.0",
+    "tailwindcss": "^4.1.17",
     "tw-animate-css": "^1.4.0",
     "typescript": "~5.9.3",
     "vite": "npm:rolldown-vite@7.2.5",
-    "vite-plugin-electron": "^0.29.0",
-    "vite-plugin-electron-renderer": "^0.14.6",
     "vite-plugin-pwa": "^1.2.0",
+    "vue": "^3.5.24",
+    "vue-router": "4",
+    "vue-sonner": "^2.0.9",
     "vue-tsc": "^3.1.4"
   },
   "pnpm": {
-    "overrides": {
-      "vite": "npm:rolldown-vite@7.2.5"
-    },
     "onlyBuiltDependencies": [
-      "electron-winstaller",
       "esbuild",
       "vue-demi"
-    ],
-    "ignoredBuiltDependencies": [
-      "electron"
     ]
-  },
-  "build": {
-    "appId": "games.wenzi.ogame",
-    "productName": "OGame-Vue-Ts",
-    "directories": {
-      "output": "pkg"
-    },
-    "win": {
-      "target": "nsis",
-      "icon": "public/favicon.ico",
-      "verifyUpdateCodeSignature": false,
-      "artifactName": "${productName}-Setup.${ext}"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "allowElevation": true,
-      "installerIcon": "public/favicon.ico",
-      "uninstallerIcon": "public/favicon.ico",
-      "installerHeaderIcon": "public/favicon.ico",
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
-    },
-    "mac": {
-      "target": [
-        "dmg",
-        "zip"
-      ],
-      "artifactName": "${productName}-mac.${ext}"
-    },
-    "linux": {
-      "target": [
-        "AppImage",
-        "deb"
-      ],
-      "artifactName": "${productName}-linux.${ext}"
-    }
   }
 }

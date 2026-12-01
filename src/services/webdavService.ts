@@ -148,7 +148,7 @@ export const uploadToWebDAV = async (config: WebDAVConfig, data: string, fileNam
   try {
     // 生成带时间戳的文件名
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
-    const actualFileName = fileName || `ogame-save-${timestamp}.json`
+    const actualFileName = fileName || `factorio-save-${timestamp}.json`
     const url = normalizePath(config.serverUrl, config.basePath, actualFileName)
 
     const response = await fetch(url, {

@@ -1,16 +1,26 @@
 <template>
+  <!-- 沉浸式昼夜场景：仅在动态主题 + 背景动画同时开启时显示 -->
   <!-- 首页：无侧边栏/头部 -->
-  <RouterView v-if="isHomePage" />
+  <template v-if="isHomePage">
+    <div class="relative z-10">
+      <RouterView />
+    </div>
+  </template>
 
   <!-- 其他页面：完整布局（含侧边栏） -->
-  <SidebarProvider v-else :open="sidebarOpen" @update:open="handleSidebarOpenChange">
+  <SidebarProvider v-else :open="sidebarOpen" class="relative z-10" @update:open="handleSidebarOpenChange">
     <Sidebar collapsible="icon">
       <!-- 标志 -->
       <SidebarHeader class="border-b">
-        <div class="flex items-center justify-center p-4 group-data-[collapsible=icon]:p-2">
-          <img src="@/assets/logo.svg" class="w-10 group-data-[collapsible=icon]:w-8" />
-          <h1 class="text-xl font-bold ml-2 group-data-[collapsible=icon]:hidden">{{ pkg.title }}</h1>
-        </div>
+        <button
+          type="button"
+          class="flex w-full items-center justify-center p-4 transition-colors hover:bg-muted/50 group-data-[collapsible=icon]:p-2"
+          :title="t('online.mainMenu')"
+          @click="router.push('/')"
+        >
+          <BrandLogo class="w-10 group-data-[collapsible=icon]:w-8" />
+          <h1 class="text-xl font-bold ml-2 group-data-[collapsible=icon]:hidden">{{ APP_TITLE }}</h1>
+        </button>
       </SidebarHeader>
 
       <SidebarContent>
@@ -36,9 +46,6 @@
                           {{ planet.name }}
                           [{{ planet.position.galaxy }}:{{ planet.position.system }}:{{ planet.position.position }}]
                         </span>
-                        <Badge v-if="planet.isMoon" variant="secondary" class="text-[10px] px-1 py-0 h-4">
-                          {{ t('planet.moon') }}
-                        </Badge>
                       </div>
                     </div>
                   </div>
@@ -75,9 +82,6 @@
                               >
                                 <Pencil class="h-2 w-2" />
                               </Button>
-                              <Badge v-if="p.isMoon" variant="outline" class="text-[10px] px-1 py-0 h-4">
-                                {{ t('planet.moon') }}
-                              </Badge>
                             </div>
                           </div>
                         </div>
@@ -88,21 +92,59 @@
               </PopoverContent>
             </Popover>
 
-            <!-- 玩家积分显示 -->
+            <Popover>
+              <PopoverTrigger as-child>
+                <button type="button" class="flex w-full items-center justify-between gap-2 rounded-md border border-border/60 bg-background/50 px-2 py-1 text-left text-[11px] transition-colors hover:bg-background">
+                  <span class="flex items-center gap-1 text-muted-foreground"><Boxes class="h-3.5 w-3.5" />星球储量</span>
+                  <span class="tabular-nums" :class="coalReserve <= 0 ? 'text-destructive' : ''">煤 {{ formatNumber(coalReserve) }}</span>
+                </button>
+              </PopoverTrigger>
+              <PopoverContent class="w-72 p-3" side="right" align="start">
+                <div class="mb-2 flex items-center justify-between">
+                  <span class="text-xs font-medium">星球资源总储量</span>
+                  <span class="text-[10px] text-muted-foreground">剩余 / 初始</span>
+                </div>
+                <div class="space-y-2">
+                  <div v-for="entry in planetReserves" :key="entry.id">
+                    <div class="mb-0.5 flex items-center justify-between text-[11px]">
+                      <span>{{ entry.name }}</span>
+                      <span class="tabular-nums" :class="entry.percent <= 0 ? 'text-destructive' : entry.percent < 20 ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'">
+                        {{ formatNumber(entry.current) }} / {{ formatNumber(entry.max) }}
+                      </span>
+                    </div>
+                    <div class="h-1 overflow-hidden rounded-full bg-muted">
+                      <div
+                        class="h-full rounded-full"
+                        :class="entry.percent <= 0 ? 'bg-destructive' : entry.percent < 20 ? 'bg-amber-500' : 'bg-primary'"
+                        :style="{ width: `${Math.min(100, entry.percent)}%` }"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
+
+            <!-- 工厂周目信息 -->
             <div class="bg-muted/50 rounded-lg p-2">
               <div class="flex items-center justify-between">
-                <span class="text-xs text-muted-foreground">{{ t('player.points') }}</span>
-                <span class="text-sm font-bold text-primary">{{ formatNumber(gameStore.player.points) }}</span>
+                <span class="text-xs text-muted-foreground">当前周目</span>
+                <span class="text-sm font-bold text-primary">{{ factoryStore.cycle.cycle }}</span>
               </div>
-            </div>
-            <!-- 月球切换按钮 -->
-            <div v-if="hasMoon || planet.isMoon" class="flex gap-1">
-              <Button v-if="planet.isMoon" @click="switchToParentPlanet" variant="outline" size="sm" class="w-full text-xs h-7">
-                {{ t('planet.backToPlanet') }}
-              </Button>
-              <Button v-else-if="moon" @click="switchToMoon" variant="outline" size="sm" class="w-full text-xs h-7">
-                {{ t('planet.switchToMoon') }}
-              </Button>
+              <div class="mt-1 flex items-center justify-between gap-2">
+                <span class="flex items-center gap-1 text-xs text-muted-foreground">
+                  <Sun v-if="!isNightTime" class="h-3.5 w-3.5 text-amber-500" />
+                  <Moon v-else class="h-3.5 w-3.5 text-sky-400" />
+                  {{ isNightTime ? '夜晚' : '白天' }}
+                </span>
+                <span class="text-xs font-medium tabular-nums" :title="'游戏内时间'">
+                  第 {{ gameDay }} 天 {{ gameClock }}
+                </span>
+              </div>
+
+              <div class="mt-1 flex items-center justify-between">
+                <span class="text-xs text-muted-foreground">工厂建筑</span>
+                <span class="text-sm font-bold">{{ factoryStore.factory.buildings.length }}</span>
+              </div>
             </div>
           </div>
         </SidebarGroup>
@@ -115,22 +157,10 @@
                 :data-nav-path="item.path"
                 :is-active="$route.path === item.path"
                 :tooltip="item.name.value"
-                :disabled="!isFeatureUnlocked(item.path)"
-                @click="router.push(item.path)"
+                @click="navigateTo(item.path)"
               >
                 <component :is="item.icon" />
                 <span>{{ item.name.value }}</span>
-                <!-- 未读消息数量 -->
-                <SidebarMenuBadge
-                  v-if="item.path === '/messages' && unreadMessagesCount > 0"
-                  class="bg-destructive text-destructive-foreground"
-                >
-                  {{ unreadMessagesCount }}
-                </SidebarMenuBadge>
-                <!-- 正在执行的舰队任务数量 -->
-                <SidebarMenuBadge v-if="item.path === '/fleet' && activeFleetMissionsCount > 0" class="bg-primary text-primary-foreground">
-                  {{ activeFleetMissionsCount }}
-                </SidebarMenuBadge>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -140,42 +170,17 @@
       <!-- 底部设置 -->
       <SidebarFooter class="border-t">
         <SidebarMenu>
-          <!-- 语言切换 -->
-          <SidebarMenuItem>
-            <Popover>
-              <PopoverTrigger as-child>
-                <SidebarMenuButton :tooltip="localeNames[gameStore.locale]">
-                  <Languages />
-                  <span>{{ localeNames[gameStore.locale] }}</span>
-                </SidebarMenuButton>
-              </PopoverTrigger>
-              <PopoverContent
-                class="w-48 p-2"
-                :side="sidebarOpen || innerWidth < 768 ? 'top' : 'right'"
-                :align="sidebarOpen || innerWidth < 768 ? 'center' : 'end'"
-              >
-                <div class="space-y-1">
-                  <Button
-                    v-for="locale in locales"
-                    :key="locale"
-                    @click="gameStore.locale = locale"
-                    :variant="gameStore.locale === locale ? 'secondary' : 'ghost'"
-                    class="w-full justify-start"
-                    size="sm"
-                  >
-                    {{ localeNames[locale] }}
-                  </Button>
-                </div>
-              </PopoverContent>
-            </Popover>
-          </SidebarMenuItem>
-
           <!-- 夜间模式切换 -->
           <SidebarMenuItem>
-            <SidebarMenuButton @click="isDark = !isDark" :tooltip="isDark ? t('sidebar.lightMode') : t('sidebar.darkMode')">
+            <SidebarMenuButton
+              :disabled="gameStore.dayNightTheme"
+              :tooltip="gameStore.dayNightTheme ? '昼夜动态主题开启时固定为日间模式' : isDark ? t('sidebar.lightMode') : t('sidebar.darkMode')"
+              :class="gameStore.dayNightTheme ? 'opacity-40' : ''"
+              @click="!gameStore.dayNightTheme && (isDark = !isDark)"
+            >
               <Sun v-if="isDark" />
               <Moon v-else />
-              <span>{{ isDark ? t('sidebar.lightMode') : t('sidebar.darkMode') }}</span>
+              <span>{{ gameStore.dayNightTheme ? '日间模式已锁定' : isDark ? t('sidebar.lightMode') : t('sidebar.darkMode') }}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
 
@@ -192,162 +197,9 @@
 
     <!-- 主内容区 -->
     <SidebarInset>
-      <div class="flex flex-col h-full" :class="Capacitor.isNativePlatform() ? 'pt-[80px]' : 'pt-[60px]'">
-        <!-- 顶部资源栏 - 固定定位 -->
-        <header
-          v-if="planet"
-          ref="header"
-          class="fixed top-0 right-0 left-0 z-40 bg-card border-b px-4 sm:px-6 shadow-md"
-          :class="[
-            sidebarOpen ? 'lg:left-[var(--sidebar-width)]' : 'lg:left-[var(--sidebar-width-icon)]',
-            Capacitor.isNativePlatform() ? 'py-6' : 'py-3'
-          ]"
-        >
-          <div class="flex flex-col gap-3">
-            <!-- 第一行：菜单、资源预览、状态 -->
-            <div
-              class="grid items-center gap-3 sm:gap-6"
-              style="grid-template-columns: auto 1fr auto"
-              :class="{
-                'relative top-3': Capacitor.isNativePlatform()
-              }"
-            >
-              <!-- 左侧：汉堡菜单（移动端）/ 占位（PC端） -->
-              <div>
-                <SidebarTrigger class="lg:hidden" data-tutorial="mobile-menu" />
-              </div>
-
-              <!-- 资源显示 - PC端居中，移动端可折叠 -->
-              <!-- 关键：min-w-0 + overflow-hidden，避免横向滚动内容溢出覆盖左侧菜单按钮 -->
-              <div class="min-w-0 overflow-hidden">
-                <div
-                  class="resource-bar flex items-center gap-3 sm:gap-6 justify-start sm:justify-center"
-                  :class="[resourceBarExpanded ? 'hidden' : 'overflow-x-auto']"
-                >
-                  <div v-for="resourceType in resourceTypes" :key="resourceType.key" class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    <ResourceIcon :type="resourceType.key" size="md" />
-                    <div class="min-w-0">
-                      <!-- 电力显示：当前储量/最大容量，净产量/小时 -->
-                      <template v-if="resourceType.key === 'energy'">
-                        <p
-                          class="text-xs sm:text-sm font-medium truncate"
-                          :class="getResourceColor(planet.resources.energy, capacity?.energy || Infinity)"
-                        >
-                          {{ formatNumber(planet.resources.energy) }} /
-                          {{ formatNumber(capacity?.energy || 0) }}
-                        </p>
-                        <p
-                          class="text-[10px] sm:text-xs truncate"
-                          :class="netEnergy >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'"
-                        >
-                          {{ netEnergy >= 0 ? '+' : '' }}{{ formatNumber(Math.round(netEnergy / 60)) }}/{{ t('resources.perMinute') }}
-                        </p>
-                      </template>
-                      <!-- 其他资源统一显示：当前值/容量 -->
-                      <template v-else>
-                        <p
-                          class="text-xs sm:text-sm font-medium truncate"
-                          :class="getResourceColor(planet.resources[resourceType.key], capacity?.[resourceType.key] || Infinity)"
-                        >
-                          {{ formatNumber(planet.resources[resourceType.key]) }} /
-                          {{ formatNumber(capacity?.[resourceType.key] || 0) }}
-                        </p>
-                        <p class="text-[10px] sm:text-xs text-muted-foreground truncate">
-                          +{{ formatNumber(Math.round((production?.[resourceType.key] || 0) / 60)) }}/{{ t('resources.perMinute') }}
-                        </p>
-                      </template>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 右侧：队列通知 + 展开按钮 -->
-              <div class="flex items-center gap-2 sm:gap-3 shrink-0 justify-end">
-                <!-- 移动端展开按钮 -->
-                <Button @click="resourceBarExpanded = !resourceBarExpanded" variant="ghost" size="sm" class="lg:hidden h-8 w-8 p-0">
-                  <ChevronDown v-if="!resourceBarExpanded" class="h-4 w-4" />
-                  <ChevronUp v-else class="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          </div>
-        </header>
-
-        <!-- 展开的资源详情（仅移动端且展开时显示） - absolute定位覆盖在内容上，带过渡动画 -->
-        <Transition
-          enter-active-class="transition-all duration-300 ease-out"
-          enter-from-class="opacity-0 -translate-y-2"
-          enter-to-class="opacity-100 translate-y-0"
-          leave-active-class="transition-all duration-200 ease-in"
-          leave-from-class="opacity-100 translate-y-0"
-          leave-to-class="opacity-0 -translate-y-2"
-        >
-          <div
-            v-if="planet && resourceBarExpanded"
-            class="fixed right-0 left-0 z-30 bg-card border-b px-4 py-3 shadow-md lg:hidden"
-            :class="[
-              sidebarOpen ? 'lg:left-[var(--sidebar-width)]' : 'lg:left-[var(--sidebar-width-icon)]',
-              Capacitor.isNativePlatform() ? 'top-[80px]' : 'top-[60px]'
-            ]"
-          >
-            <div class="grid grid-cols-2 gap-3">
-              <div v-for="resourceType in resourceTypes" :key="resourceType.key" class="bg-muted/50 rounded-lg p-2.5">
-                <div class="flex items-center justify-center gap-2 mb-1.5">
-                  <ResourceIcon :type="resourceType.key" size="md" />
-                  <span class="text-xs font-medium text-muted-foreground">{{ t(`resources.${resourceType.key}`) }}</span>
-                </div>
-                <div class="space-y-0.5 text-center">
-                  <!-- 电力显示：当前储量，容量，净产量/分钟 -->
-                  <template v-if="resourceType.key === 'energy'">
-                    <p class="text-sm font-semibold" :class="getResourceColor(planet.resources.energy, capacity?.energy || Infinity)">
-                      {{ formatNumber(planet.resources.energy) }}
-                    </p>
-                    <p class="text-[10px] text-muted-foreground">
-                      {{ t('resources.capacity') }}: {{ formatNumber(capacity?.energy || 0) }}
-                    </p>
-                    <p
-                      class="text-[10px]"
-                      :class="netEnergy >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'"
-                    >
-                      {{ t('resources.production') }}: {{ netEnergy >= 0 ? '+' : '' }}{{ formatNumber(Math.round(netEnergy / 60)) }}/{{
-                        t('resources.perMinute')
-                      }}
-                    </p>
-                  </template>
-                  <!-- 其他资源统一显示：当前值/容量 -->
-                  <template v-else>
-                    <p
-                      class="text-sm font-semibold"
-                      :class="getResourceColor(planet.resources[resourceType.key], capacity?.[resourceType.key] || Infinity)"
-                    >
-                      {{ formatNumber(planet.resources[resourceType.key]) }}
-                    </p>
-                    <p class="text-[10px] text-muted-foreground">
-                      {{ t('resources.capacity') }}: {{ formatNumber(capacity?.[resourceType.key] || 0) }}
-                    </p>
-                    <p class="text-[10px] text-muted-foreground">
-                      {{ t('resources.production') }}: +{{ formatNumber(Math.round((production?.[resourceType.key] || 0) / 60)) }}/{{
-                        t('resources.perMinute')
-                      }}
-                    </p>
-                  </template>
-                </div>
-              </div>
-            </div>
-          </div>
-        </Transition>
-
-        <!-- 即将到来的敌对舰队警告 -->
-        <IncomingFleetAlerts @open-panel="openEnemyAlertPanel" />
-
-        <!-- 低电量警告 -->
-        <LowEnergyWarning />
-
-        <!-- 矿脉储量警告 -->
-        <OreDepositWarning />
-
+      <div class="flex h-[100svh] flex-col">
         <!-- 内容区域 -->
-        <main class="flex-1">
+        <main class="min-h-0 flex-1">
           <Transition name="page" mode="out-in">
             <div :key="$route.fullPath" class="h-full">
               <!-- 背景动画开启时 -->
@@ -377,18 +229,53 @@
       </div>
     </SidebarInset>
 
+    <!-- 非基地页的移动端侧栏入口（基地页由各标题卡提供） -->
+    <div v-if="showFloatingSidebarTrigger" class="fixed left-3 top-3 z-50 md:hidden">
+      <SidebarTrigger class="h-8 w-8 bg-card shadow-sm" data-tutorial="mobile-menu" />
+    </div>
+
     <!-- 右下角固定通知按钮 -->
-    <div class="fixed bottom-4 right-4 z-50 flex flex-col gap-2" :class="{ 'bottom-15': Capacitor.isNativePlatform() }">
+    <div class="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
+      <!-- 资源/生产统计：全站唯一入口 -->
+      <FactoryStatsButton />
+
       <!-- 返回顶部 -->
       <BackToTop />
-      <!-- 队列通知 -->
-      <QueueNotifications />
 
-      <!-- 外交通知 -->
-      <DiplomaticNotifications />
+      <!-- 右下角工具浮窗 -->
+      <FloatingPanel id="equipment" label="工程服装备" title="工程服装备" :icon="Backpack">
+        <FactoryEquipment bare />
+      </FloatingPanel>
 
-      <!-- 敌方警报 -->
-      <EnemyAlertNotifications ref="enemyAlertNotificationsRef" />
+      <FloatingPanel id="progress" label="进度" title="进度" :icon="ListChecks" :badge="progressBadge || undefined">
+        <template #toolbar>
+          <div class="grid grid-cols-3 gap-1">
+            <Button
+              v-for="tab in progressTabs"
+              :key="tab.id"
+              variant="ghost"
+              size="sm"
+              class="relative h-8 gap-1 text-[11px]"
+              :class="progressTab === tab.id ? 'bg-primary/10 text-primary' : 'text-muted-foreground'"
+              @click="progressTab = tab.id"
+            >
+              <component :is="tab.icon" class="h-3.5 w-3.5" />
+              {{ tab.label }}
+              <Badge v-if="tab.badge" variant="destructive" class="ml-0.5 h-4 min-w-4 px-1 text-[9px]">{{ tab.badge }}</Badge>
+            </Button>
+          </div>
+        </template>
+        <FactoryCampaign v-if="progressTab === 'campaign'" bare />
+        <FactoryAchievements v-else-if="progressTab === 'achievements'" bare />
+        <FactoryLeaderboard v-else bare />
+      </FloatingPanel>
+
+      <FloatingPanel id="recipes" label="配方" title="配方图鉴" :icon="BookOpen">
+        <FactoryRecipeCatalog />
+      </FloatingPanel>
+
+      <!-- 星际通讯站（仅联机模式） -->
+      <ChatPanel v-if="netStore.enabled" />
     </div>
 
     <!-- 确认对话框 -->
@@ -406,10 +293,7 @@
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-    <!-- 详情弹窗 -->
-    <DetailDialog />
-    <!-- 更新弹窗 -->
-    <UpdateDialog v-model:open="showUpdateDialog" :version-info="updateInfo" />
+    <!-- 更新弹窗已移除：不再检测远端版本 -->
     <!-- 弱引导提示系统 -->
     <HintToast />
     <!-- Toast 通知 -->
@@ -435,36 +319,6 @@
       </DialogContent>
     </Dialog>
   </SidebarProvider>
-
-  <!-- Android 退出确认对话框 -->
-  <AlertDialog v-model:open="exitDialogOpen">
-    <AlertDialogContent>
-      <AlertDialogHeader>
-        <AlertDialogTitle>{{ t('common.exitConfirmTitle') }}</AlertDialogTitle>
-        <AlertDialogDescription>{{ t('common.exitConfirmMessage') }}</AlertDialogDescription>
-      </AlertDialogHeader>
-      <AlertDialogFooter>
-        <AlertDialogCancel>{{ t('common.cancel') }}</AlertDialogCancel>
-        <AlertDialogAction @click="exitApp">{{ t('common.confirm') }}</AlertDialogAction>
-      </AlertDialogFooter>
-    </AlertDialogContent>
-  </AlertDialog>
-
-  <!-- NPC 名称更新确认对话框 -->
-  <AlertDialog v-model:open="npcNameUpdateDialogOpen">
-    <AlertDialogContent>
-      <AlertDialogHeader>
-        <AlertDialogTitle>{{ t('settings.npcNameUpdateTitle') }}</AlertDialogTitle>
-        <AlertDialogDescription>
-          {{ t('settings.npcNameUpdateMessage', { count: oldFormatNPCCount }) }}
-        </AlertDialogDescription>
-      </AlertDialogHeader>
-      <AlertDialogFooter>
-        <AlertDialogCancel @click="handleSkipNPCNameUpdate">{{ t('settings.npcNameUpdateCancel') }}</AlertDialogCancel>
-        <AlertDialogAction @click="handleUpdateNPCNames">{{ t('settings.npcNameUpdateConfirm') }}</AlertDialogAction>
-      </AlertDialogFooter>
-    </AlertDialogContent>
-  </AlertDialog>
 </template>
 
 <script setup lang="ts">
@@ -472,22 +326,17 @@
   import { RouterView, useRouter } from 'vue-router'
   import { useGameStore } from '@/stores/gameStore'
   import { useUniverseStore } from '@/stores/universeStore'
-  import { useNPCStore } from '@/stores/npcStore'
+  import { useFactoryStore } from '@/stores/factoryStore'
+  import { createFactoryAccount, normalizeFactoryAccount } from '@/logic/factory/account'
+  import { useNetStore } from '@/stores/netStore'
   import { useTheme } from '@/composables/useTheme'
+  import { useDayNightTheme } from '@/composables/useDayNightTheme'
   import { useI18n } from '@/composables/useI18n'
   import { useGameConfig } from '@/composables/useGameConfig'
-  import { localeNames, detectBrowserLocale, type Locale } from '@/locales'
   import { Button } from '@/components/ui/button'
-  import { Badge } from '@/components/ui/badge'
   import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover'
   import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
   import { Input } from '@/components/ui/input'
-  import IncomingFleetAlerts from '@/components/notifications/IncomingFleetAlerts.vue'
-  import LowEnergyWarning from '@/components/notifications/LowEnergyWarning.vue'
-  import OreDepositWarning from '@/components/notifications/OreDepositWarning.vue'
-  import DiplomaticNotifications from '@/components/notifications/DiplomaticNotifications.vue'
-  import EnemyAlertNotifications from '@/components/notifications/EnemyAlertNotifications.vue'
-  import QueueNotifications from '@/components/notifications/QueueNotifications.vue'
   import {
     Sidebar,
     SidebarContent,
@@ -496,13 +345,12 @@
     SidebarHeader,
     SidebarInset,
     SidebarMenu,
-    SidebarMenuBadge,
     SidebarMenuButton,
     SidebarMenuItem,
     SidebarProvider,
     SidebarTrigger
   } from '@/components/ui/sidebar'
-  import ResourceIcon from '@/components/common/ResourceIcon.vue'
+  import { LOGO_URL } from '@/config/assets'
   import {
     AlertDialog,
     AlertDialogAction,
@@ -513,229 +361,170 @@
     AlertDialogHeader,
     AlertDialogTitle
   } from '@/components/ui/alert-dialog'
-  import DetailDialog from '@/components/dialogs/DetailDialog.vue'
-  import UpdateDialog from '@/components/dialogs/UpdateDialog.vue'
   import HintToast from '@/components/notifications/HintToast.vue'
   import BackToTop from '@/components/common/BackToTop.vue'
+  import BrandLogo from '@/components/common/BrandLogo.vue'
+  import FloatingPanel from '@/components/factory/FloatingPanel.vue'
+  import { useFloatingPanel } from '@/composables/useFloatingPanel'
+  import { useAppUpdate } from '@/composables/useAppUpdate'
+  import FactoryEquipment from '@/components/factory/FactoryEquipment.vue'
+  import FactoryStatsButton from '@/components/factory/FactoryStatsButton.vue'
+  import FactoryCampaign from '@/components/factory/FactoryCampaign.vue'
+  import FactoryAchievements from '@/components/factory/FactoryAchievements.vue'
+  import FactoryLeaderboard from '@/components/factory/FactoryLeaderboard.vue'
+  import FactoryRecipeCatalog from '@/components/factory/FactoryRecipeCatalog.vue'
+  import { ACHIEVEMENT_MAP } from '@/config/factory/achievements'
+  import { componentToastIcon } from '@/utils/toastIcons'
+  import ChatPanel from '@/components/chat/ChatPanel.vue'
   import Sonner from '@/components/ui/sonner/Sonner.vue'
-  import { MissionType, BuildingType, TechnologyType, DiplomaticEventType, ShipType, DefenseType } from '@/types/game'
-  import type { FleetMission, NPC, MissileAttack } from '@/types/game'
-  import { DIPLOMATIC_CONFIG } from '@/config/gameConfig'
-  import type { VersionInfo } from '@/utils/versionCheck'
-  import { formatNumber, getResourceColor } from '@/utils/format'
-  import { scaleNumber, scaleResources } from '@/utils/speed'
+  import { BuildingType, TechnologyType } from '@/types/game'
+  import { DAY_SECONDS, NIGHT_SECONDS } from '@/config/factory/balance'
+  import { MATERIALS } from '@/config/factory/materials'
+  import { formatNumber } from '@/utils/format'
+  import type { MaterialId } from '@/types/factory'
   import {
+    Award,
+    Backpack,
+    BookOpen,
+    Boxes,
+    ListChecks,
     Moon,
+    ScrollText,
     Sun,
+    Trophy,
     Home,
     Building2,
-    FlaskConical,
-    Ship,
-    Rocket,
-    Shield,
-    Mail,
     Globe,
-    Users,
-    Swords,
-    Languages,
     Settings,
-    Wrench,
     ChevronsLeft,
     ChevronsUpDown,
-    ChevronDown,
-    ChevronUp,
-    Handshake,
-    Pencil,
-    Trophy,
-    Crown,
-    Scroll
+    Pencil
   } from 'lucide-vue-next'
   import * as gameLogic from '@/logic/gameLogic'
   import * as planetLogic from '@/logic/planetLogic'
-  import * as officerLogic from '@/logic/officerLogic'
-  import * as buildingValidation from '@/logic/buildingValidation'
-  import * as resourceLogic from '@/logic/resourceLogic'
-  import * as researchValidation from '@/logic/researchValidation'
-  import * as fleetLogic from '@/logic/fleetLogic'
-  import * as shipLogic from '@/logic/shipLogic'
-  import * as npcGrowthLogic from '@/logic/npcGrowthLogic'
-  import * as npcBehaviorLogic from '@/logic/npcBehaviorLogic'
-  import * as diplomaticLogic from '@/logic/diplomaticLogic'
-  import * as publicLogic from '@/logic/publicLogic'
-  import * as oreDepositLogic from '@/logic/oreDepositLogic'
-  import * as campaignLogic from '@/logic/campaignLogic'
-  import { generateNPCName, countOldFormatNPCs, updateNPCName } from '@/logic/npcNameGenerator'
-  import pkg from '../package.json'
+  // 无头核心：游戏推进逻辑（可同时在浏览器与 Node 服务端运行）
+  import { createWorld as createGameWorld } from '@/core/world'
+  import { tick } from '@/core/engine'
+  import { createEngineContext } from '@/core/types'
+  import type { EngineEvent } from '@/core/types'
+  import { dispatchCommand, setGameRuntime } from '@/core/runtime'
+  import { saveStorage } from '@/services/saveStorage'
+  import { APP_ID, APP_TITLE } from '@/config/brand'
   import { toast } from 'vue-sonner'
-  import { migrateGameData } from '@/utils/migration'
-  import { checkLatestVersion } from '@/utils/versionCheck'
   import { StarsBackground } from '@/components/ui/bg-stars'
   import { ParticlesBg } from '@/components/ui/particles-bg'
-  import { App as CapacitorApp } from '@capacitor/app'
-  import { Capacitor } from '@capacitor/core'
 
-  // 执行数据迁移（在 store 初始化之前）
-  migrateGameData()
+  // 全量新存档：不再执行旧档迁移；启动时只清理已废弃的独立存储键
+  saveStorage.removeItem(`${APP_ID}-npcs`)
+  saveStorage.removeItem(`${APP_ID}-factory`)
 
   const router = useRouter()
   const gameStore = useGameStore()
   const universeStore = useUniverseStore()
-  const npcStore = useNPCStore()
+  const factoryStore = useFactoryStore()
+  const netStore = useNetStore()
+
+  // 工厂状态已并入 Player：补全可能缺失的账户对象（新存档为幂等）
+  if (!gameStore.player.factory) gameStore.player.factory = createFactoryAccount()
+  normalizeFactoryAccount(gameStore.player.factory)
   const { isDark } = useTheme()
+  useDayNightTheme(isDark)
   const { t } = useI18n()
   const { BUILDINGS, TECHNOLOGIES } = useGameConfig()
-  const enemyAlertNotificationsRef = ref<InstanceType<typeof EnemyAlertNotifications> | null>(null)
   // ConfirmDialog 状态
   const confirmDialogOpen = ref(false)
   const confirmDialogTitle = ref('')
   const confirmDialogMessage = ref('')
-  const innerWidth = computed(() => window.innerWidth)
   const confirmDialogAction = ref<(() => void) | null>(null)
-  // 更新弹窗状态
-  const showUpdateDialog = ref(false)
-  const updateInfo = ref<VersionInfo | null>(null)
-  // 所有可用的语言选项
-  const locales: Locale[] = ['zh-CN', 'zh-TW', 'en', 'de', 'ru', 'es-LA', 'ko', 'ja']
   // 侧边栏状态（不持久化，根据屏幕尺寸初始化）
   // PC端（≥1024px）默认打开，移动端默认关闭
-  const sidebarOpen = ref(window.innerWidth >= 1024)
-  // 移动端资源栏展开状态
-  const resourceBarExpanded = ref(false)
-  const npcUpdateCounter = ref(0) // 累计秒数
-  const NPC_UPDATE_INTERVAL = 5 // 每1秒更新一次NPC，确保发育速度与玩家相当
-  // NPC行为系统更新函数（侦查和攻击决策）
-  const npcBehaviorCounter = ref(0)
-  const NPC_BEHAVIOR_INTERVAL = 5 // 每5秒检查一次NPC行为
+  const sidebarOpen = ref(window.innerWidth >= 768)
 
   // 游戏循环定时器
   const gameLoop = ref<ReturnType<typeof setInterval> | null>(null)
-  const pointsUpdateInterval = ref<ReturnType<typeof setInterval> | null>(null)
   const konamiCleanup = ref<(() => void) | null>(null)
-  const versionCheckInterval = ref<ReturnType<typeof setInterval> | null>(null) // 重命名星球相关状态
   const renameDialogOpen = ref(false)
   const renamingPlanetId = ref<string | null>(null)
   const newPlanetName = ref('')
-  // Android 退出确认对话框状态
-  const exitDialogOpen = ref(false)
-  // NPC 名称更新对话框状态
-  const npcNameUpdateDialogOpen = ref(false)
-  const oldFormatNPCCount = ref(0)
-  // 功能解锁要求配置
-  const featureRequirements: Record<string, { building: BuildingType; level: number }> = {
-    '/research': { building: BuildingType.ResearchLab, level: 1 },
-    '/shipyard': { building: BuildingType.Shipyard, level: 1 },
-    '/defense': { building: BuildingType.Shipyard, level: 1 },
-    '/fleet': { building: BuildingType.Shipyard, level: 1 },
-    '/officers': { building: BuildingType.Shipyard, level: 1 }
-  }
 
   // 判断是否为首页
   const isHomePage = computed(() => router.currentRoute.value.path === '/')
+  const showFloatingSidebarTrigger = computed(() => !['/base', '/overview', '/settings'].includes(router.currentRoute.value.path))
 
   // 定义 planet computed（需要在 watch 之前定义）
   const planet = computed(() => gameStore.currentPlanet)
 
-  // 资源类型配置
-  const resourceTypes = [
-    { key: 'metal' as const },
-    { key: 'crystal' as const },
-    { key: 'deuterium' as const },
-    { key: 'energy' as const },
-    { key: 'darkMatter' as const }
-  ]
+  const gameDay = computed(() => Math.floor(factoryStore.lastTickAt / DAY_SECONDS) + 1)
+  const isNightTime = computed(() => factoryStore.lastTickAt % DAY_SECONDS >= DAY_SECONDS - NIGHT_SECONDS)
+  const gameClock = computed(() => {
+    const phase = ((factoryStore.lastTickAt % DAY_SECONDS) + DAY_SECONDS) % DAY_SECONDS
+    const totalMinutes = Math.floor((phase / DAY_SECONDS) * 24 * 60)
+    const hours = Math.floor(totalMinutes / 60) % 24
+    const minutes = totalMinutes % 60
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
+  })
 
-  const navItems = computed(() => [
-    { name: computed(() => t('nav.overview')), path: '/overview', icon: Home },
-    { name: computed(() => t('nav.buildings')), path: '/buildings', icon: Building2 },
-    { name: computed(() => t('nav.research')), path: '/research', icon: FlaskConical },
-    { name: computed(() => t('nav.shipyard')), path: '/shipyard', icon: Ship },
-    { name: computed(() => t('nav.defense')), path: '/defense', icon: Shield },
-    { name: computed(() => t('nav.fleet')), path: '/fleet', icon: Rocket },
-    { name: computed(() => t('nav.officers')), path: '/officers', icon: Users },
-    { name: computed(() => t('nav.simulator')), path: '/battle-simulator', icon: Swords },
-    { name: computed(() => t('nav.galaxy')), path: '/galaxy', icon: Globe },
-    { name: computed(() => t('nav.diplomacy')), path: '/diplomacy', icon: Handshake },
-    { name: computed(() => t('nav.achievements')), path: '/achievements', icon: Trophy },
-    { name: computed(() => t('nav.campaign')), path: '/campaign', icon: Scroll },
-    { name: computed(() => t('nav.ranking')), path: '/ranking', icon: Crown },
-    { name: computed(() => t('nav.messages')), path: '/messages', icon: Mail },
-    { name: computed(() => t('nav.settings')), path: '/settings', icon: Settings },
-    // GM菜单在启用GM模式时显示
-    ...(gameStore.player.isGMEnabled ? [{ name: computed(() => t('nav.gm')), path: '/gm', icon: Wrench }] : [])
-  ])
-
-  // 使用直接计算，不再缓存
-  const production = computed(() => {
-    if (!planet.value) return null
-    const now = Date.now()
-    const bonuses = officerLogic.calculateActiveBonuses(gameStore.player.officers, now)
-    const base = resourceLogic.calculateResourceProduction(planet.value, {
-      resourceProductionBonus: bonuses.resourceProductionBonus,
-      darkMatterProductionBonus: bonuses.darkMatterProductionBonus,
-      energyProductionBonus: bonuses.energyProductionBonus
+  const RESERVE_IDS: MaterialId[] = ['coal', 'ironOre', 'copperOre', 'stone', 'uraniumOre', 'crudeOil']
+  const planetReserves = computed(() =>
+    RESERVE_IDS.map(id => {
+      const current = factoryStore.factory.oreReserve?.[id] ?? 0
+      const max = factoryStore.factory.oreReserveMax?.[id] ?? current
+      return {
+        id,
+        name: MATERIALS[id]?.name ?? id,
+        current,
+        max,
+        percent: max > 0 ? (current / max) * 100 : 0
+      }
     })
-    return scaleResources(base, gameStore.gameSpeed)
+  )
+  const coalReserve = computed(() => factoryStore.factory.oreReserve?.coal ?? 0)
+  const campaignBadge = computed(() =>
+    factoryStore.campaignReady.filter(id => !factoryStore.campaignClaimed.includes(id)).length
+  )
+  const achievementBadge = computed(() => Math.max(0, factoryStore.achievements.length - (gameStore.achievementSeen ?? 0)))
+  const progressTab = ref<'campaign' | 'achievements' | 'leaderboard'>('campaign')
+  const progressBadge = computed(() => campaignBadge.value + achievementBadge.value)
+  const progressTabs = computed(() => [
+    { id: 'campaign' as const, label: '任务', icon: ScrollText, badge: campaignBadge.value || undefined },
+    { id: 'achievements' as const, label: '成就', icon: Award, badge: achievementBadge.value || undefined },
+    { id: 'leaderboard' as const, label: '排行', icon: Trophy, badge: undefined }
+  ])
+  const { activeId: floatingPanelId } = useFloatingPanel()
+  const appUpdate = useAppUpdate()
+  watch([floatingPanelId, progressTab], ([id, tab]) => {
+    if (id === 'progress' && tab === 'achievements') gameStore.achievementSeen = factoryStore.achievements.length
   })
-
-  const capacity = computed(() => {
-    if (!planet.value) return null
-    const now = Date.now()
-    const bonuses = officerLogic.calculateActiveBonuses(gameStore.player.officers, now)
-    return resourceLogic.calculateResourceCapacity(planet.value, bonuses.storageCapacityBonus)
+  watch(campaignBadge, (next, previous) => {
+    if (next > previous) toast.info(`有 ${next} 个任务可以领取奖励`)
   })
-
-  // 电力消耗
-  const energyConsumption = computed(() => {
-    if (!planet.value) return 0
-    return scaleNumber(resourceLogic.calculateEnergyConsumption(planet.value), gameStore.gameSpeed)
-  })
-
-  // 净电力（产量 - 消耗）
-  const netEnergy = computed(() => {
-    if (!planet.value || !production.value) return 0
-    return production.value.energy - energyConsumption.value
-  })
-
-  // 未读消息数量
-  const unreadMessagesCount = computed(() => {
-    const unreadBattles = gameStore.player.battleReports.filter(r => !r.read).length
-    const unreadSpies = gameStore.player.spyReports.filter(r => !r.read).length
-    const unreadSpied = gameStore.player.spiedNotifications?.filter(n => !n.read).length || 0
-    const unreadMissions = gameStore.player.missionReports?.filter(r => !r.read).length || 0
-    const unreadNPCActivity = gameStore.player.npcActivityNotifications?.filter(n => !n.read).length || 0
-    const unreadGifts = gameStore.player.giftNotifications?.filter(n => !n.read).length || 0
-    const unreadGiftRejected = gameStore.player.giftRejectedNotifications?.filter(n => !n.read).length || 0
-    const unreadTradeOffers = gameStore.player.tradeOffers?.filter(o => !o.read).length || 0
-    const unreadIntelReports = gameStore.player.intelReports?.filter(r => !r.read).length || 0
-    const unreadJointAttacks = gameStore.player.jointAttackInvites?.filter(i => !i.read).length || 0
-    return (
-      unreadBattles +
-      unreadSpies +
-      unreadSpied +
-      unreadMissions +
-      unreadNPCActivity +
-      unreadGifts +
-      unreadGiftRejected +
-      unreadTradeOffers +
-      unreadIntelReports +
-      unreadJointAttacks
-    )
-  })
-
-  // 正在执行的舰队任务数量（包括飞行中的导弹）
-  const activeFleetMissionsCount = computed(() => {
-    const fleetMissions = gameStore.player.fleetMissions.filter(m => m.status === 'outbound' || m.status === 'returning').length
-    const flyingMissiles = gameStore.player.missileAttacks?.filter(m => m.status === 'flying').length || 0
-    return fleetMissions + flyingMissiles
-  })
-
-  // 月球相关
-  const moon = computed(() => {
-    if (!planet.value || planet.value.isMoon) return null
-    return gameStore.getMoonForPlanet(planet.value.id)
-  })
-
-  const hasMoon = computed(() => !!moon.value)
+  watch(
+    () => factoryStore.market.notices?.length ?? 0,
+    (next, previous) => {
+      if (next <= previous) return
+      const notice = factoryStore.market.notices?.[next - 1]
+      if (notice) toast.warning(notice.text)
+    }
+  )
+  watch(
+    () => factoryStore.achievements.length,
+    (next, previous) => {
+      if (next <= previous) return
+      for (const id of factoryStore.achievements.slice(previous)) {
+        const achievement = ACHIEVEMENT_MAP[id]
+        if (!achievement) continue
+        toast.success(`成就达成：${achievement.name}`, {
+          description: '奖励已发放',
+          icon: componentToastIcon(Award)
+        })
+      }
+    }
+  )
+  const navItems = computed(() => [
+    { name: computed(() => t('nav.overview')), path: '/overview', icon: Home },    { name: computed(() => t('nav.base')), path: '/base', icon: Building2 },
+    { name: computed(() => t('nav.galaxy')), path: '/galaxy', icon: Globe },
+    { name: computed(() => t('nav.settings')), path: '/settings', icon: Settings }
+  ])
 
   const handleNotification = (type: string, itemType: string, level?: number) => {
     const settings = gameStore.notificationSettings
@@ -771,7 +560,7 @@
     if (settings.browser && 'Notification' in window && Notification.permission === 'granted') {
       const shouldSuppress = settings.suppressInFocus && document.hasFocus()
       if (!shouldSuppress) {
-        new Notification(title, { body, icon: '/favicon.ico' })
+        new Notification(title, { body, icon: LOGO_URL })
       }
     }
 
@@ -799,7 +588,7 @@
       if (settings.browser && 'Notification' in window && Notification.permission === 'granted') {
         const shouldSuppress = settings.suppressInFocus && document.hasFocus()
         if (!shouldSuppress) {
-          new Notification(title, { body, icon: '/favicon.ico' })
+          new Notification(title, { body, icon: LOGO_URL })
         }
       }
 
@@ -818,1385 +607,137 @@
   }
 
   const initGame = async () => {
+    // 联机模式下世界由服务器下发，本地不做任何初始化/迁移
+    if (netStore.enabled) return
     const shouldInit = gameLogic.shouldInitializeGame(gameStore.player.planets)
     if (!shouldInit) {
-      const now = Date.now()
-      // 迁移矿脉储量数据（为没有矿脉数据的星球初始化）
-      gameStore.player.planets.forEach(planet => {
-        oreDepositLogic.migrateOreDeposits(planet)
-      })
-      // 迁移NPC星球的矿脉储量
-      npcStore.npcs.forEach(npc => {
-        npc.planets.forEach(planet => {
-          oreDepositLogic.migrateOreDeposits(planet)
-        })
-      })
-      // 迁移宇宙地图中的星球（NPC星球的副本）
-      Object.values(universeStore.planets).forEach(planet => {
-        oreDepositLogic.migrateOreDeposits(planet)
-      })
-
-      // 计算离线收益（直接同步计算，应用游戏速度）
-      const bonuses = officerLogic.calculateActiveBonuses(gameStore.player.officers, now)
-      const miningTechLevel = gameStore.player.technologies[TechnologyType.MiningTechnology] || 0
-      const techBonuses = {
-        mineralResearchLevel: gameStore.player.technologies[TechnologyType.MineralResearch] || 0,
-        crystalResearchLevel: gameStore.player.technologies[TechnologyType.CrystalResearch] || 0,
-        fuelResearchLevel: gameStore.player.technologies[TechnologyType.FuelResearch] || 0
-      }
-      gameStore.player.planets.forEach(planet => {
-        resourceLogic.updatePlanetResources(planet, now, bonuses, gameStore.gameSpeed, miningTechLevel, techBonuses)
-      })
-
-      // 只在没有NPC星球时才生成（首次加载已有玩家数据时）
-      if (Object.keys(universeStore.planets).length === 0) {
-        generateNPCPlanets()
-      }
-
-      // 数据迁移：为没有 bonusPoints 的玩家计算奖励积分
-      if (gameStore.player.bonusPoints === undefined) {
-        // 计算基础积分（建筑、科技、舰船、防御）
-        let totalCost = 0
-        gameStore.player.planets.forEach(planet => {
-          Object.entries(planet.buildings).forEach(([buildingType, level]) => {
-            totalCost += publicLogic.calculateBuildingTotalCost(buildingType as BuildingType, level)
-          })
-          Object.entries(planet.fleet).forEach(([shipType, count]) => {
-            totalCost += publicLogic.calculateShipUnitCost(shipType as ShipType) * count
-          })
-          Object.entries(planet.defense).forEach(([defenseType, count]) => {
-            totalCost += publicLogic.calculateDefenseUnitCost(defenseType as DefenseType) * count
-          })
-        })
-        Object.entries(gameStore.player.technologies).forEach(([techType, level]) => {
-          totalCost += publicLogic.calculateTechnologyTotalCost(techType as TechnologyType, level)
-        })
-        const basePoints = Math.floor(totalCost / 1000)
-        // bonusPoints = 当前积分 - 基础积分
-        gameStore.player.bonusPoints = Math.max(0, gameStore.player.points - basePoints)
-      }
-
-      // 初始化或更新玩家积分
-      gameStore.player.points = publicLogic.calculatePlayerPoints(gameStore.player)
-
+      // 全量新存档：已有存档只做工厂状态规范化，不再迁移旧资源/建筑/战役
+      normalizeFactoryAccount(gameStore.player.factory)
       return
     }
     gameStore.player = gameLogic.initializePlayer(gameStore.player.id, t('common.playerName'))
     const initialPlanet = planetLogic.createInitialPlanet(gameStore.player.id, t('planet.homePlanet'))
     gameStore.player.planets = [initialPlanet]
     gameStore.currentPlanetId = initialPlanet.id
-    // 新玩家初始化时生成NPC星球
-    generateNPCPlanets()
-    // 初始化玩家积分
-    gameStore.player.points = publicLogic.calculatePlayerPoints(gameStore.player)
   }
 
-  const generateNPCPlanets = () => {
-    const npcCount = 200
-    for (let i = 0; i < npcCount; i++) {
-      const position = gameLogic.generateRandomPosition()
-      const key = gameLogic.generatePositionKey(position.galaxy, position.system, position.position)
-      if (universeStore.planets[key]) continue
-      const npcPlanet = planetLogic.createNPCPlanet(i, position, t('planet.planetPrefix'))
-      universeStore.planets[key] = npcPlanet
+  // ============================================================
+  // 无头世界 + 引擎驱动
+  // ------------------------------------------------------------
+  // 游戏推进逻辑已抽取到 src/core 下，浏览器与服务端共用同一套代码。
+  // 这里把 Pinia 中的对象引用交给引擎，引擎的就地修改会直接触发响应式更新。
+  // ============================================================
+  const world = createGameWorld({
+    player: gameStore.player,
+    planets: universeStore.planets,
+    debrisFields: universeStore.debrisFields,
+    locale: gameStore.locale,
+    gameSpeed: gameStore.gameSpeed
+  })
+
+  // 把 store 侧可能变化的字段同步进 World（引擎不直接读取 store）
+  const syncWorldFromStores = () => {
+    world.player = gameStore.player
+    world.locale = gameStore.locale
+    world.gameSpeed = gameStore.gameSpeed
+  }
+
+  // 引擎事件 → UI 呈现（浏览器通知 / 应用内 toast）
+  const handleEngineEvent = (event: EngineEvent) => {
+    switch (event.kind) {
+      case 'queueComplete':
+        handleNotification(event.category, event.itemType, event.level)
+        break
+      case 'unlocks':
+        handleUnlockNotification(event.items)
+        break
+      case 'toast': {
+        const message = t(event.messageKey, event.messageParams)
+        const description = event.descriptionKey ? t(event.descriptionKey, event.descriptionParams) : undefined
+        const options = description ? { description } : undefined
+        if (event.variant === 'success') toast.success(message, options)
+        else if (event.variant === 'error') toast.error(message, options)
+        else if (event.variant === 'warning') toast.warning(message, options)
+        else toast.info(message, options)
+        break
+      }
+      case 'achievement': {
+        const tierName = t(`achievements.tiers.${event.tier}`)
+        const achievementName = t(`achievements.names.${event.id}`)
+        toast.success(t('achievements.unlocked'), { description: `${achievementName} (${tierName})` })
+        break
+      }
+      case 'factoryMaterials': {
+        const summary = Object.entries(event.materials)
+          .map(([id, n]) => `${id} ×${n}`)
+          .join('、')
+        toast.success(t('galaxyMap.poiReward'), { description: summary })
+        break
+      }
+    }
+  }
+
+  const engineContext = createEngineContext({ t, emit: handleEngineEvent })
+
+  // 注册运行时：视图层通过 dispatchCommand 发起操作，不再直接改 store
+  setGameRuntime({ world, ctx: engineContext, sync: syncWorldFromStores })
+
+  // 联机模式：引擎事件与命令拒绝都从这里回到 UI
+  netStore.setHandlers({
+    onEvent: handleEngineEvent,
+    onReject: reason => toast.error(t(reason ?? 'errors.unknown')),
+    onError: message => toast.error(message)
+  })
+
+  // 防止一次 tick 未结束时重入（战斗结算为异步）
+  let isTicking = false
+
+  /** 在线自动锈群攻击：默认 30 分钟，间隔可在设置中修改 */
+  const maybeAutoWave = () => {
+    if (gameStore.isPaused) return
+    const intervalMinutes = Math.max(1, Math.min(1440, Number(gameStore.autoWaveIntervalMinutes) || 30))
+    const now = Date.now()
+    if (!gameStore.lastAutoWaveAt) {
+      gameStore.lastAutoWaveAt = now
+      return
+    }
+    if (now - gameStore.lastAutoWaveAt < intervalMinutes * 60_000) return
+    if (factoryStore.wave.battle && !factoryStore.wave.battle.finished) return
+
+    const wave = factoryStore.nextAutoWave()
+    if (wave == null) {
+      gameStore.lastAutoWaveAt = now
+      return
+    }
+    gameStore.lastAutoWaveAt = now
+    if (factoryStore.startWave(wave)) {
+      toast.warning(t('settings.autoWaveAttack', { wave }))
     }
   }
 
   const updateGame = async () => {
-    const now = Date.now()
-    if (gameStore.isPaused) return
-    gameStore.gameTime = now
-    // 检查军官过期
-    gameLogic.checkOfficersExpiration(gameStore.player.officers, now)
-    // 处理游戏更新（建造队列、研究队列等）
-    const result = gameLogic.processGameUpdate(gameStore.player, now, gameStore.gameSpeed, handleNotification, handleUnlockNotification)
-    gameStore.player.researchQueue = result.updatedResearchQueue
-    // 处理舰队任务
-    gameStore.player.fleetMissions.forEach(mission => {
-      if (mission.status === 'outbound' && now >= mission.arrivalTime) {
-        processMissionArrival(mission)
-      } else if (mission.status === 'returning' && mission.returnTime && now >= mission.returnTime) {
-        processMissionReturn(mission)
-      }
-    })
-
-    // 处理导弹攻击任务（使用反向循环以便安全删除）
-    for (let i = gameStore.player.missileAttacks.length - 1; i >= 0; i--) {
-      const missileAttack = gameStore.player.missileAttacks[i]
-      if (missileAttack && missileAttack.status === 'flying' && now >= missileAttack.arrivalTime) {
-        await processMissileAttackArrival(missileAttack)
-        // 导弹攻击是单程的，到达后直接从数组中移除
-        gameStore.player.missileAttacks.splice(i, 1)
-      }
+    maybeAutoWave()
+    // 联机模式下世界由服务器推进：本地只更新时间戳供 UI 倒计时使用
+    if (netStore.enabled) {
+      gameStore.gameTime = Date.now()
+      return
     }
-
-    // 处理NPC舰队任务
-    npcStore.npcs.forEach(npc => {
-      if (npc.fleetMissions) {
-        npc.fleetMissions.forEach(mission => {
-          if (mission.status === 'outbound' && now >= mission.arrivalTime) {
-            processNPCMissionArrival(npc, mission)
-          } else if (mission.status === 'returning' && mission.returnTime && now >= mission.returnTime) {
-            processNPCMissionReturn(npc, mission)
-          }
-        })
-      }
-    })
-
-    // NPC成长系统更新
-    updateNPCGrowth(1)
-
-    // NPC行为系统更新（侦查和攻击决策）
-    updateNPCBehavior(1)
-
-    // 检查成就解锁
-    checkAchievementUnlocks()
-
-    // 检查战役任务进度
-    if (gameStore.player.campaignProgress) {
-      campaignLogic.checkAllActiveQuestsProgress(gameStore.player, npcStore.npcs)
-    }
-
-    // 检查并处理被消灭的NPC（所有星球都被摧毁的NPC）
-    const eliminatedNpcIds = diplomaticLogic.checkAndHandleEliminatedNPCs(npcStore.npcs, gameStore.player, gameStore.locale)
-    if (eliminatedNpcIds.length > 0) {
-      // 从universeStore中移除被消灭NPC的星球数据，并收集需要清理的任务ID
-      const missionIdsToRemove: string[] = []
-      eliminatedNpcIds.forEach(npcId => {
-        const npc = npcStore.npcs.find(n => n.id === npcId)
-        if (npc) {
-          // 遍历NPC的所有星球，从universeStore中删除
-          if (npc.planets) {
-            npc.planets.forEach(planet => {
-              const planetKey = gameLogic.generatePositionKey(planet.position.galaxy, planet.position.system, planet.position.position)
-              if (universeStore.planets[planetKey]) {
-                delete universeStore.planets[planetKey]
-              }
-            })
-          }
-          // 收集该NPC所有任务的ID（用于清理玩家的警报）
-          if (npc.fleetMissions) {
-            npc.fleetMissions.forEach(m => missionIdsToRemove.push(m.id))
-          }
-        }
-      })
-
-      // 清理玩家的即将到来舰队警报（移除已消灭NPC的任务警报）
-      if (gameStore.player.incomingFleetAlerts && missionIdsToRemove.length > 0) {
-        gameStore.player.incomingFleetAlerts = gameStore.player.incomingFleetAlerts.filter(alert => !missionIdsToRemove.includes(alert.id))
-      }
-
-      // 从NPC列表中移除被消灭的NPC
-      npcStore.npcs = npcStore.npcs.filter(npc => !eliminatedNpcIds.includes(npc.id))
-    }
-  }
-
-  const processMissionArrival = async (mission: FleetMission) => {
-    // 从宇宙星球地图中查找目标星球
-    const targetKey = gameLogic.generatePositionKey(
-      mission.targetPosition.galaxy,
-      mission.targetPosition.system,
-      mission.targetPosition.position
-    )
-    // 先从玩家星球中查找，再从宇宙地图中查找
-    // 如果任务指定了targetIsMoon，需要精确匹配行星或月球
-    const targetPlanet =
-      gameStore.player.planets.find(p => {
-        const positionMatch =
-          p.position.galaxy === mission.targetPosition.galaxy &&
-          p.position.system === mission.targetPosition.system &&
-          p.position.position === mission.targetPosition.position
-        // 如果任务明确指定目标类型，按类型匹配
-        if (mission.targetIsMoon !== undefined) {
-          return positionMatch && p.isMoon === mission.targetIsMoon
-        }
-        // 兼容旧任务：默认优先匹配行星（非月球）
-        return positionMatch && !p.isMoon
-      }) ||
-      // 如果没有匹配到指定类型，尝试匹配同位置的任何星球
-      gameStore.player.planets.find(
-        p =>
-          p.position.galaxy === mission.targetPosition.galaxy &&
-          p.position.system === mission.targetPosition.system &&
-          p.position.position === mission.targetPosition.position
-      ) ||
-      universeStore.planets[targetKey]
-
-    // 获取起始星球名称（用于报告）
-    const originPlanet = gameStore.player.planets.find(p => p.id === mission.originPlanetId)
-    const originPlanetName = originPlanet?.name || t('fleetView.unknownPlanet')
-
-    if (mission.missionType === MissionType.Transport) {
-      // 在处理任务之前保存货物信息（因为processTransportArrival会清空cargo）
-      const transportedResources = { ...mission.cargo }
-      const isGiftMission = mission.isGift && mission.giftTargetNpcId
-      const result = fleetLogic.processTransportArrival(mission, targetPlanet, gameStore.player, npcStore.npcs)
-
-      // 更新成就统计（仅在成功时追踪）
-      if (result.success) {
-        const totalTransported =
-          transportedResources.metal + transportedResources.crystal + transportedResources.deuterium + transportedResources.darkMatter
-        if (isGiftMission) {
-          // 送礼成功
-          gameLogic.trackDiplomacyStats(gameStore.player, 'gift', { resourcesAmount: totalTransported })
-        } else {
-          // 普通运输任务成功
-          gameLogic.trackMissionStats(gameStore.player, 'transport', { resourcesAmount: totalTransported })
-        }
-      }
-
-      // 生成失败原因消息
-      let transportFailMessage = t('missionReports.transportFailed')
-      if (!result.success && result.failReason) {
-        if (result.failReason === 'targetNotFound') {
-          transportFailMessage = t('missionReports.transportFailedTargetNotFound')
-        } else if (result.failReason === 'giftRejected') {
-          transportFailMessage = t('missionReports.transportFailedGiftRejected')
-        }
-      }
-
-      // 生成运输任务报告
-      if (!gameStore.player.missionReports) {
-        gameStore.player.missionReports = []
-      }
-      gameStore.player.missionReports.push({
-        id: `mission-report-${mission.id}`,
-        timestamp: Date.now(),
-        missionType: MissionType.Transport,
-        originPlanetId: mission.originPlanetId,
-        originPlanetName,
-        targetPosition: mission.targetPosition,
-        targetPlanetId: targetPlanet?.id,
-        targetPlanetName:
-          targetPlanet?.name || `[${mission.targetPosition.galaxy}:${mission.targetPosition.system}:${mission.targetPosition.position}]`,
-        success: result.success,
-        message: result.success ? t('missionReports.transportSuccess') : transportFailMessage,
-        details: {
-          transportedResources,
-          failReason: result.failReason
-        },
-        read: false
-      })
-    } else if (mission.missionType === MissionType.Attack) {
-      const attackResult = await fleetLogic.processAttackArrival(mission, targetPlanet, gameStore.player, null, gameStore.player.planets)
-      if (attackResult) {
-        gameStore.player.battleReports.push(attackResult.battleResult)
-
-        // 更新成就统计 - 攻击
-        const debrisValue = attackResult.debrisField
-          ? attackResult.debrisField.resources.metal + attackResult.debrisField.resources.crystal
-          : 0
-        const won = attackResult.battleResult.winner === 'attacker'
-        gameLogic.trackAttackStats(gameStore.player, attackResult.battleResult, won, debrisValue)
-
-        // 检查是否攻击了NPC星球，更新外交关系
-        if (targetPlanet) {
-          const targetNpc = npcStore.npcs.find(npc => npc.planets.some(p => p.id === targetPlanet.id))
-          if (targetNpc) {
-            diplomaticLogic.handleAttackReputation(gameStore.player, targetNpc, attackResult.battleResult, npcStore.npcs, gameStore.locale)
-
-            // 同步战斗损失到NPC的实际星球数据
-            const npcPlanet = targetNpc.planets.find(p => p.id === targetPlanet.id)
-            if (npcPlanet) {
-              // 同步舰队损失
-              Object.entries(attackResult.battleResult.defenderLosses.fleet).forEach(([shipType, lost]) => {
-                npcPlanet.fleet[shipType as ShipType] = Math.max(0, (npcPlanet.fleet[shipType as ShipType] || 0) - lost)
-              })
-              // 同步防御损失（修复后的数据已在targetPlanet中）
-              npcPlanet.defense = { ...targetPlanet.defense }
-              // 同步资源（被掠夺后的）
-              npcPlanet.resources = { ...targetPlanet.resources }
-            }
-          }
-        }
-
-        if (attackResult.moon) {
-          gameStore.player.planets.push(attackResult.moon)
-        }
-        if (attackResult.debrisField) {
-          // 将残骸场添加到游戏状态
-          universeStore.debrisFields[attackResult.debrisField.id] = attackResult.debrisField
-        }
-      }
-    } else if (mission.missionType === MissionType.Colonize) {
-      const colonizeResult = fleetLogic.processColonizeArrival(mission, targetPlanet, gameStore.player, t('planet.colonyPrefix'))
-      const newPlanet = colonizeResult.planet
-
-      // 更新成就统计 - 殖民
-      if (colonizeResult.success && newPlanet) {
-        gameLogic.trackMissionStats(gameStore.player, 'colonize')
-      }
-
-      // 生成失败原因消息
-      let failMessage = t('missionReports.colonizeFailed')
-      if (!colonizeResult.success && colonizeResult.failReason) {
-        if (colonizeResult.failReason === 'positionOccupied') {
-          failMessage = t('missionReports.colonizeFailedOccupied')
-        } else if (colonizeResult.failReason === 'maxColoniesReached') {
-          failMessage = t('missionReports.colonizeFailedMaxColonies')
-        }
-      }
-
-      // 生成殖民任务报告
-      if (!gameStore.player.missionReports) {
-        gameStore.player.missionReports = []
-      }
-      gameStore.player.missionReports.push({
-        id: `mission-report-${mission.id}`,
-        timestamp: Date.now(),
-        missionType: MissionType.Colonize,
-        originPlanetId: mission.originPlanetId,
-        originPlanetName,
-        targetPosition: mission.targetPosition,
-        targetPlanetId: newPlanet?.id,
-        targetPlanetName: newPlanet?.name,
-        success: colonizeResult.success,
-        message: colonizeResult.success ? t('missionReports.colonizeSuccess') : failMessage,
-        details: newPlanet
-          ? {
-              newPlanetId: newPlanet.id,
-              newPlanetName: newPlanet.name
-            }
-          : { failReason: colonizeResult.failReason },
-        read: false
-      })
-      if (newPlanet) {
-        gameStore.player.planets.push(newPlanet)
-      }
-    } else if (mission.missionType === MissionType.Spy) {
-      const spyResult = fleetLogic.processSpyArrival(mission, targetPlanet, gameStore.player, null, npcStore.npcs)
-      if (spyResult.success && spyResult.report) {
-        gameStore.player.spyReports.push(spyResult.report)
-        // 更新成就统计 - 侦查
-        gameLogic.trackMissionStats(gameStore.player, 'spy')
-      }
-
-      // 生成侦查任务报告（即使失败也生成）
-      if (!gameStore.player.missionReports) {
-        gameStore.player.missionReports = []
-      }
-
-      let spyFailMessage = t('missionReports.spyFailed')
-      if (!spyResult.success && spyResult.failReason) {
-        if (spyResult.failReason === 'targetNotFound') {
-          spyFailMessage = t('missionReports.spyFailedTargetNotFound')
-        }
-      }
-
-      gameStore.player.missionReports.push({
-        id: `mission-report-${mission.id}`,
-        timestamp: Date.now(),
-        missionType: MissionType.Spy,
-        originPlanetId: mission.originPlanetId,
-        originPlanetName,
-        targetPosition: mission.targetPosition,
-        targetPlanetId: targetPlanet?.id,
-        targetPlanetName:
-          targetPlanet?.name || `[${mission.targetPosition.galaxy}:${mission.targetPosition.system}:${mission.targetPosition.position}]`,
-        success: spyResult.success,
-        message: spyResult.success ? t('missionReports.spySuccess') : spyFailMessage,
-        details: spyResult.success ? { spyReportId: spyResult.report?.id } : { failReason: spyResult.failReason },
-        read: false
-      })
-    } else if (mission.missionType === MissionType.Deploy) {
-      const deployed = fleetLogic.processDeployArrival(mission, targetPlanet, gameStore.player.id, gameStore.player.technologies)
-
-      // 更新成就统计 - 部署
-      if (deployed.success) {
-        gameLogic.trackMissionStats(gameStore.player, 'deploy')
-      }
-
-      // 生成失败原因消息
-      let deployFailMessage = t('missionReports.deployFailed')
-      if (!deployed.success && deployed.failReason) {
-        if (deployed.failReason === 'targetNotFound') {
-          deployFailMessage = t('missionReports.deployFailedTargetNotFound')
-        } else if (deployed.failReason === 'notOwnPlanet') {
-          deployFailMessage = t('missionReports.deployFailedNotOwnPlanet')
-        }
-      }
-
-      // 生成部署任务报告
-      if (!gameStore.player.missionReports) {
-        gameStore.player.missionReports = []
-      }
-      gameStore.player.missionReports.push({
-        id: `mission-report-${mission.id}`,
-        timestamp: Date.now(),
-        missionType: MissionType.Deploy,
-        originPlanetId: mission.originPlanetId,
-        originPlanetName,
-        targetPosition: mission.targetPosition,
-        targetPlanetId: targetPlanet?.id,
-        targetPlanetName:
-          targetPlanet?.name || `[${mission.targetPosition.galaxy}:${mission.targetPosition.system}:${mission.targetPosition.position}]`,
-        success: deployed.success,
-        message: deployed.success ? t('missionReports.deploySuccess') : deployFailMessage,
-        details: {
-          deployedFleet: mission.fleet,
-          failReason: deployed.failReason
-        },
-        read: false
-      })
-      if (deployed.success && !deployed.overflow) {
-        const missionIndex = gameStore.player.fleetMissions.indexOf(mission)
-        if (missionIndex > -1) gameStore.player.fleetMissions.splice(missionIndex, 1)
-        return
-      }
-    } else if (mission.missionType === MissionType.Recycle) {
-      // 处理回收任务
-      const debrisId = `debris_${mission.targetPosition.galaxy}_${mission.targetPosition.system}_${mission.targetPosition.position}`
-      const debrisField = universeStore.debrisFields[debrisId]
-      const recycleResult = fleetLogic.processRecycleArrival(mission, debrisField)
-
-      // 更新成就统计 - 回收（无论是否有残骸都算飞行任务，但只有成功回收才计入回收资源量）
-      const totalRecycled =
-        recycleResult.success && recycleResult.collectedResources
-          ? recycleResult.collectedResources.metal + recycleResult.collectedResources.crystal
-          : 0
-      gameLogic.trackMissionStats(gameStore.player, 'recycle', { resourcesAmount: totalRecycled })
-
-      // 生成失败原因消息
-      let recycleFailMessage = t('missionReports.recycleFailed')
-      if (!recycleResult.success && recycleResult.failReason) {
-        if (recycleResult.failReason === 'noDebrisField') {
-          recycleFailMessage = t('missionReports.recycleFailedNoDebris')
-        } else if (recycleResult.failReason === 'debrisEmpty') {
-          recycleFailMessage = t('missionReports.recycleFailedDebrisEmpty')
-        }
-      }
-
-      // 生成回收任务报告
-      if (!gameStore.player.missionReports) {
-        gameStore.player.missionReports = []
-      }
-      gameStore.player.missionReports.push({
-        id: `mission-report-${mission.id}`,
-        timestamp: Date.now(),
-        missionType: MissionType.Recycle,
-        originPlanetId: mission.originPlanetId,
-        originPlanetName,
-        targetPosition: mission.targetPosition,
-        success: recycleResult.success,
-        message: recycleResult.success ? t('missionReports.recycleSuccess') : recycleFailMessage,
-        details: recycleResult.success
-          ? {
-              recycledResources: recycleResult.collectedResources,
-              remainingDebris: recycleResult.remainingDebris || undefined
-            }
-          : { failReason: recycleResult.failReason },
-        read: false
-      })
-
-      if (recycleResult.success && recycleResult.collectedResources && debrisField) {
-        if (recycleResult.remainingDebris && (recycleResult.remainingDebris.metal > 0 || recycleResult.remainingDebris.crystal > 0)) {
-          // 更新残骸场
-          universeStore.debrisFields[debrisId] = {
-            id: debrisField.id,
-            position: debrisField.position,
-            resources: recycleResult.remainingDebris,
-            createdAt: debrisField.createdAt,
-            expiresAt: debrisField.expiresAt
-          }
-        } else {
-          // 残骸场已被完全收集，删除
-          delete universeStore.debrisFields[debrisId]
-        }
-      }
-    } else if (mission.missionType === MissionType.Destroy) {
-      // 处理行星毁灭任务（需要先战斗，再计算毁灭概率）
-      const destroyResult = await fleetLogic.processDestroyArrival(mission, targetPlanet, gameStore.player, null, gameStore.player.planets)
-
-      // 处理战斗报告（如果发生了战斗）
-      if (destroyResult.battleResult) {
-        gameStore.player.battleReports.push(destroyResult.battleResult)
-
-        // 处理战斗对NPC的影响
-        if (targetPlanet) {
-          const targetNpc = npcStore.npcs.find(npc => npc.planets.some(p => p.id === targetPlanet.id))
-          if (targetNpc) {
-            diplomaticLogic.handleAttackReputation(gameStore.player, targetNpc, destroyResult.battleResult, npcStore.npcs, gameStore.locale)
-
-            // 同步战斗损失到NPC的实际星球数据
-            const npcPlanet = targetNpc.planets.find(p => p.id === targetPlanet.id)
-            if (npcPlanet) {
-              Object.entries(destroyResult.battleResult.defenderLosses.fleet).forEach(([shipType, lost]) => {
-                npcPlanet.fleet[shipType as ShipType] = Math.max(0, (npcPlanet.fleet[shipType as ShipType] || 0) - lost)
-              })
-              npcPlanet.defense = { ...targetPlanet.defense }
-              npcPlanet.resources = { ...targetPlanet.resources }
-            }
-          }
-        }
-      }
-
-      // 处理新生成的月球
-      if (destroyResult.moon) {
-        gameStore.player.planets.push(destroyResult.moon)
-      }
-
-      // 处理残骸场
-      if (destroyResult.debrisField) {
-        universeStore.debrisFields[destroyResult.debrisField.id] = destroyResult.debrisField
-      }
-
-      // 更新成就统计 - 行星毁灭
-      if (destroyResult.success) {
-        gameLogic.trackMissionStats(gameStore.player, 'destroy')
-      }
-
-      // 生成失败原因消息
-      let destroyFailMessage = t('missionReports.destroyFailed')
-      if (!destroyResult.success && destroyResult.failReason) {
-        if (destroyResult.failReason === 'targetNotFound') {
-          destroyFailMessage = t('missionReports.destroyFailedTargetNotFound')
-        } else if (destroyResult.failReason === 'ownPlanet') {
-          destroyFailMessage = t('missionReports.destroyFailedOwnPlanet')
-        } else if (destroyResult.failReason === 'noDeathstar') {
-          destroyFailMessage = t('missionReports.destroyFailedNoDeathstar')
-        } else if (destroyResult.failReason === 'chanceFailed') {
-          destroyFailMessage = t('missionReports.destroyFailedChance', { chance: destroyResult.destructionChance.toFixed(1) })
-        }
-      }
-
-      // 生成毁灭任务报告
-      if (!gameStore.player.missionReports) {
-        gameStore.player.missionReports = []
-      }
-      gameStore.player.missionReports.push({
-        id: `mission-report-${mission.id}`,
-        timestamp: Date.now(),
-        missionType: MissionType.Destroy,
-        originPlanetId: mission.originPlanetId,
-        originPlanetName,
-        targetPosition: mission.targetPosition,
-        targetPlanetId: targetPlanet?.id,
-        targetPlanetName: targetPlanet?.name,
-        success: destroyResult.success,
-        message: destroyResult.success ? t('missionReports.destroySuccess') : destroyFailMessage,
-        details: destroyResult.success
-          ? {
-              destroyedPlanetName:
-                targetPlanet?.name ||
-                `[${mission.targetPosition.galaxy}:${mission.targetPosition.system}:${mission.targetPosition.position}]`,
-              hadBattle: !!destroyResult.battleResult
-            }
-          : {
-              failReason: destroyResult.failReason,
-              destructionChance: destroyResult.destructionChance,
-              deathstarsLost: destroyResult.deathstarsLost,
-              hadBattle: !!destroyResult.battleResult
-            },
-        read: false
-      })
-
-      if (destroyResult.success && destroyResult.planetId) {
-        // 星球被摧毁
-
-        // 处理外交关系（如果目标是NPC星球）
-        if (targetPlanet && targetPlanet.ownerId) {
-          const planetOwner = npcStore.npcs.find(npc => npc.id === targetPlanet.ownerId)
-          if (planetOwner) {
-            diplomaticLogic.handlePlanetDestructionReputation(gameStore.player, targetPlanet, planetOwner, npcStore.npcs, gameStore.locale)
-
-            // 从NPC的星球列表中移除被摧毁的星球
-            const npcPlanetIndex = planetOwner.planets.findIndex(p => p.id === destroyResult.planetId)
-            if (npcPlanetIndex > -1) {
-              planetOwner.planets.splice(npcPlanetIndex, 1)
-            }
-
-            // 检查并处理被消灭的NPC（所有星球都被摧毁的NPC）
-            const eliminatedNpcIds = diplomaticLogic.checkAndHandleEliminatedNPCs(npcStore.npcs, gameStore.player, gameStore.locale)
-
-            // 从npcStore中移除被消灭的NPC
-            if (eliminatedNpcIds.length > 0) {
-              npcStore.npcs = npcStore.npcs.filter(npc => !eliminatedNpcIds.includes(npc.id))
-            }
-          }
-        }
-
-        // 从玩家星球列表中移除（如果是玩家的星球）
-        const planetIndex = gameStore.player.planets.findIndex(p => p.id === destroyResult.planetId)
-        if (planetIndex > -1) {
-          gameStore.player.planets.splice(planetIndex, 1)
-        } else {
-          // 不是玩家星球，从宇宙地图中移除
-          delete universeStore.planets[targetKey]
-        }
-
-        // 取消所有前往该位置的NPC任务（回收、攻击、侦查等）
-        const destroyedDebrisId = `debris_${mission.targetPosition.galaxy}_${mission.targetPosition.system}_${mission.targetPosition.position}`
-        npcStore.npcs.forEach(npc => {
-          if (npc.fleetMissions) {
-            // 找到需要取消的任务（前往已摧毁星球位置的outbound任务）
-            const missionsToCancel = npc.fleetMissions.filter(m => {
-              if (m.status !== 'outbound') return false
-              // 检查回收任务的残骸场ID
-              if (m.missionType === MissionType.Recycle && m.debrisFieldId === destroyedDebrisId) {
-                return true
-              }
-              // 检查其他任务的目标星球ID
-              if (m.targetPlanetId === destroyResult.planetId) {
-                return true
-              }
-              return false
-            })
-
-            // 将这些任务的舰队返回给NPC
-            missionsToCancel.forEach(m => {
-              const npcOriginPlanet = npc.planets.find(p => p.id === m.originPlanetId)
-              if (npcOriginPlanet) {
-                shipLogic.addFleet(npcOriginPlanet.fleet, m.fleet)
-              }
-            })
-
-            // 从任务列表中移除这些任务
-            npc.fleetMissions = npc.fleetMissions.filter(m => !missionsToCancel.includes(m))
-          }
-
-          // 清理关于被摧毁星球的侦查报告
-          if (npc.playerSpyReports && destroyResult.planetId && destroyResult.planetId in npc.playerSpyReports) {
-            delete npc.playerSpyReports[destroyResult.planetId]
-          }
-        })
-
-        // 同时删除该位置的残骸场（星球被摧毁后残骸场也消失）
-        delete universeStore.debrisFields[destroyedDebrisId]
-      }
-    } else if (mission.missionType === MissionType.Expedition) {
-      // 处理探险任务
-      const expeditionResult = fleetLogic.processExpeditionArrival(mission)
-
-      // 确保返回时间正确设置（兼容旧版本任务数据）
-      // 如果 returnTime 不存在或已过期，重新计算
+    if (gameStore.isPaused || isTicking) return
+    isTicking = true
+    try {
       const now = Date.now()
-      if (!mission.returnTime || mission.returnTime <= now) {
-        // 返回时间应该等于当前时间加上单程飞行时间
-        const flightDuration = mission.arrivalTime - mission.departureTime
-        mission.returnTime = now + flightDuration
-      }
-
-      // 更新成就统计 - 探险
-      const isSuccessful =
-        expeditionResult.eventType === 'resources' || expeditionResult.eventType === 'darkMatter' || expeditionResult.eventType === 'fleet'
-      gameLogic.trackMissionStats(gameStore.player, 'expedition', { successful: isSuccessful })
-
-      // 生成探险任务报告
-      if (!gameStore.player.missionReports) {
-        gameStore.player.missionReports = []
-      }
-
-      // 根据事件类型生成不同的报告消息
-      let reportMessage = ''
-      let reportDetails: Record<string, unknown> = {
-        // 保存探险区域信息
-        expeditionZone: mission.expeditionZone
-      }
-
-      switch (expeditionResult.eventType) {
-        case 'resources':
-          reportMessage = t('missionReports.expeditionResources')
-          reportDetails.foundResources = expeditionResult.resources
-          break
-        case 'darkMatter':
-          reportMessage = t('missionReports.expeditionDarkMatter')
-          reportDetails.foundResources = expeditionResult.resources
-          break
-        case 'fleet':
-          reportMessage = t('missionReports.expeditionFleet')
-          reportDetails.foundFleet = expeditionResult.fleet
-          break
-        case 'pirates':
-          reportMessage = expeditionResult.fleetLost
-            ? t('missionReports.expeditionPiratesAttack')
-            : t('missionReports.expeditionPiratesEscaped')
-          if (expeditionResult.fleetLost) reportDetails.fleetLost = expeditionResult.fleetLost
-          break
-        case 'aliens':
-          reportMessage = expeditionResult.fleetLost
-            ? t('missionReports.expeditionAliensAttack')
-            : t('missionReports.expeditionAliensEscaped')
-          if (expeditionResult.fleetLost) reportDetails.fleetLost = expeditionResult.fleetLost
-          break
-        default:
-          reportMessage = t('missionReports.expeditionNothing')
-      }
-
-      gameStore.player.missionReports.push({
-        id: `mission-report-${mission.id}`,
-        timestamp: Date.now(),
-        missionType: MissionType.Expedition,
-        originPlanetId: mission.originPlanetId,
-        originPlanetName,
-        targetPosition: mission.targetPosition,
-        success: expeditionResult.eventType !== 'nothing',
-        message: reportMessage,
-        details: reportDetails,
-        read: false
-      })
-    }
-
-    // 更新任务状态为返回中
-    // Deploy任务不需要返回（舰队已经留在目标星球）
-    if (mission.missionType !== MissionType.Deploy) {
-      mission.status = 'returning'
-      // 确保returnTime已设置（如果还没设置的话）
-      if (!mission.returnTime) {
-        const flightTime = mission.arrivalTime - mission.departureTime
-        mission.returnTime = Date.now() + flightTime
-      }
+      gameStore.gameTime = now
+      syncWorldFromStores()
+      await tick(world, engineContext, now, 1)
+      // 工厂已并入核心 tick；这里同步真实活跃时间，供离线结算判断
+      factoryStore.touchActivity()
+    } finally {
+      isTicking = false
     }
   }
 
-  const processMissionReturn = (mission: FleetMission) => {
-    const originPlanet = gameStore.player.planets.find(p => p.id === mission.originPlanetId)
-    if (!originPlanet) return
-    shipLogic.addFleet(originPlanet.fleet, mission.fleet)
-    resourceLogic.addResources(originPlanet.resources, mission.cargo)
-    const missionIndex = gameStore.player.fleetMissions.indexOf(mission)
-    if (missionIndex > -1) gameStore.player.fleetMissions.splice(missionIndex, 1)
-  }
-
-  // NPC任务处理
-  const processNPCMissionArrival = (npc: NPC, mission: FleetMission) => {
-    if (mission.missionType === MissionType.Recycle) {
-      // NPC回收任务到达
-      const debrisId = mission.debrisFieldId
-      if (!debrisId) {
-        console.warn('[NPC Mission] Recycle mission missing debrisFieldId')
-        mission.status = 'returning'
-        mission.returnTime = Date.now() + (mission.arrivalTime - mission.departureTime)
-        return
-      }
-
-      const debrisField = universeStore.debrisFields[debrisId]
-      const recycleResult = fleetLogic.processRecycleArrival(mission, debrisField)
-
-      if (recycleResult && debrisField && recycleResult.collectedResources) {
-        // 更新成就统计 - 被NPC回收残骸（如果残骸是玩家战斗产生的）
-        const totalRecycled = recycleResult.collectedResources.metal + recycleResult.collectedResources.crystal
-        if (totalRecycled > 0) {
-          gameLogic.trackDiplomacyStats(gameStore.player, 'debrisRecycledByNPC', { resourcesAmount: totalRecycled })
-        }
-
-        if (recycleResult.remainingDebris && (recycleResult.remainingDebris.metal > 0 || recycleResult.remainingDebris.crystal > 0)) {
-          // 更新残骸场
-          universeStore.debrisFields[debrisId] = {
-            id: debrisField.id,
-            position: debrisField.position,
-            resources: recycleResult.remainingDebris,
-            createdAt: debrisField.createdAt
-          }
-        } else {
-          // 残骸已被完全回收，从宇宙中删除
-          delete universeStore.debrisFields[debrisId]
-        }
-      }
-
-      // 移除即将到来的警告（回收任务已到达）
-      removeIncomingFleetAlertById(mission.id)
-
-      // 设置返回时间
-      mission.returnTime = Date.now() + (mission.arrivalTime - mission.departureTime)
-      return
-    }
-
-    // 找到目标星球
-    const targetKey = gameLogic.generatePositionKey(
-      mission.targetPosition.galaxy,
-      mission.targetPosition.system,
-      mission.targetPosition.position
-    )
-    const targetPlanet =
-      gameStore.player.planets.find(
-        p =>
-          p.position.galaxy === mission.targetPosition.galaxy &&
-          p.position.system === mission.targetPosition.system &&
-          p.position.position === mission.targetPosition.position
-      ) || universeStore.planets[targetKey]
-
-    if (!targetPlanet) {
-      console.warn('[NPC Mission] Target planet not found')
-      return
-    }
-
-    if (mission.missionType === MissionType.Spy) {
-      // NPC侦查到达
-      const { spiedNotification, spyReport } = npcBehaviorLogic.processNPCSpyArrival(npc, mission, targetPlanet, gameStore.player)
-
-      // 更新成就统计 - 被NPC侦查
-      gameLogic.trackDiplomacyStats(gameStore.player, 'spiedByNPC')
-
-      // 保存侦查报告到NPC（用于后续攻击决策）
-      if (!npc.playerSpyReports) {
-        npc.playerSpyReports = {}
-      }
-      npc.playerSpyReports[targetPlanet.id] = spyReport
-
-      // 添加被侦查通知给玩家
-      if (!gameStore.player.spiedNotifications) {
-        gameStore.player.spiedNotifications = []
-      }
-      gameStore.player.spiedNotifications.push(spiedNotification)
-
-      // 移除即将到来的警告（侦查已到达）
-      removeIncomingFleetAlertById(mission.id)
-    } else if (mission.missionType === MissionType.Attack) {
-      // NPC攻击到达 - 使用专门的NPC攻击处理逻辑
-      fleetLogic.processNPCAttackArrival(npc, mission, targetPlanet, gameStore.player, gameStore.player.planets).then(attackResult => {
-        if (attackResult) {
-          // 更新成就统计 - 被NPC攻击 + 防御统计
-          gameLogic.trackDiplomacyStats(gameStore.player, 'attackedByNPC')
-          const debrisValue = attackResult.debrisField
-            ? attackResult.debrisField.resources.metal + attackResult.debrisField.resources.crystal
-            : 0
-          const won = attackResult.battleResult.winner === 'defender'
-          gameLogic.trackDefenseStats(gameStore.player, attackResult.battleResult, won, debrisValue)
-
-          // 添加战斗报告给玩家
-          gameStore.player.battleReports.push(attackResult.battleResult)
-
-          // 如果生成月球，添加到玩家星球列表
-          if (attackResult.moon) {
-            gameStore.player.planets.push(attackResult.moon)
-          }
-
-          // 如果生成残骸场，添加到宇宙残骸场列表
-          if (attackResult.debrisField) {
-            const existingDebris = universeStore.debrisFields[attackResult.debrisField.id]
-            if (existingDebris) {
-              // 累加残骸资源
-              universeStore.debrisFields[attackResult.debrisField.id] = {
-                ...existingDebris,
-                resources: {
-                  metal: existingDebris.resources.metal + attackResult.debrisField.resources.metal,
-                  crystal: existingDebris.resources.crystal + attackResult.debrisField.resources.crystal
-                }
-              }
-            } else {
-              // 新残骸场
-              universeStore.debrisFields[attackResult.debrisField.id] = attackResult.debrisField
-            }
-          }
-        }
-
-        // 移除即将到来的警告（攻击已到达）
-        removeIncomingFleetAlertById(mission.id)
-      })
-    }
-  }
-
-  const processNPCMissionReturn = (npc: NPC, mission: FleetMission) => {
-    // 找到NPC的起始星球
-    const originPlanet = npc.planets.find(p => p.id === mission.originPlanetId)
-    if (!originPlanet) return
-
-    // 返还舰队
-    shipLogic.addFleet(originPlanet.fleet, mission.fleet)
-
-    // 如果携带掠夺资源，给NPC添加资源
-    if (mission.cargo) {
-      originPlanet.resources.metal += mission.cargo.metal
-      originPlanet.resources.crystal += mission.cargo.crystal
-      originPlanet.resources.deuterium += mission.cargo.deuterium
-    }
-
-    // 从NPC任务列表中移除
-    if (npc.fleetMissions) {
-      const missionIndex = npc.fleetMissions.indexOf(mission)
-      if (missionIndex > -1) {
-        npc.fleetMissions.splice(missionIndex, 1)
-      }
-    }
-  }
-
-  // 处理导弹攻击到达
-  const processMissileAttackArrival = async (missileAttack: MissileAttack) => {
-    // 动态导入导弹逻辑
-    const missileLogic = await import('@/logic/missileLogic')
-
-    // 找到目标星球
-    const targetKey = gameLogic.generatePositionKey(
-      missileAttack.targetPosition.galaxy,
-      missileAttack.targetPosition.system,
-      missileAttack.targetPosition.position
-    )
-    const targetPlanet =
-      gameStore.player.planets.find(
-        p =>
-          p.position.galaxy === missileAttack.targetPosition.galaxy &&
-          p.position.system === missileAttack.targetPosition.system &&
-          p.position.position === missileAttack.targetPosition.position
-      ) || universeStore.planets[targetKey]
-
-    // 如果目标星球不存在，导弹失败
-    if (!targetPlanet) {
-      missileAttack.status = 'arrived'
-      // 生成失败报告
-      if (!gameStore.player.missionReports) {
-        gameStore.player.missionReports = []
-      }
-      gameStore.player.missionReports.push({
-        id: `missile-report-${missileAttack.id}`,
-        timestamp: Date.now(),
-        missionType: MissionType.MissileAttack,
-        originPlanetId: missileAttack.originPlanetId,
-        originPlanetName: gameStore.player.planets.find(p => p.id === missileAttack.originPlanetId)?.name || t('fleetView.unknownPlanet'),
-        targetPosition: missileAttack.targetPosition,
-        targetPlanetId: undefined,
-        targetPlanetName: `[${missileAttack.targetPosition.galaxy}:${missileAttack.targetPosition.system}:${missileAttack.targetPosition.position}]`,
-        success: false,
-        message: t('missionReports.missileAttackFailed'),
-        details: {
-          missileCount: missileAttack.missileCount,
-          missileHits: 0,
-          missileIntercepted: 0,
-          defenseLosses: {}
-        },
-        read: false
-      })
-      return
-    }
-
-    // 计算导弹攻击结果
-    const impactResult = missileLogic.calculateMissileImpact(missileAttack.missileCount, targetPlanet)
-
-    // 应用损失到目标星球
-    missileLogic.applyMissileAttackResult(targetPlanet, impactResult.defenseLosses)
-
-    // 如果目标是NPC的星球，同步损失到NPC实际数据并扣除外交好感度
-    if (targetPlanet.ownerId && targetPlanet.ownerId !== gameStore.player.id) {
-      const targetNpc = npcStore.npcs.find(npc => npc.id === targetPlanet.ownerId)
-      if (targetNpc) {
-        // 同步防御损失到NPC的实际星球数据
-        const npcPlanet = targetNpc.planets.find(p => p.id === targetPlanet.id)
-        if (npcPlanet) {
-          missileLogic.applyMissileAttackResult(npcPlanet, impactResult.defenseLosses)
-        }
-
-        // 导弹攻击扣除好感度
-        const { REPUTATION_CHANGES } = DIPLOMATIC_CONFIG
-        const reputationLoss = REPUTATION_CHANGES.ATTACK / 2 // 导弹攻击的好感度惩罚是普通攻击的一半
-
-        // 更新NPC对玩家的关系（统一使用 npc.relations 作为唯一数据源）
-        if (!targetNpc.relations) {
-          targetNpc.relations = {}
-        }
-        const npcRelation = diplomaticLogic.getOrCreateRelation(targetNpc.relations, targetNpc.id, gameStore.player.id)
-        targetNpc.relations[gameStore.player.id] = diplomaticLogic.updateReputation(
-          npcRelation,
-          reputationLoss,
-          DiplomaticEventType.Attack,
-          t('diplomacy.reports.wasAttackedByMissile')
-        )
-      }
-    }
-
-    // 标记导弹攻击为已到达
-    missileAttack.status = 'arrived'
-
-    // 生成导弹攻击报告
-    if (!gameStore.player.missionReports) {
-      gameStore.player.missionReports = []
-    }
-    const reportMessage =
-      impactResult.missileHits > 0
-        ? `${t('missionReports.missileAttackSuccess')}: ${impactResult.missileHits} ${t('missionReports.hits')}`
-        : t('missionReports.missileAttackIntercepted')
-
-    gameStore.player.missionReports.push({
-      id: `missile-report-${missileAttack.id}`,
-      timestamp: Date.now(),
-      missionType: MissionType.MissileAttack,
-      originPlanetId: missileAttack.originPlanetId,
-      originPlanetName: gameStore.player.planets.find(p => p.id === missileAttack.originPlanetId)?.name || t('fleetView.unknownPlanet'),
-      targetPosition: missileAttack.targetPosition,
-      targetPlanetId: targetPlanet.id,
-      targetPlanetName: targetPlanet.name,
-      success: true,
-      message: reportMessage,
-      details: {
-        missileCount: missileAttack.missileCount,
-        missileHits: impactResult.missileHits,
-        missileIntercepted: impactResult.missileIntercepted,
-        defenseLosses: impactResult.defenseLosses
-      },
-      read: false
-    })
-  }
-
-  // 打开敌方警报面板
-  const openEnemyAlertPanel = () => {
-    enemyAlertNotificationsRef.value?.open()
-  }
-
-  const removeIncomingFleetAlertById = (missionId: string) => {
-    if (!gameStore.player.incomingFleetAlerts) return
-    const index = gameStore.player.incomingFleetAlerts.findIndex(a => a.id === missionId)
-    if (index > -1) {
-      gameStore.player.incomingFleetAlerts.splice(index, 1)
-    }
-  }
-
-  /**
-   * 同步NPC星球数据到universeStore
-   * 解决npcStore和universeStore数据不同步的问题
-   */
-  const syncNPCPlanetToUniverse = (npc: any) => {
-    npc.planets.forEach((npcPlanet: any) => {
-      const planetKey = gameLogic.generatePositionKey(npcPlanet.position.galaxy, npcPlanet.position.system, npcPlanet.position.position)
-      const universePlanet = universeStore.planets[planetKey]
-      if (universePlanet) {
-        // 同步所有关键数据
-        universePlanet.resources = { ...npcPlanet.resources }
-        universePlanet.buildings = { ...npcPlanet.buildings }
-        universePlanet.fleet = { ...npcPlanet.fleet }
-        universePlanet.defense = { ...npcPlanet.defense }
-      }
-    })
-  }
-
-  const updateNPCGrowth = (deltaSeconds: number) => {
-    // 累积时间
-    npcUpdateCounter.value += deltaSeconds
-
-    // 只在达到更新间隔时才执行
-    if (npcUpdateCounter.value < NPC_UPDATE_INTERVAL) {
-      return
-    }
-
-    // 获取所有星球
-    const allPlanets = Object.values(universeStore.planets)
-
-    // 如果NPC store为空，从星球数据中初始化NPC
-    if (npcStore.npcs.length === 0) {
-      const npcMap = new Map<string, any>()
-
-      allPlanets.forEach(planet => {
-        // 跳过玩家的星球
-        if (planet.ownerId === gameStore.player.id || !planet.ownerId) return
-
-        // 这是NPC的星球
-        if (!npcMap.has(planet.ownerId)) {
-          // 为每个NPC设置随机的初始冷却时间，避免所有NPC同时行动
-          const now = Date.now()
-          const randomSpyOffset = Math.random() * 240 * 1000 // 0-4分钟的随机延迟
-          const randomAttackOffset = Math.random() * 480 * 1000 // 0-8分钟的随机延迟
-
-          // 初始化NPC与玩家的中立关系
-          const initialRelations: Record<string, any> = {}
-          initialRelations[gameStore.player.id] = {
-            fromId: planet.ownerId,
-            toId: gameStore.player.id,
-            reputation: 0,
-            status: 'neutral' as const,
-            lastUpdated: now,
-            history: []
-          }
-
-          npcMap.set(planet.ownerId, {
-            id: planet.ownerId,
-            name: generateNPCName(planet.ownerId, gameStore.locale),
-            planets: [],
-            technologies: {}, // 初始化空科技树
-            difficulty: 'medium' as const, // 默认中等难度
-            relations: initialRelations, // 外交关系（默认与玩家中立）
-            allies: [], // 盟友列表
-            enemies: [], // 敌人列表
-            lastSpyTime: now - randomSpyOffset, // 设置随机的上次侦查时间
-            lastAttackTime: now - randomAttackOffset, // 设置随机的上次攻击时间
-            fleetMissions: [], // 舰队任务
-            playerSpyReports: {} // 对玩家的侦查报告
-          })
-        }
-
-        npcMap.get(planet.ownerId)!.planets.push(planet)
-      })
-
-      // 保存到store
-      npcStore.npcs = Array.from(npcMap.values())
-
-      // 如果有NPC，基于距离初始化NPC实力
-      if (npcStore.npcs.length > 0) {
-        // 获取玩家母星（第一个非月球星球）
-        const homeworld = gameStore.player.planets.find(p => !p.isMoon)
-
-        if (homeworld) {
-          npcStore.npcs.forEach(npc => {
-            // 基于距离初始化NPC实力
-            npcGrowthLogic.initializeNPCByDistance(npc, homeworld.position)
-            // 同步NPC星球数据到universeStore
-            syncNPCPlanetToUniverse(npc)
-          })
-        }
-
-        // 初始化NPC之间的外交关系（盟友/敌人）
-        npcGrowthLogic.initializeNPCDiplomacy(npcStore.npcs)
-      }
-    }
-
-    // 确保所有NPC都有间谍探测器（修复旧版本保存的数据）
-    if (npcStore.npcs.length > 0) {
-      npcGrowthLogic.ensureNPCSpyProbes(npcStore.npcs)
-    }
-
-    // 确保所有NPC都有AI类型（修复旧版本保存的数据）
-    if (npcStore.npcs.length > 0) {
-      npcGrowthLogic.ensureAllNPCsAIType(npcStore.npcs)
-    }
-
-    // 确保所有NPC都与玩家建立了关系（修复旧版本保存的数据）
-    if (npcStore.npcs.length > 0) {
-      const now = Date.now()
-      // 获取玩家母星（用于计算距离）
-      const homeworld = gameStore.player.planets.find(p => !p.isMoon)
-
-      npcStore.npcs.forEach(npc => {
-        if (!npc.relations) {
-          npc.relations = {}
-        }
-        // 如果NPC没有与玩家的关系，建立中立关系
-        if (!npc.relations[gameStore.player.id]) {
-          npc.relations[gameStore.player.id] = {
-            fromId: npc.id,
-            toId: gameStore.player.id,
-            reputation: 0,
-            status: 'neutral' as const,
-            lastUpdated: now,
-            history: []
-          }
-        }
-
-        // 迁移旧存档：如果NPC没有距离数据，计算并设置
-        if (homeworld && npc.distanceToHomeworld === undefined) {
-          const npcPlanet = npc.planets[0]
-          if (npcPlanet) {
-            npc.distanceToHomeworld = npcGrowthLogic.calculateDistanceToHomeworld(npcPlanet.position, homeworld.position)
-            npc.difficultyLevel = npcGrowthLogic.calculateDifficultyLevel(npc.distanceToHomeworld)
-            // 重新初始化NPC实力以匹配新的距离难度系统
-            npcGrowthLogic.initializeNPCByDistance(npc, homeworld.position)
-            // 同步NPC星球数据到universeStore
-            syncNPCPlanetToUniverse(npc)
-          }
-        }
-      })
-    }
-
-    // 如果没有NPC，直接返回
-    if (npcStore.npcs.length === 0) {
-      npcUpdateCounter.value = 0
-      return
-    }
-
-    // 获取玩家母星用于距离计算
-    const homeworldForGrowth = gameStore.player.planets.find(p => !p.isMoon)
-
-    // 使用累积的时间更新每个NPC（基于距离的成长系统）
-    npcStore.npcs.forEach(npc => {
-      if (homeworldForGrowth) {
-        npcGrowthLogic.updateNPCGrowthByDistance(npc, homeworldForGrowth.position, npcUpdateCounter.value, gameStore.gameSpeed)
-        // 同步NPC星球数据到universeStore（确保侦查报告显示正确数据）
-        syncNPCPlanetToUniverse(npc)
-      }
-    })
-
-    // 重置计数器
-    npcUpdateCounter.value = 0
-  }
-
-  const updateNPCBehavior = (deltaSeconds: number) => {
-    // 累积时间
-    npcBehaviorCounter.value += deltaSeconds
-
-    // 只在达到更新间隔时才执行
-    if (npcBehaviorCounter.value < NPC_BEHAVIOR_INTERVAL) {
-      return
-    }
-
-    // 如果没有NPC，直接返回
-    if (npcStore.npcs.length === 0) {
-      npcBehaviorCounter.value = 0
-      return
-    }
-
-    const now = Date.now()
-    // 合并玩家星球和NPC星球到allPlanets（NPC需要能够侦查和攻击玩家星球）
-    const allPlanets = [...gameStore.player.planets, ...Object.values(universeStore.planets)]
-
-    // 计算当前所有正在进行的侦查和攻击任务数量
-    let activeSpyMissions = 0
-    let activeAttackMissions = 0
-    npcStore.npcs.forEach(npc => {
-      if (npc.fleetMissions) {
-        npc.fleetMissions.forEach(mission => {
-          if (mission.status === 'outbound') {
-            if (mission.missionType === 'spy') {
-              activeSpyMissions++
-            } else if (mission.missionType === 'attack') {
-              activeAttackMissions++
-            }
-          }
-        })
-      }
-    })
-
-    // 获取并发限制配置
-    const config = npcBehaviorLogic.calculateDynamicBehavior(gameStore.player.points)
-
-    // 更新每个NPC的行为（随机顺序，避免总是优先处理同一批NPC）
-    const shuffledNpcs = [...npcStore.npcs].sort(() => Math.random() - 0.5)
-    shuffledNpcs.forEach(npc => {
-      // 在更新前检查当前并发数，如果已达上限则跳过该NPC
-      npcBehaviorLogic.updateNPCBehaviorWithLimit(npc, gameStore.player, allPlanets, universeStore.debrisFields, now, {
-        activeSpyMissions,
-        activeAttackMissions,
-        config
-      })
-
-      // 重新计算当前并发数（因为可能新增了任务）
-      activeSpyMissions = 0
-      activeAttackMissions = 0
-      npcStore.npcs.forEach(n => {
-        if (n.fleetMissions) {
-          n.fleetMissions.forEach(mission => {
-            if (mission.status === 'outbound') {
-              if (mission.missionType === 'spy') activeSpyMissions++
-              else if (mission.missionType === 'attack') activeAttackMissions++
-            }
-          })
-        }
-      })
-
-      // 处理增强NPC行为（中立和友好NPC的特殊行为）
-      const relation = npc.relations?.[gameStore.player.id]
-      if (relation?.status === 'neutral') {
-        const neutralResult = npcBehaviorLogic.updateNeutralNPCBehavior(npc, npcStore.npcs, gameStore.player, now)
-
-        // 处理贸易提议
-        if (neutralResult.tradeOffer) {
-          npcBehaviorLogic.addTradeOffer(gameStore.player, neutralResult.tradeOffer, now)
-          toast.info(t('npcBehavior.tradeOfferReceived'), {
-            description: t('npcBehavior.tradeOfferDesc', { npcName: neutralResult.tradeOffer.npcName })
-          })
-        }
-
-        // 处理态度摇摆
-        if (neutralResult.swingDirection) {
-          if (!gameStore.player.attitudeChangeNotifications) {
-            gameStore.player.attitudeChangeNotifications = []
-          }
-          gameStore.player.attitudeChangeNotifications.push({
-            id: `attitude_${Date.now()}_${npc.id}`,
-            timestamp: now,
-            npcId: npc.id,
-            npcName: npc.name,
-            previousStatus: 'neutral',
-            newStatus: neutralResult.swingDirection,
-            reason: 'attitude_swing',
-            read: false
-          })
-          const statusKey = neutralResult.swingDirection === 'friendly' ? 'npcBehavior.becameFriendly' : 'npcBehavior.becameHostile'
-          toast.info(t('npcBehavior.attitudeChanged'), {
-            description: t(statusKey, { npcName: npc.name })
-          })
-        }
-      } else if (relation?.status === 'friendly') {
-        const friendlyResult = npcBehaviorLogic.updateFriendlyNPCBehavior(npc, npcStore.npcs, gameStore.player, now)
-
-        // 处理情报报告
-        if (friendlyResult.intelReport) {
-          if (!gameStore.player.intelReports) {
-            gameStore.player.intelReports = []
-          }
-          gameStore.player.intelReports.push(friendlyResult.intelReport)
-          toast.info(t('npcBehavior.intelReceived'), {
-            description: t('npcBehavior.intelReceivedDesc', { npcName: friendlyResult.intelReport.fromNpcName })
-          })
-        }
-
-        // 处理联合攻击邀请
-        if (friendlyResult.jointAttackInvite) {
-          if (!gameStore.player.jointAttackInvites) {
-            gameStore.player.jointAttackInvites = []
-          }
-          gameStore.player.jointAttackInvites.push(friendlyResult.jointAttackInvite)
-          toast.info(t('npcBehavior.jointAttackInvite'), {
-            description: t('npcBehavior.jointAttackInviteDesc', { npcName: friendlyResult.jointAttackInvite.fromNpcName })
-          })
-        }
-
-        // 处理资源援助
-        if (friendlyResult.aidProvided) {
-          if (!gameStore.player.aidNotifications) {
-            gameStore.player.aidNotifications = []
-          }
-          gameStore.player.aidNotifications.push({
-            id: `aid_${Date.now()}_${npc.id}`,
-            timestamp: now,
-            npcId: npc.id,
-            npcName: npc.name,
-            aidResources: friendlyResult.aidProvided,
-            read: false
-          })
-          const totalAid = friendlyResult.aidProvided.metal + friendlyResult.aidProvided.crystal + friendlyResult.aidProvided.deuterium
-          toast.success(t('npcBehavior.aidReceived'), {
-            description: t('npcBehavior.aidReceivedDesc', { npcName: npc.name, amount: totalAid.toLocaleString() })
-          })
-        }
-      }
-    })
-
-    npcBehaviorCounter.value = 0
-  }
-
-  // 更新NPC关系统计（友好/敌对数量）
-  const updateNPCRelationStats = () => {
-    let friendlyCount = 0
-    let hostileCount = 0
-    const playerId = gameStore.player.id
-    npcStore.npcs.forEach(npc => {
-      const relation = npc.relations?.[playerId]
-      if (relation) {
-        const status = diplomaticLogic.calculateRelationStatus(relation.reputation)
-        if (status === 'friendly') {
-          friendlyCount++
-        } else if (status === 'hostile') {
-          hostileCount++
-        }
-      }
-    })
-    gameLogic.trackDiplomacyStats(gameStore.player, 'updateRelations', { friendlyCount, hostileCount })
-  }
-
-  // 检查成就解锁
-  const achievementCheckCounter = ref(0)
-  const ACHIEVEMENT_CHECK_INTERVAL = 5 // 每5秒检查一次成就
-
-  const checkAchievementUnlocks = () => {
-    achievementCheckCounter.value += 1
-
-    // 只在达到更新间隔时才执行
-    if (achievementCheckCounter.value < ACHIEVEMENT_CHECK_INTERVAL) {
-      return
-    }
-
-    // 更新NPC关系统计
-    updateNPCRelationStats()
-
-    // 检查并解锁成就
-    const unlocks = gameLogic.checkAndUnlockAchievements(gameStore.player)
-
-    // 显示成就解锁通知（奖励已在 checkAndUnlockAchievements 中应用）
-    unlocks.forEach(unlock => {
-      // 显示 toast 通知
-      const tierName = t(`achievements.tiers.${unlock.tier}`)
-      const achievementName = t(`achievements.names.${unlock.id}`)
-      toast.success(t('achievements.unlocked'), {
-        description: `${achievementName} (${tierName})`
-      })
-    })
-
-    achievementCheckCounter.value = 0
+  const handleVisibilityChange = () => {
+    if (document.visibilityState === 'visible' && !netStore.enabled) factoryStore.checkOffline()
   }
 
   // 启动游戏循环
@@ -2223,28 +764,6 @@
     }
   }
 
-  // 启动积分更新定时器（每10秒更新一次）
-  const startPointsUpdate = () => {
-    if (pointsUpdateInterval.value) {
-      clearInterval(pointsUpdateInterval.value)
-    }
-    pointsUpdateInterval.value = setInterval(() => {
-      if (!gameStore.isPaused) {
-        gameStore.player.points = publicLogic.calculatePlayerPoints(gameStore.player)
-      }
-    }, 10000) // 10秒更新一次
-  }
-
-  // 处理取消建造事件
-  const handleCancelBuildEvent = (event: CustomEvent) => {
-    handleCancelBuild(event.detail)
-  }
-
-  // 处理取消研究事件
-  const handleCancelResearchEvent = (event: CustomEvent) => {
-    handleCancelResearch(event.detail)
-  }
-
   // 科乐美秘籍：上上下下左左右右BA
   const setupKonamiCode = () => {
     const konamiCode = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowLeft', 'ArrowRight', 'ArrowRight', 'b', 'a']
@@ -2252,6 +771,8 @@
     const handleKeyDown = (event: KeyboardEvent) => {
       // 如果已经激活GM模式，直接返回
       if (gameStore.player.isGMEnabled) return
+      // 联机模式下禁用秘籍（调试后门不能出现在线上环境）
+      if (netStore.enabled) return
 
       const key = event.key.toLowerCase()
       // 检查是否匹配当前秘籍序列
@@ -2287,9 +808,17 @@
   const confirmRenamePlanet = () => {
     if (!renamingPlanetId.value || !newPlanetName.value.trim()) return
 
-    const targetPlanet = gameStore.player.planets.find(p => p.id === renamingPlanetId.value)
-    if (targetPlanet) {
-      targetPlanet.name = newPlanetName.value.trim()
+    // 必须走命令层：联机模式下直接改本地 store 会被服务端补丁覆盖
+    const result = dispatchCommand({
+      type: 'planet.rename',
+      planetId: renamingPlanetId.value,
+      name: newPlanetName.value.trim()
+    })
+    console.log('[rename] 提交结果', { online: netStore.isOnline, result })
+
+    if (!result.ok) {
+      toast.error(t(result.reason ?? 'errors.unknown'))
+      return
     }
 
     renameDialogOpen.value = false
@@ -2297,36 +826,16 @@
     newPlanetName.value = ''
   }
 
-  // 检查功能是否解锁
-  const isFeatureUnlocked = (path: string): boolean => {
-    const requirement = featureRequirements[path]
-    if (!requirement) {
-      return true
-    }
-    const currentLevel = planet.value?.buildings[requirement.building] || 0
-    return currentLevel >= requirement.level
-  }
-
-  // 切换到月球
-  const switchToMoon = () => {
-    if (moon.value) {
-      gameStore.currentPlanetId = moon.value.id
-      router.push('/')
-    }
-  }
-
-  // 切换回母星
-  const switchToParentPlanet = () => {
-    if (planet.value?.parentPlanetId) {
-      gameStore.currentPlanetId = planet.value.parentPlanetId
-      router.push('/')
-    }
-  }
-
   // 切换到指定星球
   const switchToPlanet = (planetId: string) => {
     gameStore.currentPlanetId = planetId
-    router.push('/')
+    router.push('/overview')
+  }
+
+  const navigateTo = (path: string): void => {
+    // 星系页是沉浸式全屏页面，点击入口时先收起菜单，再进入页面
+    if (path === '/galaxy') sidebarOpen.value = false
+    router.push(path)
   }
 
   // 切换侧边栏
@@ -2337,42 +846,6 @@
   // 处理侧边栏打开/关闭状态变化
   const handleSidebarOpenChange = (open: boolean) => {
     sidebarOpen.value = open
-  }
-
-  // 取消建造
-  const handleCancelBuild = (queueId: string) => {
-    confirmDialogTitle.value = t('queue.cancelBuild')
-    confirmDialogMessage.value = t('queue.confirmCancel')
-    confirmDialogAction.value = () => {
-      if (!gameStore.currentPlanet) return false
-      const { item, index } = buildingValidation.findQueueItem(gameStore.currentPlanet.buildQueue, queueId)
-      if (!item) return false
-      if (item.type === 'building') {
-        const refund = buildingValidation.cancelBuildingUpgrade(gameStore.currentPlanet, item)
-        resourceLogic.addResources(gameStore.currentPlanet.resources, refund)
-      }
-      gameStore.currentPlanet.buildQueue.splice(index, 1)
-      return true
-    }
-    confirmDialogOpen.value = true
-  }
-
-  // 取消研究
-  const handleCancelResearch = (queueId: string) => {
-    confirmDialogTitle.value = t('queue.cancelResearch')
-    confirmDialogMessage.value = t('queue.confirmCancel')
-    confirmDialogAction.value = () => {
-      if (!gameStore.currentPlanet) return false
-      const { item, index } = buildingValidation.findQueueItem(gameStore.player.researchQueue, queueId)
-      if (!item) return false
-      if (item.type === 'technology') {
-        const refund = researchValidation.cancelTechnologyResearch(item)
-        resourceLogic.addResources(gameStore.currentPlanet.resources, refund)
-      }
-      gameStore.player.researchQueue.splice(index, 1)
-      return true
-    }
-    confirmDialogOpen.value = true
   }
 
   // 监听暂停状态变化
@@ -2390,125 +863,40 @@
   // 初始化游戏
   onMounted(async () => {
     try {
-      // 如果是首次访问（没有星球数据），使用浏览器语言自动检测
-      const isFirstVisit = gameStore.player.planets.length === 0
-      if (isFirstVisit) {
-        gameStore.locale = detectBrowserLocale()
+      // 目前只维护简体中文
+      gameStore.locale = 'zh-CN'
+
+      // 联机模式：由服务器下发世界状态，跳过单机初始化（避免覆盖服务器数据）
+      const online = netStore.init()
+      if (!online) {
+        await initGame()
       }
-      await initGame()
-      // 启动游戏循环
+
+      // 单机模式启动前检查离线时长；联机模式由服务端统一快进
+      if (!netStore.enabled) factoryStore.checkOffline()
+      document.addEventListener('visibilitychange', handleVisibilityChange)
+
+      // 启动游戏循环（联机模式下只更新时间戳，不推进世界）
       startGameLoop()
-      // 启动积分更新定时器
-      startPointsUpdate()
+      // 检测站点是否部署了新构建（版本号或构建时间变化）
+      appUpdate.start()
       // 启动科乐美秘籍监听
       konamiCleanup.value = setupKonamiCode()
-
-      // 添加队列取消事件监听
-      window.addEventListener('cancel-build', handleCancelBuildEvent as EventListener)
-      window.addEventListener('cancel-research', handleCancelResearchEvent as EventListener)
-
-      // 首次检查版本（被动检测）
-      const versionInfo = await checkLatestVersion(gameStore.player.lastVersionCheckTime || 0, (time: number) => {
-        gameStore.player.lastVersionCheckTime = time
-      })
-      if (versionInfo) {
-        updateInfo.value = versionInfo
-        toast.info(t('settings.newVersionAvailable', { version: versionInfo.version }), {
-          duration: Infinity,
-          dismissible: true,
-          action: {
-            label: t('settings.viewUpdate'),
-            onClick: () => {
-              showUpdateDialog.value = true
-            }
-          }
-        })
-      }
-
-      // 检测旧格式 NPC 名称
-      if (npcStore.npcs.length > 0) {
-        const oldCount = countOldFormatNPCs(npcStore.npcs, gameStore.locale)
-        if (oldCount > 0) {
-          oldFormatNPCCount.value = oldCount
-          npcNameUpdateDialogOpen.value = true
-        }
-      }
-
-      // Android 返回键退出确认
-      if (Capacitor.isNativePlatform()) {
-        CapacitorApp.addListener('backButton', ({ canGoBack }) => {
-          if (canGoBack) {
-            router.back()
-          } else {
-            exitDialogOpen.value = true
-          }
-        })
-      }
-
-      // 启动版本检查定时器（每5分钟被动检查一次）
-      versionCheckInterval.value = setInterval(async () => {
-        const versionInfo = await checkLatestVersion(gameStore.player.lastVersionCheckTime || 0, (time: number) => {
-          gameStore.player.lastVersionCheckTime = time
-        })
-        if (versionInfo) {
-          updateInfo.value = versionInfo
-          toast.info(t('settings.newVersionAvailable', { version: versionInfo.version }), {
-            duration: Infinity,
-            dismissible: true,
-            action: {
-              label: t('settings.viewUpdate'),
-              onClick: () => {
-                showUpdateDialog.value = true
-              }
-            }
-          })
-        }
-      }, 5 * 60 * 1000)
     } catch (error) {
       console.error('Error during game initialization:', error)
       // 即使初始化失败，也尝试启动基本的游戏循环
       startGameLoop()
+      appUpdate.start()
     }
   })
 
   // 清理定时器
   onUnmounted(() => {
     if (gameLoop.value) clearInterval(gameLoop.value)
-    if (pointsUpdateInterval.value) clearInterval(pointsUpdateInterval.value)
     if (konamiCleanup.value) konamiCleanup.value()
-    if (versionCheckInterval.value) clearInterval(versionCheckInterval.value)
-    // 移除队列取消事件监听
-    window.removeEventListener('cancel-build', handleCancelBuildEvent as EventListener)
-    window.removeEventListener('cancel-research', handleCancelResearchEvent as EventListener)
-    // 移除 Android 返回键监听
-    if (Capacitor.isNativePlatform()) {
-      CapacitorApp.removeAllListeners()
-    }
+    appUpdate.stop()
+    document.removeEventListener('visibilitychange', handleVisibilityChange)
   })
-
-  // Android 退出应用
-  const exitApp = () => {
-    CapacitorApp.exitApp()
-  }
-
-  // NPC 名称更新处理
-  const handleUpdateNPCNames = () => {
-    let updatedCount = 0
-    npcStore.npcs.forEach(npc => {
-      const newName = updateNPCName(npc.id, gameStore.locale)
-      if (newName !== npc.name) {
-        npc.name = newName
-        updatedCount++
-      }
-    })
-    npcNameUpdateDialogOpen.value = false
-    toast.success(t('settings.npcNameUpdateSuccess', { count: updatedCount }))
-  }
-
-  const handleSkipNPCNameUpdate = () => {
-    npcNameUpdateDialogOpen.value = false
-    toast.info(t('settings.npcNameUpdateSkipped'))
-  }
 </script>
 
 <style scoped>

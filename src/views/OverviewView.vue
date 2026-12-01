@@ -1,389 +1,499 @@
 <template>
-  <div v-if="planet" class="container mx-auto p-4 sm:p-6 space-y-4 sm:space-y-6">
-    <!-- 星球信息 -->
-    <div class="text-center">
-      <h1 class="text-2xl sm:text-3xl font-bold mb-1 sm:mb-2 flex items-center justify-center gap-2">
-        {{ planet.name }}
-        <Badge v-if="planet.isMoon" variant="secondary">{{ t('planet.moon') }}</Badge>
-      </h1>
-      <p class="text-xs sm:text-sm text-muted-foreground">
-        {{ t('planet.position') }}: [{{ planet.position.galaxy }}:{{ planet.position.system }}:{{ planet.position.position }}]
-      </p>
-      <!-- 温度信息 -->
-      <p v-if="planet.temperature && !planet.isMoon" class="text-xs sm:text-sm text-muted-foreground">
-        {{ t('planet.temperature') }}: {{ planet.temperature.min }}°C {{ t('common.to') }} {{ planet.temperature.max }}°C
-      </p>
-      <!-- 月球信息 -->
-      <div v-if="!planet.isMoon && moon" class="mt-2">
-        <Button @click="switchToMoon" variant="outline" size="sm">
-          {{ t('planet.switchToMoon') }}
-        </Button>
+  <div v-if="planet" class="w-full space-y-5 p-4 sm:p-6">
+    <!-- 紧凑总览标题 -->
+    <section class="relative overflow-hidden rounded-xl border bg-gradient-to-br from-primary/10 via-card to-card px-2.5 py-1.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <SidebarTrigger class="h-7 w-7 shrink-0 [&_svg]:h-4 [&_svg]:w-4" data-tutorial="mobile-menu" />
+        <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-primary/15 bg-primary/10 text-primary">
+          <Globe class="h-4 w-4" />
+        </div>
+        <h1 class="truncate text-sm font-semibold">{{ planet.name }}</h1>
+        <Badge variant="outline" class="text-[10px]">[{{ planet.position.galaxy }}:{{ planet.position.system }}:{{ planet.position.position }}]</Badge>
+        <Badge variant="secondary" class="gap-1 text-[10px]"><Calendar class="h-3 w-3" />第 {{ store.cycle.cycle }} 周目</Badge>
+        <Badge variant="outline" class="gap-1 text-[10px]"><Zap class="h-3 w-3 text-emerald-500" />{{ formatPower(totalUsed) }} / {{ formatPower(totalInstalled) }}</Badge>
+        <div class="ml-auto flex flex-wrap items-center gap-1">
+          <Button size="sm" class="h-7 text-[10px]" @click="go('factory')"><Factory class="mr-1 h-3.5 w-3.5" />进入生产</Button>
+          <Button size="sm" variant="outline" class="h-7 text-[10px]" @click="go('tech')"><FlaskConical class="mr-1 h-3.5 w-3.5" />继续研究</Button>
+          <Button size="sm" variant="outline" class="h-7 text-[10px]" @click="go('combat')"><Swords class="mr-1 h-3.5 w-3.5" />前线</Button>
+          <Button size="sm" variant="outline" class="h-7 text-[10px]" @click="go('market')"><Store class="mr-1 h-3.5 w-3.5" />市场</Button>
+        </div>
       </div>
-      <div v-if="planet.isMoon" class="mt-2">
-        <Button @click="switchToParentPlanet" variant="outline" size="sm">{{ t('planet.backToPlanet') }}</Button>
+    </section>
+
+    <!-- 关键指标 -->
+    <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div class="rounded-xl border bg-card p-3 shadow-sm">
+        <div class="flex items-center gap-1.5 text-[11px] text-muted-foreground"><Factory class="h-3.5 w-3.5" />工厂建筑</div>
+        <div class="mt-1 text-2xl font-bold tabular-nums">{{ buildingCount }}</div>
+        <div class="text-[10px] text-muted-foreground">{{ runningCount }} 座运行中</div>
       </div>
-      <!-- 放弃殖民地按钮 -->
-      <div v-if="canShowAbandonButton" class="mt-4">
-        <Button @click="showAbandonDialog = true" variant="destructive" size="sm">
-          {{ t('planet.abandonColony') }}
-        </Button>
+      <div class="rounded-xl border bg-card p-3 shadow-sm">
+        <div class="flex items-center gap-1.5 text-[11px] text-muted-foreground"><FlaskConical class="h-3.5 w-3.5" />科技</div>
+        <div class="mt-1 text-2xl font-bold tabular-nums">{{ techCount }} <span class="text-xs font-normal text-muted-foreground">/ 42</span></div>
+        <div class="text-[10px] text-muted-foreground">已完成研究</div>
+      </div>
+      <div class="rounded-xl border bg-card p-3 shadow-sm">
+        <div class="flex items-center gap-1.5 text-[11px] text-muted-foreground"><Globe class="h-3.5 w-3.5" />前哨</div>
+        <div class="mt-1 text-2xl font-bold tabular-nums">{{ store.outposts.length }}</div>
+        <div class="text-[10px] text-muted-foreground">已建立殖民地</div>
+      </div>
+      <div class="rounded-xl border bg-card p-3 shadow-sm">
+        <div class="flex items-center gap-1.5 text-[11px] text-muted-foreground"><Ship class="h-3.5 w-3.5" />舰船池</div>
+        <div class="mt-1 text-2xl font-bold tabular-nums">{{ shipsTotal }}</div>
+        <div class="text-[10px] text-muted-foreground">可用舰船</div>
+      </div>
+      <div class="rounded-xl border bg-card p-3 shadow-sm">
+        <div class="flex items-center gap-1.5 text-[11px] text-muted-foreground"><Rocket class="h-3.5 w-3.5" />累计发射</div>
+        <div class="mt-1 text-2xl font-bold tabular-nums">{{ store.cycle.launchCount }}</div>
+        <div class="text-[10px] text-muted-foreground">火箭发射次数</div>
+      </div>
+      <div class="rounded-xl border bg-card p-3 shadow-sm">
+        <div class="flex items-center gap-1.5 text-[11px] text-muted-foreground"><Trophy class="h-3.5 w-3.5" />成就</div>
+        <div class="mt-1 text-2xl font-bold tabular-nums">{{ achievementCount }}</div>
+        <div class="text-[10px] text-muted-foreground">/ {{ ACHIEVEMENTS.length }} 已解锁</div>
       </div>
     </div>
 
-    <!-- 放弃殖民地确认对话框 -->
-    <AlertDialog :open="showAbandonDialog" @update:open="showAbandonDialog = $event">
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{{ t('planet.confirmAbandon') }}</AlertDialogTitle>
-          <AlertDialogDescription class="whitespace-pre-line">
-            {{ t('planet.abandonWarning', { name: planet.name }) }}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{{ t('common.cancel') }}</AlertDialogCancel>
-          <AlertDialogAction @click="handleAbandonColony" class="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-            {{ t('planet.confirmAbandonButton') }}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-
-    <!-- 错误提示对话框 -->
-    <AlertDialog :open="showErrorDialog" @update:open="showErrorDialog = $event">
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{{ t('planet.abandonFailed') }}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {{ errorMessage }}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogAction>{{ t('common.confirm') }}</AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-
-    <!-- 资源管理 -->
-    <Card>
-      <CardHeader>
-        <CardTitle>{{ t('overview.resourceOverview') }}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Tabs default-value="overview" class="w-full">
-          <TabsList class="grid w-full grid-cols-3">
-            <TabsTrigger value="overview">{{ t('overview.tabOverview') }}</TabsTrigger>
-            <TabsTrigger value="production">{{ t('overview.tabProduction') }}</TabsTrigger>
-            <TabsTrigger value="consumption">{{ t('overview.tabConsumption') }}</TabsTrigger>
-          </TabsList>
-          <!-- 概览标签页 -->
-          <TabsContent value="overview" class="mt-4">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{{ t('common.resourceType') }}</TableHead>
-                  <TableHead class="text-right">{{ t('resources.current') }}</TableHead>
-                  <TableHead class="text-right">{{ t('resources.max') }}</TableHead>
-                  <TableHead class="text-right">{{ t('resources.production') }}{{ t('resources.perHour') }}</TableHead>
-                  <TableHead class="text-right">{{ t('resources.consumption') }}{{ t('resources.perHour') }}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow v-for="resourceType in resourceTypes" :key="resourceType.key">
-                  <TableCell class="font-medium">
-                    <div class="flex items-center gap-2">
-                      <ResourceIcon :type="resourceType.key" size="sm" />
-                      {{ t(`resources.${resourceType.key}`) }}
-                    </div>
-                  </TableCell>
-                  <TableCell
-                    class="text-right"
-                    :class="getResourceColor(planet.resources[resourceType.key], capacity?.[resourceType.key] || Infinity)"
-                  >
-                    {{ formatNumber(planet.resources[resourceType.key]) }}
-                  </TableCell>
-                  <TableCell class="text-right text-muted-foreground">
-                    {{ formatNumber(capacity?.[resourceType.key] || 0) }}
-                  </TableCell>
-                  <TableCell class="text-right text-green-600 dark:text-green-400">
-                    +{{ formatNumber(production?.[resourceType.key] || 0) }}
-                  </TableCell>
-                  <TableCell class="text-right text-red-600 dark:text-red-400">
-                    <template v-if="resourceType.key === 'energy'">-{{ formatNumber(energyConsumption) }}</template>
-                    <template v-else>-</template>
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-          </TabsContent>
-
-          <!-- 产量详情标签页 -->
-          <TabsContent value="production" class="mt-4">
-            <div class="space-y-4">
-              <div v-for="resourceType in resourceTypes" :key="resourceType.key" class="border-b last:border-b-0 pb-4 last:pb-0">
-                <div class="flex items-center gap-2 mb-2">
-                  <ResourceIcon :type="resourceType.key" size="sm" />
-                  <span class="font-semibold">{{ t(`resources.${resourceType.key}`) }}</span>
-                </div>
-
-                <div v-if="productionBreakdown" class="ml-6 space-y-1 text-sm">
-                  <!-- 电力有多个来源 -->
-                  <template v-if="resourceType.key === 'energy' && productionBreakdown.energy.sources">
-                    <div v-for="(source, idx) in productionBreakdown.energy.sources" :key="idx" class="flex justify-between">
-                      <span class="text-muted-foreground">
-                        {{ t(source.name) }}
-                        <template v-if="source.name.startsWith('buildings.')">({{ t('common.level') }} {{ source.level }})</template>
-                        <template v-else>({{ source.level }})</template>
-                      </span>
-                      <span class="text-green-600 dark:text-green-400">
-                        +{{ formatNumber(Math.floor(source.production)) }}/{{ t('resources.hour') }}
-                      </span>
-                    </div>
-                  </template>
-
-                  <!-- 其他资源单一建筑产量 -->
-                  <template v-else>
-                    <div class="flex justify-between">
-                      <span class="text-muted-foreground">
-                        {{ t(productionBreakdown[resourceType.key].buildingName) }}
-                        ({{ t('common.level') }} {{ productionBreakdown[resourceType.key].buildingLevel }})
-                      </span>
-                      <span class="text-green-600 dark:text-green-400">
-                        +{{ formatNumber(Math.floor(productionBreakdown[resourceType.key].baseProduction)) }}/{{ t('resources.hour') }}
-                      </span>
-                    </div>
-                  </template>
-
-                  <!-- 加成列表 -->
-                  <div v-for="(bonus, idx) in productionBreakdown[resourceType.key].bonuses" :key="idx" class="flex justify-between">
-                    <span class="text-muted-foreground ml-4">
-                      {{ t(bonus.name) }} ({{ bonus.percentage > 0 ? '+' : '' }}{{ bonus.percentage }}%)
-                    </span>
-                    <span :class="bonus.value > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'">
-                      {{ bonus.value > 0 ? '+' : '' }}{{ formatNumber(Math.floor(bonus.value)) }}/{{ t('resources.hour') }}
-                    </span>
-                  </div>
-
-                  <!-- 最终产量 -->
-                  <div class="flex justify-between font-semibold pt-1 border-t mt-1">
-                    <span>{{ t('overview.totalProduction') }}</span>
-                    <span class="text-green-600 dark:text-green-400">
-                      +{{ formatNumber(Math.floor(productionBreakdown[resourceType.key].finalProduction)) }}/{{ t('resources.hour') }}
-                    </span>
-                  </div>
-                </div>
+    <div class="grid gap-4 xl:grid-cols-3">
+      <!-- 当前目标 -->
+      <Card class="xl:col-span-2">
+        <CardHeader class="pb-2">
+          <CardTitle class="flex items-center justify-between gap-2 text-base">
+            <span class="flex items-center gap-2"><Target class="h-5 w-5 text-primary" />当前目标</span>
+            <Badge v-if="currentQuest" variant="outline" class="text-[10px]">{{ currentQuest.id }}</Badge>
+          </CardTitle>
+          <CardDescription class="text-xs">主线任务会自动推进；完成主目标与全部子目标后即可领取奖励。</CardDescription>
+        </CardHeader>
+        <CardContent class="space-y-3">
+          <template v-if="currentQuest">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-sm font-semibold">{{ currentQuest.name }}</div>
+              <div class="flex items-center gap-2">
+                <Badge :variant="currentStatus === 'ready' ? 'default' : 'secondary'" class="text-[10px]">
+                  {{ currentStatus === 'ready' ? '可领取' : '进行中' }}
+                </Badge>
+                <Button v-if="currentStatus === 'ready'" size="sm" @click="claimCurrent">领取奖励</Button>
               </div>
             </div>
-          </TabsContent>
-
-          <!-- 消耗详情标签页 -->
-          <TabsContent value="consumption" class="mt-4">
-            <div class="space-y-2">
-              <!-- 各建筑消耗 -->
-              <div
-                v-for="consumptionType in consumptionTypes"
-                :key="consumptionType.key"
-                v-show="consumptionBreakdown && consumptionBreakdown[consumptionType.key].buildingLevel > 0"
-                class="flex justify-between text-sm"
-              >
-                <span v-if="consumptionBreakdown" class="text-muted-foreground">
-                  {{ t(consumptionBreakdown[consumptionType.key].buildingName) }}
-                  ({{ t('common.level') }} {{ consumptionBreakdown[consumptionType.key].buildingLevel }})
-                </span>
-                <span v-if="consumptionBreakdown" class="text-red-600 dark:text-red-400">
-                  -{{ formatNumber(Math.floor(consumptionBreakdown[consumptionType.key].consumption)) }}/{{ t('resources.hour') }}
-                </span>
-              </div>
-
-              <!-- 总消耗 -->
-              <div v-if="consumptionBreakdown" class="flex justify-between font-semibold pt-2 border-t">
-                <span>{{ t('overview.totalConsumption') }}</span>
-                <span class="text-red-600 dark:text-red-400">
-                  -{{ formatNumber(Math.floor(consumptionBreakdown.total)) }}/{{ t('resources.hour') }}
-                </span>
-              </div>
-
-              <!-- 无消耗提示 -->
-              <div v-if="consumptionBreakdown && consumptionBreakdown.total === 0" class="text-sm text-muted-foreground text-center py-2">
-                {{ t('overview.noConsumption') }}
-              </div>
+            <div v-if="guidance" class="flex flex-wrap items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/5 px-2 py-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+              <Lock class="h-3.5 w-3.5 shrink-0" />
+              <span class="min-w-0 flex-1">{{ guidance.text }}</span>
+              <Button variant="outline" size="sm" class="h-6 shrink-0 px-2 text-[10px]" @click="go('tech')">去科技</Button>
             </div>
-          </TabsContent>
-        </Tabs>
-      </CardContent>
-    </Card>
-
-    <!-- 舰队信息 -->
-    <Card>
-      <CardHeader>
-        <CardTitle>{{ t('overview.fleetInfo') }}</CardTitle>
-        <CardDescription>{{ t('overview.currentShips') }}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div class="grid grid-cols-3 sm:grid-cols-4 gap-3 sm:gap-4">
-          <div v-for="(count, shipType) in planet.fleet" :key="shipType">
-            <p class="text-xs sm:text-sm text-muted-foreground">{{ SHIPS[shipType].name }}</p>
-            <p class="text-lg sm:text-xl font-bold">{{ count }}</p>
+            <div v-if="currentQuest.id === '1-4'" class="rounded-md border border-primary/20 bg-primary/5 px-2 py-1.5 text-[11px] text-muted-foreground">
+              红色科技包就是自动化包：用装配机消耗铁齿轮 + 铜板生产，研究电力系统前需要先备好。
+            </div>
+            <div>
+              <div class="mb-1 flex justify-between gap-2 text-[11px] text-muted-foreground">
+                <span>主目标：{{ goalLabel(currentQuest.main) }}</span>
+                <span class="tabular-nums">{{ currentStatus === 'ready' ? '已完成' : progressText }}</span>
+              </div>
+              <Progress :model-value="currentPercent" class="h-2" />
+            </div>
+            <div v-if="currentQuest.sub.length" class="flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
+              <span v-for="(goal, index) in currentQuest.sub" :key="index" class="flex items-center gap-1">
+                <CheckCircle2 v-if="currentStatus === 'ready' || isGoalMet(goal, store.campaignContext)" class="h-3.5 w-3.5 text-primary" />
+                <Circle v-else class="h-3.5 w-3.5 text-muted-foreground" />
+                {{ goalLabel(goal) }} <span class="text-muted-foreground">· {{ goalProgressText(goal) }}</span>
+              </span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <span class="text-[11px] text-muted-foreground">奖励</span>
+              <Badge v-for="(reward, index) in rewardLabels(currentQuest.reward)" :key="index" variant="outline" class="text-[10px]">{{ reward }}</Badge>
+            </div>
+          </template>
+          <div v-else class="rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">
+            全部主线任务已完成
           </div>
-        </div>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+
+      <!-- 资源速览 -->
+      <Card>
+        <CardHeader class="pb-2">
+          <CardTitle class="flex items-center gap-2 text-base"><Boxes class="h-5 w-5 text-primary" />资源速览</CardTitle>
+          <CardDescription class="text-xs">基础材料库存与当前市场价</CardDescription>
+        </CardHeader>
+        <CardContent class="space-y-2">
+          <div v-for="id in snapshotMaterials" :key="id" class="flex items-center gap-2 rounded-md border p-2">
+            <FactoryIcon :id="id" size="md" />
+            <div class="min-w-0 flex-1">
+              <div class="truncate text-xs font-medium">{{ MATERIALS[id].name }}</div>
+              <div class="text-[10px] text-muted-foreground">市场价 {{ store.priceOf(id).toFixed(2) }}</div>
+            </div>
+            <div class="text-sm font-semibold tabular-nums">{{ formatNumber(store.factory.stock[id] ?? 0) }}</div>
+          </div>
+          <Button variant="outline" size="sm" class="w-full" @click="go('market')">打开市场</Button>
+        </CardContent>
+      </Card>
+    </div>
+
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <!-- 生产 -->
+      <Card>
+        <CardHeader class="pb-2">
+          <CardTitle class="flex items-center gap-2 text-base"><Gauge class="h-5 w-5 text-primary" />生产状态</CardTitle>
+        </CardHeader>
+        <CardContent class="space-y-3">
+          <div class="rounded-md border bg-muted/30 p-2">
+            <div class="mb-1.5 flex items-center justify-between text-[11px] text-muted-foreground">
+              <span>电力来源</span>
+              <span class="tabular-nums">已用 / 装机</span>
+            </div>
+            <div class="space-y-1">
+              <div v-for="tag in powerTags" :key="tag.key" class="flex items-center gap-1.5 text-xs">
+                <Zap class="h-3.5 w-3.5" :class="tag.color" />
+                <span class="text-muted-foreground">{{ tag.label }}</span>
+                <span class="ml-auto font-medium tabular-nums">{{ formatPower(tag.used) }} / {{ formatPower(tag.installed) }}</span>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="rounded-md bg-muted/50 p-2">
+              <div class="text-[10px] text-muted-foreground">运行建筑</div>
+              <div class="font-semibold tabular-nums">{{ runningCount }} / {{ buildingCount }}</div>
+            </div>
+            <div class="rounded-md bg-muted/50 p-2">
+              <div class="text-[10px] text-muted-foreground">仓储上限</div>
+              <div class="font-semibold tabular-nums">{{ formatNumber(storage) }}</div>
+            </div>
+            <div class="rounded-md bg-muted/50 p-2">
+              <div class="text-[10px] text-muted-foreground">前哨运力</div>
+              <div class="font-semibold tabular-nums">{{ formatNumber(routeCapacity) }}</div>
+            </div>
+            <div class="rounded-md bg-muted/50 p-2">
+              <div class="text-[10px] text-muted-foreground">科技完成</div>
+              <div class="font-semibold tabular-nums">{{ techCount }} / 42</div>
+            </div>
+          </div>
+          <Button variant="outline" size="sm" class="w-full" @click="go('factory')">进入生产</Button>
+        </CardContent>
+      </Card>
+
+      <!-- 战斗 -->
+      <Card>
+        <CardHeader class="pb-2">
+          <CardTitle class="flex items-center gap-2 text-base"><Swords class="h-5 w-5 text-primary" />前线与波次</CardTitle>
+        </CardHeader>
+        <CardContent class="space-y-3">
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="rounded-md bg-muted/50 p-2">
+              <div class="text-[10px] text-muted-foreground">累计清波</div>
+              <div class="font-semibold tabular-nums">{{ waveClears }}</div>
+            </div>
+            <div class="rounded-md bg-muted/50 p-2">
+              <div class="text-[10px] text-muted-foreground">舰船池</div>
+              <div class="font-semibold tabular-nums">{{ shipsTotal }}</div>
+            </div>
+          </div>
+          <div class="rounded-md border border-dashed p-2 text-xs text-muted-foreground">
+            <template v-if="store.wave.battle">战斗进行中 · 波次 {{ store.wave.battle.wave }}</template>
+            <template v-else-if="store.wave.lastResult">
+              最近战报：第 {{ store.wave.lastResult.wave }} 波 {{ store.wave.lastResult.won ? '胜利' : '失败' }}
+            </template>
+            <template v-else>暂无战斗记录</template>
+          </div>
+          <Button variant="outline" size="sm" class="w-full" @click="go('combat')">前往前线</Button>
+        </CardContent>
+      </Card>
+
+      <!-- 市场 -->
+      <Card>
+        <CardHeader class="pb-2">
+          <CardTitle class="flex items-center gap-2 text-base"><Store class="h-5 w-5 text-primary" />市场与声望</CardTitle>
+        </CardHeader>
+        <CardContent class="space-y-3">
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="rounded-md bg-muted/50 p-2">
+              <div class="text-[10px] text-muted-foreground">星币</div>
+              <div class="font-semibold tabular-nums">{{ formatNumber(store.market.credit) }}</div>
+            </div>
+            <div class="rounded-md bg-muted/50 p-2">
+              <div class="text-[10px] text-muted-foreground">手续费</div>
+              <div class="font-semibold tabular-nums">{{ (store.feeRate * 100).toFixed(1) }}%</div>
+            </div>
+            <div class="rounded-md bg-muted/50 p-2">
+              <div class="text-[10px] text-muted-foreground">矿业公会声望</div>
+              <div class="font-semibold tabular-nums">{{ Math.floor(store.market.minersGuildRep) }} / 1000</div>
+            </div>
+            <div class="rounded-md bg-muted/50 p-2">
+              <div class="text-[10px] text-muted-foreground">暗物质</div>
+              <div class="font-semibold tabular-nums">{{ formatNumber(store.darkMatter) }}</div>
+            </div>
+          </div>
+          <Button variant="outline" size="sm" class="w-full" @click="go('market')">进入市场</Button>
+        </CardContent>
+      </Card>
+    </div>
+
+    <div class="grid gap-4 xl:grid-cols-3">
+      <!-- 成就 -->
+      <Card>
+        <CardHeader class="pb-2">
+          <CardTitle class="flex items-center gap-2 text-base"><Trophy class="h-5 w-5 text-primary" />成就进度</CardTitle>
+        </CardHeader>
+        <CardContent class="space-y-3">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-muted-foreground">已解锁</span>
+            <span class="font-medium tabular-nums">{{ achievementCount }} / {{ ACHIEVEMENTS.length }}</span>
+          </div>
+          <Progress :model-value="achievementPercent" class="h-1.5" />
+          <div v-if="nextAchievements.length" class="space-y-1.5">
+            <div v-for="achievement in nextAchievements" :key="achievement.id" class="flex items-center gap-2 text-xs">
+              <Circle class="h-3 w-3 shrink-0 text-muted-foreground" />
+              <span class="truncate">{{ achievement.name }}</span>
+              <span class="ml-auto shrink-0 text-[10px] text-muted-foreground">{{ achievement.desc }}</span>
+            </div>
+          </div>
+          <div v-else class="text-xs text-muted-foreground">全部成就已解锁</div>
+        </CardContent>
+      </Card>
+
+      <!-- 快捷入口 -->
+      <Card class="xl:col-span-2">
+        <CardHeader class="pb-2">
+          <CardTitle class="flex items-center gap-2 text-base"><LayoutGrid class="h-5 w-5 text-primary" />快捷入口</CardTitle>
+          <CardDescription class="text-xs">常用功能一键到达</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <button
+              v-for="entry in quickEntries"
+              :key="entry.tab"
+              type="button"
+              class="group flex items-center gap-2 rounded-lg border p-2.5 text-left transition-colors hover:border-primary/40 hover:bg-primary/5"
+              @click="go(entry.tab)"
+            >
+              <component :is="entry.icon" class="h-5 w-5 shrink-0 text-primary" />
+              <span class="min-w-0 flex-1">
+                <span class="block text-xs font-medium">{{ entry.label }}</span>
+                <span class="block truncate text-[10px] text-muted-foreground">{{ entry.desc }}</span>
+              </span>
+              <ChevronRight class="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+            </button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-  import { useGameStore } from '@/stores/gameStore'
-  import { useI18n } from '@/composables/useI18n'
-  import { useGameConfig } from '@/composables/useGameConfig'
-  import { computed, ref } from 'vue'
-  import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-  import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-  import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-  import { Button } from '@/components/ui/button'
-  import { Badge } from '@/components/ui/badge'
+  import { computed, onMounted, onUnmounted, ref, type Component } from 'vue'
+  import { useRouter } from 'vue-router'
+  import { toast } from 'vue-sonner'
   import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle
-  } from '@/components/ui/alert-dialog'
-  import ResourceIcon from '@/components/common/ResourceIcon.vue'
-  import { formatNumber, getResourceColor } from '@/utils/format'
-  import { scaleNumber } from '@/utils/speed'
-  import type { Planet } from '@/types/game'
-  import { TechnologyType } from '@/types/game'
-  import * as publicLogic from '@/logic/publicLogic'
-  import * as resourceLogic from '@/logic/resourceLogic'
-  import * as planetLogic from '@/logic/planetLogic'
+    Boxes,
+    Calendar,
+    CheckCircle2,
+    ChevronRight,
+    Circle,
+    Factory,
+    FlaskConical,
+    Gauge,
+    Globe,
+    LayoutGrid,
+    Lock,
+    Rocket,
+    Ship,
+    Store,
+    Swords,
+    Target,
+    Trophy,
+    Zap
+  } from 'lucide-vue-next'
+  import { Badge } from '@/components/ui/badge'
+  import { Button } from '@/components/ui/button'
+  import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+  import { SidebarTrigger } from '@/components/ui/sidebar'
+  import { Progress } from '@/components/ui/progress'
+  import FactoryIcon from '@/components/factory/FactoryIcon.vue'
+  import { useGameStore } from '@/stores/gameStore'
+  import { useFactoryStore } from '@/stores/factoryStore'
+  import { ACHIEVEMENTS } from '@/config/factory/achievements'
+  import { BUILDINGS } from '@/config/factory/buildings'
+  import { CAMPAIGN_QUESTS } from '@/config/factory/campaign'
+  import { MATERIALS } from '@/config/factory/materials'
+  import { TECH_MAP } from '@/config/factory/techs'
+  import { goalProgress, isGoalMet, questGuidance, questStatus, type QuestStatus } from '@/logic/factory/campaign'
+  import { storageCap } from '@/logic/factory/engine'
+  import { formatNumber } from '@/utils/format'
+  import type { CampaignGoal, CampaignQuest, MaterialId, PayloadId } from '@/types/factory'
 
   const gameStore = useGameStore()
-  const { t } = useI18n()
-  const { SHIPS } = useGameConfig()
+  const store = useFactoryStore()
+  const router = useRouter()
+
   const planet = computed(() => gameStore.currentPlanet)
+  const snapshotMaterials: MaterialId[] = ['ironPlate', 'copperPlate', 'steel', 'circuit', 'plastic', 'sulfuricAcid', 'battery', 'rocketPart']
 
-  // 获取科技加成
-  const techBonuses = computed(() => ({
-    mineralResearchLevel: gameStore.player.technologies[TechnologyType.MineralResearch] || 0,
-    crystalResearchLevel: gameStore.player.technologies[TechnologyType.CrystalResearch] || 0,
-    fuelResearchLevel: gameStore.player.technologies[TechnologyType.FuelResearch] || 0
-  }))
-
-  const production = computed(() =>
-    planet.value ? publicLogic.getResourceProduction(planet.value, gameStore.player.officers, gameStore.gameSpeed, techBonuses.value) : null
-  )
-  const capacity = computed(() => (planet.value ? publicLogic.getResourceCapacity(planet.value, gameStore.player.officers) : null))
-
-  // 能量消耗
-  const energyConsumption = computed(() => {
-    if (!planet.value) return 0
-    return scaleNumber(resourceLogic.calculateEnergyConsumption(planet.value), gameStore.gameSpeed)
+  const powerTags = computed(() => {
+    const stats = store.factory.powerStats
+    return [
+      { key: 'thermal', label: '火电', color: 'text-orange-500', ...(stats?.thermal ?? { installed: 0, available: 0, used: 0 }) },
+      { key: 'solar', label: '光电', color: 'text-yellow-500', ...(stats?.solar ?? { installed: 0, available: 0, used: 0 }) },
+      { key: 'nuclear', label: '核电', color: 'text-emerald-500', ...(stats?.nuclear ?? { installed: 0, available: 0, used: 0 }) }
+    ]
+  })
+  const totalInstalled = computed(() => powerTags.value.reduce((sum, tag) => sum + tag.installed, 0))
+  const totalUsed = computed(() => powerTags.value.reduce((sum, tag) => sum + tag.used, 0))
+  function formatPower(value: number): string {
+    if (value >= 1000) {
+      const mw = value / 1000
+      return `${mw >= 100 ? mw.toFixed(0) : mw.toFixed(1)}MW`
+    }
+    return `${Math.round(value)}kW`
+  }
+  const buildingCount = computed(() => store.factory.buildings.length)
+  const runningCount = computed(() => store.factory.buildings.filter(building => building.enabled).length)
+  const techCount = computed(() => store.factory.techs.length)
+  const shipsTotal = computed(() => Object.values(store.ships).reduce((sum, count) => sum + (count ?? 0), 0))
+  const storage = computed(() => storageCap(store.factory))
+  const routeCapacity = computed(() => store.outposts.reduce((sum, outpost) => sum + outpost.cargo, 0))
+  const waveClears = computed(() => Object.values(store.wave.clearCounts).reduce((sum, count) => sum + (count ?? 0), 0))
+  const achievementCount = computed(() => store.achievements.length)
+  const achievementPercent = computed(() => (achievementCount.value / ACHIEVEMENTS.length) * 100)
+  const nextAchievements = computed(() => {
+    const unlocked = new Set(store.achievements)
+    return ACHIEVEMENTS.filter(achievement => !unlocked.has(achievement.id)).slice(0, 3)
   })
 
-  // 资源产量详细breakdown
-  const productionBreakdown = computed(() => {
-    if (!planet.value) return null
-    return resourceLogic.calculateProductionBreakdown(planet.value, gameStore.player.officers, Date.now(), gameStore.gameSpeed, techBonuses.value)
+  // 产能窗口不是响应式对象，用秒级刷新驱动任务进度
+  const refresh = ref(0)
+  let refreshTimer: ReturnType<typeof setInterval> | null = null
+  onMounted(() => {
+    refreshTimer = setInterval(() => {
+      refresh.value += 1
+    }, 1000)
+  })
+  onUnmounted(() => {
+    if (refreshTimer) clearInterval(refreshTimer)
   })
 
-  // 资源消耗详细breakdown
-  const consumptionBreakdown = computed(() => {
-    if (!planet.value) return null
-    return resourceLogic.calculateConsumptionBreakdown(planet.value, gameStore.gameSpeed)
+  const claimed = computed(() => new Set(store.campaignClaimed))
+  const currentQuest = computed<CampaignQuest | null>(() => {
+    void refresh.value
+    for (const quest of CAMPAIGN_QUESTS) {
+      const status = questStatus(quest, store.campaignContext, claimed.value)
+      if (status === 'active' || status === 'ready') return quest
+    }
+    return null
   })
+  const currentStatus = computed<QuestStatus>(() => {
+    void refresh.value
+    if (!currentQuest.value) return 'claimed'
+    return questStatus(currentQuest.value, store.campaignContext, claimed.value)
+  })
+  const guidance = computed(() => {
+    void refresh.value
+    return currentQuest.value ? questGuidance(currentQuest.value, store.campaignContext) : null
+  })
+  const currentProgress = computed(() => {
+    void refresh.value
+    if (!currentQuest.value) return { current: 0, target: 0 }
+    return goalProgress(currentQuest.value.main, store.campaignContext)
+  })
+  const currentPercent = computed(() => {
+    if (currentStatus.value === 'ready') return 100
+    return currentProgress.value.target > 0 ? Math.min(100, (currentProgress.value.current / currentProgress.value.target) * 100) : 0
+  })
+  const progressText = computed(() => {
+    const { current, target } = currentProgress.value
+    if (currentQuest.value?.main.type === 'produce') return `${current.toFixed(2)} / ${target}/s`
+    return `${formatNumber(current)} / ${formatNumber(target)}`
+  })
+  const highestWave = computed(() => {
+    void refresh.value
+    const counts = store.campaignContext.clearCounts
+    return Math.max(0, ...Object.keys(counts).map(Number).filter(n => Number.isFinite(n) && (counts[n] ?? 0) > 0))
+  })
+  function goalProgressText(goal: CampaignGoal): string {
+    void refresh.value
+    const { current, target } = goalProgress(goal, store.campaignContext)
+    if (goal.type === 'wave') return `第 ${goal.target} 波已通关 ${Math.floor(current)} 次，最高通关第 ${highestWave.value} 波`
+    if (goal.type === 'research') return current >= 1 ? '已完成' : '未完成'
+    if (goal.type === 'produce') return `当前 ${current.toFixed(2)} / ${target}/s`
+    return `当前 ${formatNumber(current)} / ${formatNumber(target)}`
+  }
 
-  // 资源类型配置
-  const resourceTypes = [
-    { key: 'metal' as const },
-    { key: 'crystal' as const },
-    { key: 'deuterium' as const },
-    { key: 'energy' as const },
-    { key: 'darkMatter' as const }
+  function claimCurrent(): void {
+    if (!currentQuest.value) return
+    if (store.claimReward(currentQuest.value.id)) {
+      toast.success('任务奖励已领取')
+      refresh.value += 1
+    }
+  }
+
+  const PAYLOAD_NAME: Record<PayloadId, string> = {
+    seedPod: '种子舱',
+    dataCore: '数据核心',
+    industrialSeed: '工业种子',
+    cargoPod: '物资舱',
+    starChart: '星图阵列'
+  }
+
+  function goalLabel(goal: CampaignGoal): string {
+    const target = String(goal.target)
+    switch (goal.type) {
+      case 'produce':
+        return `生产 ${target === 'automationPack' ? '红色科技包（装配机）' : (MATERIALS[target as MaterialId]?.name ?? target)} 产能 ≥ ${goal.amount}/s`
+      case 'building':
+        return `建造 ${BUILDINGS[target as keyof typeof BUILDINGS]?.name ?? target} × ${goal.amount}`
+      case 'buildingLevel':
+        return `${BUILDINGS[target as keyof typeof BUILDINGS]?.name ?? target} 等级达到 Lv${goal.amount}`
+      case 'buildingTotal':
+        return `建筑实例总数达到 ${goal.amount}`
+      case 'material':
+        return `持有 ${MATERIALS[target as MaterialId]?.name ?? target} ≥ ${goal.amount}`
+      case 'payload':
+        return `装载 ${PAYLOAD_NAME[target as PayloadId] ?? target} × ${goal.amount}`
+      case 'ship':
+        return `拥有 ${target} × ${goal.amount}`
+      case 'research':
+        return `完成「${TECH_MAP[target as keyof typeof TECH_MAP]?.name ?? target}」研究`
+      case 'wave':
+        return `通过防线战第 ${goal.target} 波（${goal.amount} 次）`
+      case 'outpost':
+        return `建立前哨 × ${goal.amount}`
+      case 'powerMachine':
+        return `安装 ${target === 'steamTurbine' ? '汽轮机' : '蒸汽机'} × ${goal.amount}`
+      case 'routeCapacity':
+        return `航线总运力 ≥ ${goal.amount}`
+      case 'cycle':
+        return `完成第 ${goal.amount} 周目`
+      case 'launch':
+        return `发射火箭 ≥ ${goal.amount}`
+      default:
+        return `${target} ≥ ${goal.amount}`
+    }
+  }
+
+  function rewardLabels(reward: CampaignQuest['reward']): string[] {
+    const labels: string[] = []
+    if (reward.materials) labels.push(...Object.entries(reward.materials).map(([id, amount]) => `${MATERIALS[id as MaterialId]?.name ?? id} ×${amount}`))
+    if (reward.buildings) labels.push(...Object.entries(reward.buildings).map(([id, count]) => `${BUILDINGS[id as keyof typeof BUILDINGS]?.name ?? id} ×${count}`))
+    if (reward.buildingLevels) labels.push(...Object.entries(reward.buildingLevels).map(([id, levels]) => `${BUILDINGS[id as keyof typeof BUILDINGS]?.name ?? id} +${levels}级`))
+    if (reward.unlockRecipes) labels.push(`解锁配方 ×${reward.unlockRecipes.length}`)
+    if (reward.darkMatter) labels.push(`暗物质 ×${reward.darkMatter}`)
+    if (reward.ships) labels.push(...Object.entries(reward.ships).map(([id, count]) => `${id} ×${count}`))
+    if (reward.payloads) labels.push(`载荷 ×${Object.values(reward.payloads).reduce((sum, count) => sum + (count ?? 0), 0)}`)
+    if (reward.equipment) labels.push(`装备 ×${Object.values(reward.equipment).reduce((sum, count) => sum + (count ?? 0), 0)}`)
+    if (reward.recipeBonus) labels.push('配方加成')
+    if (reward.moduleSlotBonus) labels.push(`模块槽 +${reward.moduleSlotBonus}`)
+    if (reward.suit) labels.push('工程服')
+    return labels
+  }
+
+  function go(tab: 'factory' | 'tech' | 'combat' | 'outpost' | 'market' | 'launch'): void {
+    void router.push({ path: '/base', query: { tab } })
+  }
+
+  const quickEntries: Array<{ tab: 'factory' | 'tech' | 'combat' | 'outpost' | 'market' | 'launch'; label: string; desc: string; icon: Component }> = [
+    { tab: 'factory', label: '生产', desc: '建筑与配方', icon: Factory },
+    { tab: 'tech', label: '科技', desc: '研究树', icon: FlaskConical },
+    { tab: 'combat', label: '前线', desc: '波次与战斗', icon: Swords },
+    { tab: 'outpost', label: '前哨', desc: '殖民地与运力', icon: Globe },
+    { tab: 'market', label: '市场', desc: '买卖与挂单', icon: Store },
+    { tab: 'launch', label: '发射', desc: '火箭与周目', icon: Rocket }
   ]
-
-  // 消耗类型配置
-  const consumptionTypes = [
-    // 资源建筑
-    { key: 'metalMine' as const },
-    { key: 'crystalMine' as const },
-    { key: 'deuteriumSynthesizer' as const },
-    // 设施建筑
-    { key: 'roboticsFactory' as const },
-    { key: 'naniteFactory' as const },
-    { key: 'shipyard' as const },
-    { key: 'researchLab' as const },
-    { key: 'missileSilo' as const },
-    { key: 'terraformer' as const },
-    { key: 'darkMatterCollector' as const },
-    // 月球建筑
-    { key: 'sensorPhalanx' as const },
-    { key: 'jumpGate' as const }
-  ]
-
-  // 月球相关
-  const moon = computed(() => {
-    if (!planet.value || planet.value.isMoon) return null
-    return getMoonForPlanet(planet.value.id)
-  })
-
-  const getMoonForPlanet = (planetId: string): Planet | null => {
-    return gameStore.player.planets.find(p => p.isMoon && p.parentPlanetId === planetId) || null
-  }
-
-  // 切换到月球
-  const switchToMoon = () => {
-    if (moon.value) {
-      gameStore.currentPlanetId = moon.value.id
-    }
-  }
-
-  // 切换回母星
-  const switchToParentPlanet = () => {
-    if (planet.value?.parentPlanetId) {
-      gameStore.currentPlanetId = planet.value.parentPlanetId
-    }
-  }
-
-  // 放弃殖民地相关
-  const showAbandonDialog = ref(false)
-  const showErrorDialog = ref(false)
-  const errorMessage = ref('')
-
-  // 是否显示放弃按钮（非主星才显示）
-  const canShowAbandonButton = computed(() => {
-    if (!planet.value) return false
-    // 找到主星（第一个非月球星球）
-    const mainPlanet = gameStore.player.planets.find(p => !p.isMoon)
-    // 当前星球不是主星时才显示放弃按钮
-    return mainPlanet && mainPlanet.id !== planet.value.id
-  })
-
-  // 处理放弃殖民地
-  const handleAbandonColony = () => {
-    if (!planet.value) return
-
-    const check = planetLogic.canAbandonColony(gameStore.player.planets, planet.value.id)
-    if (!check.canAbandon) {
-      showAbandonDialog.value = false
-      errorMessage.value = check.reason ? t(check.reason) : t('planet.abandonFailed')
-      showErrorDialog.value = true
-      return
-    }
-
-    // 记录当前星球ID用于后续切换
-    const abandonedPlanetId = planet.value.id
-
-    // 执行放弃
-    gameStore.player.planets = planetLogic.abandonColony(gameStore.player.planets, abandonedPlanetId)
-
-    // 切换到主星
-    const mainPlanet = gameStore.player.planets.find(p => !p.isMoon)
-    if (mainPlanet) {
-      gameStore.currentPlanetId = mainPlanet.id
-    }
-
-    showAbandonDialog.value = false
-  }
 </script>

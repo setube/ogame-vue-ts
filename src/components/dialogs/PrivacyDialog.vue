@@ -58,12 +58,12 @@
           <p class="text-muted-foreground">
             {{ t('privacy.sections.contact.content') }}
             <a
-              :href="`https://github.com/${pkg.author.name}/${pkg.name}/issues`"
+              :href="REPO_ISSUES_URL"
               target="_blank"
               rel="noopener noreferrer"
               class="text-primary hover:underline"
             >
-              GitHub Issues
+              Gitee Issues
             </a>
           </p>
         </section>
@@ -81,7 +81,7 @@
   import { useI18n } from '@/composables/useI18n'
   import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
   import { Button } from '@/components/ui/button'
-  import pkg from '../../../package.json'
+  import { REPO_ISSUES_URL } from '@/config/brand'
 
   // 双向绑定 open 状态
   const open = defineModel<boolean>('open', { default: false })

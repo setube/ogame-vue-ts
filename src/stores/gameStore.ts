@@ -2,59 +2,44 @@ import { defineStore } from 'pinia'
 import type {
   Planet,
   Player,
-  BuildQueueItem,
   FleetMission,
-  BattleResult,
-  SpyReport,
-  Officer,
-  SpiedNotification,
-  NPCActivityNotification,
-  IncomingFleetAlert,
-  MissileAttack,
-  AchievementStats,
-  AchievementProgress,
   WebDAVConfig
 } from '@/types/game'
-import { TechnologyType, OfficerType } from '@/types/game'
-import { initializeAchievementStats, initializeAchievements } from '@/logic/achievementLogic'
+import type { ResourcePinId } from '@/types/factory'
+import { createFactoryAccount } from '@/logic/factory/account'
 import type { Locale } from '@/locales'
-import pkg from '../../package.json'
+import { APP_ID } from '@/config/brand'
 import { encryptData, decryptData } from '@/utils/crypto'
+import { saveStorage } from '@/services/saveStorage'
 
 export const useGameStore = defineStore('game', {
   state: () => ({
     gameTime: Date.now(),
     isPaused: false,
     gameSpeed: 1,
-    battleToFinish: true, // 战斗到底模式：false=经典模式(6回合平局)，true=战斗到底(最多100回合)
+    /** 昼夜动态主题（实验性） */
+    dayNightTheme: false,
+    /** 在线自动锈群攻击间隔（分钟） */
+    autoWaveIntervalMinutes: 30,
+    /** 上次自动锈群攻击时间（毫秒时间戳） */
+    lastAutoWaveAt: 0,
+    caravans: [] as Array<{ id: string; fromSystemId: string; toSystemId: string; departAt: number; arriveAt: number }>,
     player: {
       id: 'player1',
       name: '',
       planets: [] as Planet[],
-      technologies: {} as Record<TechnologyType, number>,
-      officers: {} as Record<OfficerType, Officer>,
-      researchQueue: [] as BuildQueueItem[],
-      waitingResearchQueue: [],
+      factory: createFactoryAccount(),
       fleetMissions: [] as FleetMission[],
-      missileAttacks: [] as MissileAttack[],
-      battleReports: [] as BattleResult[],
-      spyReports: [] as SpyReport[],
-      spiedNotifications: [] as SpiedNotification[],
-      npcActivityNotifications: [] as NPCActivityNotification[],
-      missionReports: [],
-      incomingFleetAlerts: [] as IncomingFleetAlert[],
-      giftNotifications: [],
-      giftRejectedNotifications: [],
       points: 0,
-      bonusPoints: 0,
-      isGMEnabled: false, // 明确设置 GM 模式默认为 false
-      lastVersionCheckTime: 0, // 最后一次检查版本的时间戳，默认为0
-      achievementStats: initializeAchievementStats() as AchievementStats,
-      achievements: initializeAchievements() as Record<string, AchievementProgress>
+      isGMEnabled: false, // 鏄庣‘璁剧疆 GM 妯″紡榛樿涓?false
     } as Player,
     currentPlanetId: '',
     isDark: '',
     locale: 'zh-CN' as Locale,
+    /** 顶部资源栏置顶顺序（按数组顺序展示） */
+    resourceBarPinned: ['ironPlate', 'copperPlate', 'steel', 'circuit'] as ResourcePinId[],
+    /** 成就面板已查看数量，用于右下角未读徽标 */
+    achievementSeen: 0,
     notificationSettings: {
       browser: false,
       inApp: true,
@@ -80,16 +65,11 @@ export const useGameStore = defineStore('game', {
   getters: {
     currentPlanet(): Planet | undefined {
       return this.player.planets.find(p => p.id === this.currentPlanetId)
-    },
-    getMoonForPlanet(): (planetId: string) => Planet | undefined {
-      return (planetId: string) => {
-        return this.player.planets.find(p => p.parentPlanetId === planetId && p.isMoon)
-      }
     }
   },
   persist: {
-    key: pkg.name,
-    storage: localStorage,
+    key: APP_ID,
+    storage: saveStorage,
     serializer: {
       serialize: state => encryptData(state),
       deserialize: value => decryptData(value)

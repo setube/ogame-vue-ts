@@ -1,31 +1,27 @@
-# 排除不需要的文件和目录，减少 Docker 构建上下文大小
+# 构建上下文瘦身
 
-# 开发工具
+# 依赖与构建产物（镜像内会重新生成）
+node_modules/
+**/node_modules/
+docs/
+server-dist/
+scripts/.smoke-out/
+
+# 游戏存档不进镜像
+data/
+
+# 版本库与工具
+.git/
+.gitignore
 .vscode/
 .idea/
 *.swp
-*.swo
-
-# Git
-.git/
-.gitignore
-
-# 构建产物（本地构建时会重新生成）
-docs/
-pkg/
-
-# 临时文件
 *.tmp
 *.temp
 .DS_Store
 Thumbs.db
-
-# CI 相关文件
 .github/
-Dockerfile.ci
 
-# 其他不需要的目录
-android/app/build/
-android/.gradle/
-resources/
-electron/dist/
+# 本地文档（不影响构建）
+doc/
+*.log

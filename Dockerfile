@@ -1,40 +1,61 @@
-# 本地构建用的 Dockerfile
-# 支持完整的源代码构建流程
+# syntax=docker/dockerfile:1
 
-FROM node:20-alpine AS builder
+# ============================================================
+#  All-in-one image: static frontend + Node game server (WebSocket)
+#  Build: docker build -t factorio-vue-ts .
+#  Run:   docker run -p 25122:25122 -v ./data:/app/data factorio-vue-ts
+# ============================================================
 
-# 设置工作目录
+# ---------- build stage ----------
+FROM node:22-alpine AS build
 WORKDIR /app
 
-# 复制 package 文件
+# NPM_REGISTRY can be overridden: https://registry.npmmirror.com
+ARG NPM_REGISTRY=https://registry.npmjs.org
+RUN npm install -g pnpm@10.13.1 \
+ && pnpm config set registry "$NPM_REGISTRY"
+
 COPY package.json pnpm-lock.yaml ./
+RUN --mount=type=cache,target=/root/.pnpm-store \
+    pnpm config set store-dir /root/.pnpm-store \
+ && pnpm install --frozen-lockfile
 
-# 安装 pnpm
-RUN npm install -g pnpm
-
-# 安装依赖
-RUN pnpm install --frozen-lockfile
-
-# 复制源代码
 COPY . .
+RUN pnpm run build \
+ && pnpm run build:node-server
 
-# 构建项目
-RUN pnpm run build
+# ---------- runtime stage ----------
+FROM node:22-alpine AS runtime
+WORKDIR /app
 
-# 生产阶段
-FROM nginx:alpine
+ARG NPM_REGISTRY=https://registry.npmjs.org
 
-# 复制 nginx 配置文件
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+ENV NODE_ENV=production \
+    PORT=25122 \
+    STATIC_DIR=/app/docs \
+    DATA_DIR=/app/data
 
-# 清理默认的 nginx 静态文件
-RUN rm -rf /usr/share/nginx/html/*
+# 不在运行阶段依赖 apk：部分 NAS 无法访问 Alpine CDN，
+# PID 1 / 信号回收由 compose 的 init: true 负责。
+RUN npm config set registry "$NPM_REGISTRY" \
+ && npm install -g pnpm@10.13.1 \
+ && pnpm config set registry "$NPM_REGISTRY"
 
-# 复制构建产物到 nginx 静态文件目录
-COPY --from=builder /app/docs /usr/share/nginx/html
+# production dependencies only (ws is external in the server bundle)
+COPY package.json pnpm-lock.yaml ./
+RUN --mount=type=cache,target=/root/.pnpm-store \
+    pnpm config set store-dir /root/.pnpm-store \
+ && pnpm install --prod --frozen-lockfile --ignore-scripts
 
-# 暴露端口
-EXPOSE 80
+COPY --from=build /app/server-dist ./server-dist
+COPY --from=build /app/docs ./docs
 
-# 启动 nginx
-CMD ["nginx", "-g", "daemon off;"]
+RUN mkdir -p /app/data
+VOLUME ["/app/data"]
+
+EXPOSE 25122
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:25122/health || exit 1
+
+CMD ["node", "server-dist/main.js"]

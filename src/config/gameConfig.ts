@@ -59,7 +59,7 @@ export const BUILDINGS: Record<BuildingType, BuildingConfig> = {
     baseTime: 15, // 减少建造时间：30→15秒
     costMultiplier: 1.5,
     spaceUsage: 2,
-    planetOnly: true, // OGame规则：月球不能建造太阳能电站
+    planetOnly: true, // 经典规则：月球不能建造太阳能电站
     levelRequirements: {
       15: { [BuildingType.RoboticsFactory]: 3 },
       25: { [BuildingType.RoboticsFactory]: 6, [BuildingType.ResearchLab]: 5 },
@@ -74,7 +74,7 @@ export const BUILDINGS: Record<BuildingType, BuildingConfig> = {
     baseTime: 30,
     costMultiplier: 1.8,
     spaceUsage: 4,
-    planetOnly: true, // OGame规则：月球不能建造核聚变反应堆
+    planetOnly: true, // 经典规则：月球不能建造核聚变反应堆
     requirements: {
       [TechnologyType.EnergyTechnology]: 3,
       [BuildingType.DeuteriumSynthesizer]: 5
@@ -111,7 +111,7 @@ export const BUILDINGS: Record<BuildingType, BuildingConfig> = {
     costMultiplier: 2,
     spaceUsage: 8,
     maxLevel: 10, // 最多10级（最多11个建造队列）
-    planetOnly: true, // OGame规则：月球不能建造纳米工厂
+    planetOnly: true, // 经典规则：月球不能建造纳米工厂
     requirements: { [BuildingType.RoboticsFactory]: 10 },
     levelRequirements: {
       3: { [BuildingType.ResearchLab]: 10, [BuildingType.Shipyard]: 8, [TechnologyType.ComputerTechnology]: 8 },
@@ -142,7 +142,7 @@ export const BUILDINGS: Record<BuildingType, BuildingConfig> = {
     costMultiplier: 1.8,
     spaceUsage: 3,
     fleetStorageBonus: 1500, // 每级增加1500舰队仓储，比船坞更高
-    planetOnly: true, // OGame规则：月球不能建造机库
+    planetOnly: true, // 经典规则：月球不能建造机库
     requirements: { [BuildingType.RoboticsFactory]: 1 }, // 只需要1级机器人工厂
     levelRequirements: {
       10: { [BuildingType.RoboticsFactory]: 3 },
@@ -157,7 +157,7 @@ export const BUILDINGS: Record<BuildingType, BuildingConfig> = {
     baseTime: 30, // 减少建造时间：60→30秒
     costMultiplier: 2,
     spaceUsage: 3,
-    planetOnly: true, // OGame规则：月球不能建造研究实验室
+    planetOnly: true, // 经典规则：月球不能建造研究实验室
     requirements: {
       [BuildingType.MetalMine]: 3,
       [BuildingType.CrystalMine]: 3,
@@ -181,7 +181,7 @@ export const BUILDINGS: Record<BuildingType, BuildingConfig> = {
     baseTime: 15, // 减少建造时间：30→15秒
     costMultiplier: 2,
     spaceUsage: 1,
-    planetOnly: true, // OGame规则：月球不能建造仓储（月球没有矿场）
+    planetOnly: true, // 经典规则：月球不能建造仓储（月球没有矿场）
     requirements: { [BuildingType.MetalMine]: 1 }
   },
   [BuildingType.CrystalStorage]: {
@@ -192,7 +192,7 @@ export const BUILDINGS: Record<BuildingType, BuildingConfig> = {
     baseTime: 15, // 减少建造时间：30→15秒
     costMultiplier: 2,
     spaceUsage: 1,
-    planetOnly: true, // OGame规则：月球不能建造仓储（月球没有矿场）
+    planetOnly: true, // 经典规则：月球不能建造仓储（月球没有矿场）
     requirements: { [BuildingType.CrystalMine]: 1 }
   },
   [BuildingType.DeuteriumTank]: {
@@ -203,7 +203,7 @@ export const BUILDINGS: Record<BuildingType, BuildingConfig> = {
     baseTime: 15, // 减少建造时间：30→15秒
     costMultiplier: 2,
     spaceUsage: 1,
-    planetOnly: true, // OGame规则：月球不能建造仓储（月球没有矿场）
+    planetOnly: true, // 经典规则：月球不能建造仓储（月球没有矿场）
     requirements: { [BuildingType.DeuteriumSynthesizer]: 1 }
   },
   [BuildingType.DarkMatterCollector]: {
@@ -251,7 +251,7 @@ export const BUILDINGS: Record<BuildingType, BuildingConfig> = {
     costMultiplier: 2,
     spaceUsage: 5,
     maxLevel: 10,
-    planetOnly: true, // OGame规则：月球不能建造导弹发射井
+    planetOnly: true, // 经典规则：月球不能建造导弹发射井
     requirements: {
       [BuildingType.Shipyard]: 1
     },
@@ -443,6 +443,47 @@ export const BUILDINGS: Record<BuildingType, BuildingConfig> = {
         [BuildingType.NaniteFactory]: 2,
         [TechnologyType.ComputerTechnology]: 8
       }
+    }
+  },
+  // 玩家贸易物流建筑
+  [BuildingType.Spaceport]: {
+    id: BuildingType.Spaceport,
+    name: '星球航空港',
+    description: '连接星际商路的物流枢纽。与超时空转移技术共同解锁玩家交易，每级降低 2% 交易损耗',
+    baseCost: { metal: 120000, crystal: 80000, deuterium: 40000, darkMatter: 0, energy: 0 },
+    baseTime: 180,
+    costMultiplier: 1.8,
+    spaceUsage: 6,
+    planetOnly: true,
+    maxLevel: 5,
+    requirements: {
+      [BuildingType.Shipyard]: 6,
+      [BuildingType.RoboticsFactory]: 5,
+      [BuildingType.ResearchLab]: 4,
+      [TechnologyType.ComputerTechnology]: 3
+    },
+    levelRequirements: {
+      2: { [TechnologyType.HyperspaceTransfer]: 1 },
+      3: { [TechnologyType.HyperspaceTransfer]: 2, [BuildingType.Shipyard]: 8 },
+      4: { [TechnologyType.HyperspaceTransfer]: 3, [BuildingType.NaniteFactory]: 1 },
+      5: { [TechnologyType.HyperspaceTransfer]: 4, [BuildingType.NaniteFactory]: 2 }
+    }
+  },
+  // 星际通讯站建筑
+  [BuildingType.DeepSpaceArray]: {
+    id: BuildingType.DeepSpaceArray,
+    name: '深空通讯阵列',
+    description: '架设跨星系的量子通讯阵列，是启用星际通讯站的核心建筑。建造 1 级即可满足通讯站条件。',
+    baseCost: { metal: 25000, crystal: 20000, deuterium: 8000, darkMatter: 0, energy: 0 },
+    baseTime: 150,
+    costMultiplier: 1.8,
+    spaceUsage: 4,
+    planetOnly: true,
+    maxLevel: 1,
+    requirements: {
+      [BuildingType.ResearchLab]: 3,
+      [BuildingType.RoboticsFactory]: 3,
+      [TechnologyType.ComputerTechnology]: 2
     }
   }
 }
@@ -859,6 +900,55 @@ export const TECHNOLOGIES: Record<TechnologyType, TechnologyConfig> = {
         [BuildingType.NaniteFactory]: 2,
         [TechnologyType.PlasmaTechnology]: 5
       }
+    }
+  },
+  // 玩家贸易物流科技
+  [TechnologyType.HyperspaceTransfer]: {
+    id: TechnologyType.HyperspaceTransfer,
+    name: '超时空转移技术',
+    description: '折叠局部航线，建立稳定的星际货运通道。与星球航空港共同解锁玩家交易，每级降低 2% 交易损耗',
+    baseCost: { metal: 0, crystal: 60000, deuterium: 40000, darkMatter: 0, energy: 0 },
+    baseTime: 240,
+    costMultiplier: 2,
+    maxLevel: 5,
+    requirements: {
+      [BuildingType.ResearchLab]: 7,
+      [TechnologyType.HyperspaceTechnology]: 4,
+      [TechnologyType.EnergyTechnology]: 6,
+      [TechnologyType.ComputerTechnology]: 4
+    },
+    levelRequirements: {
+      2: { [BuildingType.ResearchLab]: 8, [TechnologyType.HyperspaceTechnology]: 5 },
+      3: {
+        [BuildingType.ResearchLab]: 10,
+        [TechnologyType.HyperspaceTechnology]: 7,
+        [BuildingType.Spaceport]: 2
+      },
+      4: {
+        [BuildingType.ResearchLab]: 12,
+        [BuildingType.NaniteFactory]: 1,
+        [BuildingType.Spaceport]: 3
+      },
+      5: {
+        [BuildingType.ResearchLab]: 14,
+        [BuildingType.NaniteFactory]: 3,
+        [BuildingType.Spaceport]: 4
+      }
+    }
+  },
+  // 星际通讯站科技
+  [TechnologyType.QuantumCommunication]: {
+    id: TechnologyType.QuantumCommunication,
+    name: '量子通讯技术',
+    description: '利用量子纠缠实现跨星系的即时通讯，是启用星际通讯站的关键科技。研究 1 级即可满足通讯站条件。',
+    baseCost: { metal: 0, crystal: 30000, deuterium: 15000, darkMatter: 0, energy: 0 },
+    baseTime: 180,
+    costMultiplier: 2,
+    maxLevel: 1,
+    requirements: {
+      [BuildingType.ResearchLab]: 4,
+      [TechnologyType.ComputerTechnology]: 3,
+      [TechnologyType.EspionageTechnology]: 2
     }
   }
 }
@@ -1395,14 +1485,14 @@ export const MOON_CONFIG = {
   baseChance: 0, // 基础0%概率（每100k残骸增加1%）
   maxChance: 20, // 最大20%概率（需要2M残骸）
   chancePerDebris: 100000, // 每10万资源增加1%概率
-  baseFields: 1, // 月球初始空间（OGame规则：初始只有1格）
+  baseFields: 1, // 月球初始空间（经典规则：初始只有1格）
   lunarBaseFieldsBonus: 30, // 每级月球基地增加的空间（每级+30格，占用0格）
   minDiameter: 3476, // 最小月球直径(km)，1%概率时
   maxDiameter: 8944, // 最大月球直径(km)，20%概率时保证>8000km
   baseDiameter: 3000, // 基础直径(km)
   diameterPerChance: 273, // 每1%概率增加的直径(km)，(8944-3476)/20≈273
-  jumpGateCooldown: 3600000 // 跳跃门冷却时间(ms) = 1小时 (OGame规则)
-  // 注：月球资源容量与行星相同（基础10000），OGame规则允许资源超过容量存储
+  jumpGateCooldown: 3600000 // 跳跃门冷却时间(ms) = 1小时 (经典规则)
+  // 注：月球资源容量与行星相同（基础10000），经典规则允许资源超过容量存储
 }
 
 // 行星配置
@@ -1419,351 +1509,21 @@ export const FLEET_STORAGE_CONFIG = {
   computerTechBonus: 500 // 每级计算机技术全局增加的仓储
 }
 
-// 外交系统配置
-export const DIPLOMATIC_CONFIG = {
-  // 好感度范围
-  MIN_REPUTATION: -100,
-  MAX_REPUTATION: 100,
-
-  // 关系状态阈值
-  HOSTILE_THRESHOLD: -20, // 低于此值为敌对
-  FRIENDLY_THRESHOLD: 20, // 高于此值为友好
-
-  // 各种行为的好感度变化值
-  REPUTATION_CHANGES: {
-    // 赠送资源（基于资源价值计算）
-    GIFT_BASE: 0, // 基础好感度（移除固定奖励，完全基于资源量）
-    GIFT_PER_1K_RESOURCES: 2, // 每1000资源价值增加2点（提高权重）
-    GIFT_MIN_VALUE: 500, // 最小资源价值门槛（低于此值不增加好感度）
-    GIFT_MAX_SINGLE: 20, // 单次赠送最大好感度增加
-
-    // 负面行为
-    ATTACK: -15, // 攻击一次
-    ATTACK_WIN: -25, // 攻击并获胜
-    ATTACK_DESTROY_PLANET: -50, // 摧毁星球
-    SPY_DETECTED: -5, // 侦查被发现
-    SPY_UNDETECTED: -2, // 侦查未被发现
-    STEAL_DEBRIS: -10, // 抢夺残骸（在NPC星球位置）
-    DESTROY_FLEET: -3, // 每摧毁1单位战力扣除好感度
-
-    // 正面行为
-    HELP_ATTACK_ENEMY: 15, // 帮助攻击NPC的敌人
-    LONG_PEACE_DECAY: 1, // 长期不攻击的友好衰减（每周+1）
-    TRADE: 5, // 贸易（未来功能预留）
-
-    // 关系网络影响
-    ALLY_ATTACKED: -10, // 攻击盟友导致的好感度降低
-    ALLY_HELPED: 5 // 帮助盟友导致的好感度增加
-  },
-
-  // 好感度自然变化
-  NATURAL_DECAY: {
-    ENABLED: true,
-    INTERVAL: 7 * 24 * 3600, // 7天（秒）
-    TOWARDS_NEUTRAL_RATE: 2 // 每周向中立值回归2点
-  },
-
-  // 基于关系的行为调整
-  BEHAVIOR_MODIFIERS: {
-    HOSTILE_ATTACK_MULTIPLIER: 2.0, // 敌对状态攻击频率翻倍
-    HOSTILE_SPY_MULTIPLIER: 1.5, // 敌对状态侦查频率提高50%
-    FRIENDLY_ATTACK_PROBABILITY: 0, // 友好状态不攻击
-    FRIENDLY_SPY_PROBABILITY: 0.5, // 友好状态侦查概率降低到50%
-    NEUTRAL_ATTACK_PROBABILITY: 1.0, // 中立状态正常攻击概率
-    NEUTRAL_SPY_PROBABILITY: 1.0 // 中立状态正常侦查概率
-  },
-
-  // NPC主动赠送资源配置
-  NPC_GIFT_CONFIG: {
-    ENABLED: true,
-    MIN_REPUTATION: 60, // NPC对玩家好感度≥60才会赠送
-    CHECK_INTERVAL: 4 * 3600, // 每4小时检查一次（秒）
-    GIFT_PROBABILITY: 0.3, // 30%概率赠送（提高频率）
-    // 基础赠送量（会根据玩家经济规模动态调整）
-    BASE_GIFT_AMOUNT: {
-      METAL: { min: 100000, max: 500000 },
-      CRYSTAL: { min: 50000, max: 250000 },
-      DEUTERIUM: { min: 20000, max: 100000 }
-    },
-    // 动态赠送配置：根据玩家总产量比例赠送
-    DYNAMIC_GIFT: {
-      ENABLED: true,
-      // 赠送玩家每小时产量的倍数（4-8小时产量）
-      PRODUCTION_MULTIPLIER: { min: 4, max: 8 },
-      // 最小赠送量（保底）
-      MIN_AMOUNT: {
-        METAL: 100000,
-        CRYSTAL: 50000,
-        DEUTERIUM: 20000
-      },
-      // 最大赠送量（封顶，防止过于夸张）
-      MAX_AMOUNT: {
-        METAL: 100000000, // 1亿
-        CRYSTAL: 50000000, // 5千万
-        DEUTERIUM: 20000000 // 2千万
-      }
-    }
-  },
-
-  // 礼物接受/拒绝配置
-  GIFT_ACCEPTANCE_CONFIG: {
-    NPC_REJECTION_BASE_PROBABILITY: 0.3, // NPC拒绝礼物的基础概率（30%）
-    NPC_REJECTION_REPUTATION_MODIFIER: 0.01, // 好感度每降低1点，拒绝概率增加1%
-    MIN_REJECTION_PROBABILITY: 0.05, // 最小拒绝概率（5%，即使关系很好）
-    MAX_REJECTION_PROBABILITY: 0.8, // 最大拒绝概率（80%，即使关系很差）
-    GIFT_EXPIRATION_DAYS: 7, // 礼物通知过期天数
-    REJECTION_REPUTATION_PENALTY: -5 // 拒绝礼物导致的好感度降低
-  },
-
-  // 盟友协防配置
-  ALLY_DEFENSE_CONFIG: {
-    ENABLED: true,
-    // 触发协防的最低好感度
-    MIN_REPUTATION: 70,
-    // 检查间隔（秒）
-    CHECK_INTERVAL: 30,
-    // 派遣舰队比例（派出多少比例的可用舰队）
-    FLEET_RATIO: { min: 0.3, max: 0.6 },
-    // 协防持续时间（毫秒）- 舰队在玩家星球驻守多久
-    STATION_DURATION: 2 * 60 * 60 * 1000, // 2小时
-    // 每个NPC最多同时协防几个星球
-    MAX_CONCURRENT_DEFENSES: 2,
-    // 协防触发条件：来袭舰队规模最小值
-    MIN_INCOMING_FLEET_SIZE: 50,
-    // 协防触发概率（根据好感度调整）
-    BASE_DEFENSE_PROBABILITY: 0.7
-  },
-
-  // 敌对NPC增强行为配置
-  HOSTILE_BEHAVIOR_CONFIG: {
-    // 围攻机制：多个敌对NPC协同攻击
-    SIEGE: {
-      ENABLED: true,
-      // 触发围攻的条件
-      MIN_HOSTILE_NPCS: 2, // 至少2个敌对NPC才能触发围攻
-      TRIGGER_REPUTATION: -50, // 好感度低于此值的NPC可能参与围攻
-      // 围攻窗口时间（毫秒）- NPC在此时间内协调攻击
-      COORDINATION_WINDOW: 60 * 1000, // 1分钟内到达
-      // 围攻概率（基础概率，会根据玩家实力调整）
-      BASE_PROBABILITY: 0.3,
-      // 围攻冷却时间（毫秒）
-      COOLDOWN: 30 * 60 * 1000, // 30分钟
-      // 围攻舰队比例（每个参与NPC派出的舰队比例）
-      FLEET_RATIO: { min: 0.5, max: 0.8 }
-    },
-
-    // 骚扰战术：小规模持续袭击
-    HARASSMENT: {
-      ENABLED: true,
-      // 触发条件：好感度低于此值
-      TRIGGER_REPUTATION: -30,
-      // 骚扰间隔（秒）- 比正常攻击更频繁
-      INTERVAL: 120, // 2分钟
-      // 骚扰舰队规模（小规模）
-      FLEET_SIZE_RATIO: { min: 0.1, max: 0.2 },
-      // 骚扰概率
-      PROBABILITY: 0.4,
-      // 骚扰类型权重
-      TYPES: {
-        spy: 0.4, // 40%概率侦查骚扰
-        raid: 0.4, // 40%概率小规模袭击
-        intimidate: 0.2 // 20%概率威慑（派舰队但不攻击，消耗玩家注意力）
-      }
-    },
-
-    // 报复升级：被攻击次数越多，反击越猛烈
-    REVENGE_ESCALATION: {
-      ENABLED: true,
-      // 报复等级配置（基于被攻击次数）
-      LEVELS: [
-        { attackCount: 1, fleetMultiplier: 1.0, attackInterval: 600, name: 'mild' }, // 轻微：正常反击
-        { attackCount: 3, fleetMultiplier: 1.5, attackInterval: 300, name: 'moderate' }, // 中等：1.5倍舰队，5分钟间隔
-        { attackCount: 5, fleetMultiplier: 2.0, attackInterval: 180, name: 'severe' }, // 严重：2倍舰队，3分钟间隔
-        { attackCount: 10, fleetMultiplier: 3.0, attackInterval: 60, name: 'extreme' } // 极端：3倍舰队，1分钟间隔
-      ],
-      // 报复记忆时间（毫秒）- 超过此时间后报复等级重置
-      MEMORY_DURATION: 7 * 24 * 60 * 60 * 1000, // 7天
-      // 报复期间是否呼叫盟友NPC助战
-      CALL_ALLIES: true,
-      // 呼叫盟友的概率（报复等级越高概率越大）
-      ALLY_CALL_BASE_PROBABILITY: 0.2
-    }
-  },
-
-  // 中立NPC行为配置
-  NEUTRAL_BEHAVIOR_CONFIG: {
-    // 有条件贸易：中立NPC可以与玩家进行资源交换
-    TRADE: {
-      ENABLED: true,
-      // 贸易前提：好感度在此区间内的中立NPC才会贸易
-      MIN_REPUTATION: -10, // 好感度不能太低
-      MAX_REPUTATION: 19, // 好感度不能太高（太高就是友好了）
-      // 贸易检查间隔（秒）
-      CHECK_INTERVAL: 1800, // 30分钟
-      // 贸易概率
-      PROBABILITY: 0.05,
-      // 玩家最多同时收到的有效贸易提议数量
-      MAX_PENDING_OFFERS: 5,
-      MAX_EXPIRED_OFFERS: 20,
-      // 汇率配置：NPC出售资源的汇率
-      EXCHANGE_RATES: {
-        // 金属:晶体:重氢 基准比例 3:2:1
-        metalToCrystal: 1.5, // 1.5金属换1晶体
-        metalToDeuterium: 3.0, // 3金属换1重氢
-        crystalToDeuterium: 2.0 // 2晶体换1重氢
-      },
-      // 贸易量配置（基于玩家每小时产量的倍数）
-      TRADE_AMOUNT: {
-        min: 2, // 最少2小时产量
-        max: 6 // 最多6小时产量
-      },
-      // 贸易手续费（NPC抽取的百分比）
-      FEE_PERCENTAGE: 10,
-      // 成功贸易增加好感度
-      REPUTATION_GAIN: 3
-    },
-
-    // 外交摇摆：中立NPC会根据玩家行为倾向友好或敌对
-    SWING: {
-      ENABLED: true,
-      // 摇摆检查间隔（秒）
-      CHECK_INTERVAL: 1800, // 30分钟
-      // 摇摆触发阈值
-      SWING_THRESHOLD: {
-        toFriendly: 15, // 好感度达到15时有概率变友好
-        toHostile: -15 // 好感度达到-15时有概率变敌对
-      },
-      // 摇摆概率（基础概率，根据好感度调整）
-      BASE_PROBABILITY: 0.2,
-      // 摇摆时的通知（给玩家提示NPC态度变化）
-      NOTIFY_PLAYER: true
-    },
-
-    // 观望行为：中立NPC会观察玩家与其他NPC的互动
-    OBSERVE: {
-      ENABLED: true,
-      // 观察范围（同一星系内的NPC）
-      SAME_GALAXY_ONLY: true,
-      // 玩家攻击附近NPC时，中立NPC好感度变化
-      ATTACK_NEARBY_PENALTY: -3,
-      // 玩家帮助附近NPC时，中立NPC好感度变化
-      HELP_NEARBY_BONUS: 2
-    }
-  },
-
-  // 友好NPC增强行为配置
-  FRIENDLY_BEHAVIOR_CONFIG: {
-    // 情报共享：友好NPC会分享其他NPC的情报
-    INTEL_SHARING: {
-      ENABLED: true,
-      // 触发条件：好感度达到此值
-      MIN_REPUTATION: 50,
-      // 分享间隔（秒）
-      INTERVAL: 3600, // 1小时
-      // 分享概率
-      PROBABILITY: 0.4,
-      // 情报类型
-      INTEL_TYPES: {
-        enemyFleet: 0.4, // 40%概率分享敌对NPC舰队信息
-        enemyResources: 0.3, // 30%概率分享敌对NPC资源信息
-        enemyMovement: 0.3 // 30%概率分享敌对NPC舰队动向
-      }
-    },
-
-    // 联合攻击邀请：友好NPC可能邀请玩家一起攻击敌对NPC
-    JOINT_ATTACK: {
-      ENABLED: true,
-      // 触发条件：好感度达到此值
-      MIN_REPUTATION: 70,
-      // 邀请间隔（秒）
-      INTERVAL: 7200, // 2小时
-      // 邀请概率
-      PROBABILITY: 0.25,
-      // 目标选择：共同敌人优先
-      PREFER_COMMON_ENEMY: true,
-      // NPC提供的舰队比例
-      NPC_FLEET_RATIO: { min: 0.3, max: 0.5 },
-      // 战利品分配：玩家获得的比例
-      PLAYER_LOOT_RATIO: 0.7,
-      // 联合攻击成功增加好感度
-      SUCCESS_REPUTATION_GAIN: 10,
-      // 拒绝邀请减少好感度
-      DECLINE_REPUTATION_PENALTY: -5
-    },
-
-    // 资源援助：友好NPC在玩家困难时提供援助
-    RESOURCE_AID: {
-      ENABLED: true,
-      // 触发条件：好感度达到此值
-      MIN_REPUTATION: 60,
-      // 检查间隔（秒）
-      CHECK_INTERVAL: 1800, // 30分钟
-      // 触发条件：玩家资源低于产量的N小时
-      TRIGGER_LOW_RESOURCES_HOURS: 2,
-      // 援助量（玩家N小时产量）
-      AID_AMOUNT_HOURS: 4,
-      // 援助概率
-      PROBABILITY: 0.5
-    }
-  },
-
-  // NPC联盟系统配置
-  NPC_ALLIANCE_CONFIG: {
-    ENABLED: true,
-
-    // NPC之间关系初始化
-    INTER_NPC_RELATIONS: {
-      // 初始化方式：random（随机）、distance（基于距离）、type（基于AI类型）
-      INIT_MODE: 'mixed',
-      // 同一星系内NPC更容易成为盟友
-      SAME_GALAXY_ALLY_BONUS: 0.3,
-      // AI类型兼容性（决定NPC之间关系）
-      TYPE_COMPATIBILITY: {
-        // 侵略型与防守型互为敌人
-        aggressive_defensive: -0.8,
-        // 商人型与任何类型都友好
-        trader_any: 0.5,
-        // 扩张型互相竞争
-        expansionist_expansionist: -0.3,
-        // 平衡型保持中立
-        balanced_any: 0
-      }
-    },
-
-    // 连坐效应配置
-    GUILT_BY_ASSOCIATION: {
-      ENABLED: true,
-      // 攻击NPC时，其盟友好感度降低
-      ALLY_REPUTATION_PENALTY: -10,
-      // 帮助NPC时，其盟友好感度增加
-      ALLY_REPUTATION_BONUS: 5,
-      // 盟友关系强度影响（越紧密影响越大）
-      STRENGTH_MULTIPLIER: true,
-      // 最大传播深度（防止无限传播）
-      MAX_PROPAGATION_DEPTH: 2
-    },
-
-    // NPC盟友互助
-    MUTUAL_DEFENSE: {
-      ENABLED: true,
-      // 盟友被攻击时的响应概率
-      RESPONSE_PROBABILITY: 0.5,
-      // 响应舰队比例
-      FLEET_RATIO: { min: 0.2, max: 0.4 },
-      // 响应冷却时间（秒）
-      COOLDOWN: 1800 // 30分钟
-    },
-
-    // NPC之间的资源共享
-    RESOURCE_SHARING: {
-      ENABLED: true,
-      // 共享间隔（秒）
-      INTERVAL: 7200, // 2小时
-      // 共享比例
-      SHARE_RATIO: 0.1 // 共享10%资源
-    }
-  }
-}
+// 玩家间交易配置
+export const PLAYER_TRADE_CONFIG = {
+  ENABLED: true,
+  // 解锁条件：星球航空港与超时空转移技术各 1 级
+  REQUIRED_SPACEPORT_LEVEL: 1,
+  REQUIRED_TECH_LEVEL: 1,
+  // 基础损耗；航空港与转移技术每级各降低 2%，最低 4%
+  BASE_LOSS_PERCENT: 20,
+  LOSS_REDUCTION_PER_SPACEPORT_LEVEL: 2,
+  LOSS_REDUCTION_PER_TECH_LEVEL: 2,
+  MIN_LOSS_PERCENT: 4,
+  // 交易有效期与历史容量
+  EXPIRY_MS: 30 * 60 * 1000,
+  MAX_HISTORY: 50
+} as const
 
 // 矿脉储量配置
 export const ORE_DEPOSIT_CONFIG = {
