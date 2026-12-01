@@ -508,6 +508,7 @@ export default {
   defenseView: {
     queuedMissileCount: '其中建造佇列占用 {count} 枚',
     missileCapacityExceeded: '導彈發射井容量不足。剩餘容量最多可建造 {count} 枚。',
+    shieldDomeWaiting: '護盾罩已在等待佇列中',
     shieldDomeQueued: '護盾罩正在建造',
     shieldDomeSingle: '每種護盾罩最多建造 1 座。',
     title: '防禦設施',

@@ -504,6 +504,7 @@ export default {
   defenseView: {
     queuedMissileCount: 'La cola de construcción reserva {count} espacios para misiles',
     missileCapacityExceeded: 'Capacidad del silo insuficiente. Hay espacio para un máximo de {count} misiles.',
+    shieldDomeWaiting: 'La cúpula de escudo ya está en la cola de espera',
     shieldDomeQueued: 'Cúpula de escudo en construcción',
     shieldDomeSingle: 'Solo se puede construir una cúpula de cada tipo.',
     title: 'Defensa',

@@ -516,6 +516,7 @@ export default {
   defenseView: {
     queuedMissileCount: 'Construction queue reserves {count} missile slots',
     missileCapacityExceeded: 'Not enough silo capacity. There is room for up to {count} missiles.',
+    shieldDomeWaiting: 'Shield dome is already in the waiting queue',
     shieldDomeQueued: 'Shield dome under construction',
     shieldDomeSingle: 'Only one shield dome of each type can be built.',
     title: 'Defense',

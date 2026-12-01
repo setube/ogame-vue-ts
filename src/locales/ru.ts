@@ -516,6 +516,7 @@ export default {
   defenseView: {
     queuedMissileCount: 'Очередь строительства занимает {count} мест для ракет',
     missileCapacityExceeded: 'Недостаточно места в ракетной шахте. Можно построить не более {count} ракет.',
+    shieldDomeWaiting: 'Щитовой купол уже в очереди ожидания',
     shieldDomeQueued: 'Щитовой купол строится',
     shieldDomeSingle: 'Можно построить только один щитовой купол каждого типа.',
     title: 'Оборона',

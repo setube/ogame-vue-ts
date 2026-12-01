@@ -536,6 +536,7 @@ export default {
   defenseView: {
     queuedMissileCount: '建造キューがミサイル {count} 発分を使用しています',
     missileCapacityExceeded: 'ミサイル格納庫の空き容量が不足しています。建造できるのは最大 {count} 発です。',
+    shieldDomeWaiting: 'シールドドームは建造待機中です',
     shieldDomeQueued: 'シールドドームは建設中です',
     shieldDomeSingle: 'シールドドームは種類ごとに1基まで建設できます。',
     title: '防衛施設',

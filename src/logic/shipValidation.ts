@@ -86,13 +86,17 @@ export const validateDefenseBuild = (
   planet: Planet,
   defenseType: DefenseType,
   quantity: number,
-  technologies: Partial<Record<TechnologyType, number>>
+  technologies: Partial<Record<TechnologyType, number>>,
+  fromWaitingQueue = false
 ): {
   valid: boolean
   reason?: string
 } => {
   if (!DEFENSES[defenseType] || !Number.isSafeInteger(quantity) || quantity <= 0) {
     return { valid: false, reason: 'errors.invalidQuantity' }
+  }
+  if (!fromWaitingQueue && shipLogic.hasWaitingShieldDome(planet, defenseType)) {
+    return { valid: false, reason: 'defenseView.shieldDomeWaiting' }
   }
   const totalCost = shipLogic.calculateDefenseCost(defenseType, quantity)
 

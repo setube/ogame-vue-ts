@@ -143,6 +143,12 @@ export const isShieldDome = (defenseType: DefenseType): boolean => {
   return defenseType === DefenseType.SmallShieldDome || defenseType === DefenseType.LargeShieldDome
 }
 
+/** 检查同类护盾罩是否已加入等待队列。 */
+export const hasWaitingShieldDome = (planet: Planet, defenseType: DefenseType): boolean => {
+  return isShieldDome(defenseType) &&
+    (planet.waitingBuildQueue || []).some(item => item.type === 'defense' && item.itemType === defenseType)
+}
+
 /** 检查防御罩数量限制。 */
 export const checkShieldDomeLimit = (
   defenseType: DefenseType,

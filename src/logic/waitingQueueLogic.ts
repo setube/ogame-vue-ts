@@ -158,6 +158,16 @@ export const canAddToBuildWaitingQueue = (
     }
   }
 
+  if (item.type === 'defense') {
+    const defenseType = item.itemType as DefenseType
+    if (shipLogic.hasWaitingShieldDome(planet, defenseType)) {
+      return { canAdd: false, reason: 'defenseView.shieldDomeWaiting' }
+    }
+    if (!shipLogic.checkShieldDomeLimit(defenseType, planet.defense, item.quantity ?? 1, planet.buildQueue)) {
+      return { canAdd: false, reason: 'errors.shieldDomeLimit' }
+    }
+  }
+
   // 建筑允许多次排队（比如金属矿升级到2、3、4、5级）
   // 拆除类型：不允许重复排队
   if (item.type === 'demolish') {
@@ -513,7 +523,7 @@ const validateDefenseWaitingItem = (
   const quantity = item.quantity ?? 1
 
   // 验证建造条件
-  const validation = shipValidation.validateDefenseBuild(planet, defenseType, quantity, technologies)
+  const validation = shipValidation.validateDefenseBuild(planet, defenseType, quantity, technologies, true)
   if (!validation.valid) {
     return { success: false, message: validation.reason }
   }
