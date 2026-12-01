@@ -104,12 +104,16 @@
       "output": "pkg"
     },
     "win": {
-      "target": "nsis",
+      "target": [
+        "nsis",
+        "zip"
+      ],
       "icon": "public/favicon.ico",
       "verifyUpdateCodeSignature": false,
-      "artifactName": "${productName}-Setup.${ext}"
+      "artifactName": "${productName}-win-${arch}-portable.${ext}"
     },
     "nsis": {
+      "artifactName": "${productName}-Setup.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "allowElevation": true,

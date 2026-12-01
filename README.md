@@ -46,6 +46,12 @@ OGame Vue TS 是一款受经典 OGame 游戏启发的单机版、基于浏览器
 
 ## 快速开始
 
+### Windows 免安装版
+
+在 [GitHub Releases](https://github.com/setube/ogame-vue-ts/releases/latest) 下载 `OGame-Vue-Ts-win-x64-portable.zip`，将整个压缩包解压到一个目录，然后运行目录中的 `OGame-Vue-Ts.exe` 即可，无需安装。请保留解压后的配套文件。
+
+Windows 安装版仍提供 `OGame-Vue-Ts-Setup.exe`。
+
 ### 环境要求
 
 - [Node.js](https://nodejs.org) (24+; CI: 26.13.1 LTS, see .node-version)

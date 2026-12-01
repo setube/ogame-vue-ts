@@ -198,8 +198,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      # 【关键点】这里只上传安装包后缀，不上传文件夹
-      - name: 上传 Electron 安装包
+      # 仅上传可分发文件，排除 unpacked 目录。
+      - name: 上传 Electron 构建产物
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: electron-${{ matrix.platform }}
@@ -207,6 +207,7 @@ jobs:
             pkg/*.exe
             pkg/*.dmg
             pkg/*.AppImage
+            pkg/*.zip
 
   # 4. 发布版本
   release:
@@ -246,7 +247,7 @@ jobs:
           cp ./raw-assets/server-linux-amd64/OGame-Vue-Ts-server-linux ./final-release/OGame-Vue-Ts-server-linux || true
           cp ./raw-assets/server-linux-arm64/OGame-Vue-Ts-server-linux-arm64 ./final-release/OGame-Vue-Ts-server-linux-arm64 || true
 
-          # 移动 Electron 安装包 (排除 unpacked 目录)
+          # 移动 Electron 安装包与便携压缩包 (排除 unpacked 目录)
           find ./raw-assets/electron-* -type f \( -name "*.exe" -o -name "*.dmg" -o -name "*.AppImage" -o -name "*.zip" \) -exec cp {} ./final-release/ \;
 
           # 移动 Android APK
