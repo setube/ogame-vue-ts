@@ -389,6 +389,7 @@ export default {
     darkMatterSpecialist: 'ダークマター採取効率を向上'
   },
   queue: {
+    waitingPreviousResearch: '前の研究レベルの完了待ち',
     waitingReady: '実行キューへの移行待ち',
     waitingResearchLab: '研究所が必要です',
     waitingCount: '待機中：{count}件',

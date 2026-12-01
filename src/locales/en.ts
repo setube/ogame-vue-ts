@@ -377,6 +377,7 @@ export default {
     darkMatterSpecialist: 'Improves dark matter collection efficiency'
   },
   queue: {
+    waitingPreviousResearch: 'Waiting for the previous research level',
     waitingReady: 'Ready to enter the active queue',
     waitingResearchLab: 'Research lab required',
     waitingCount: '{count} waiting tasks',

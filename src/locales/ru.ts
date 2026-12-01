@@ -379,6 +379,7 @@ export default {
     darkMatterSpecialist: 'Улучшает эффективность сбора тёмной материи'
   },
   queue: {
+    waitingPreviousResearch: 'Ожидание предыдущего уровня исследования',
     waitingReady: 'Готово к переносу в активную очередь',
     waitingResearchLab: 'Требуется исследовательская лаборатория',
     waitingCount: 'Заданий в ожидании: {count}',

@@ -366,6 +366,7 @@ export default {
     darkMatterSpecialist: '암흑 물질 수집 효율 향상'
   },
   queue: {
+    waitingPreviousResearch: '이전 연구 레벨 완료 대기',
     waitingReady: '실행 대기열로 이동할 준비 완료',
     waitingResearchLab: '연구소가 필요합니다',
     waitingCount: '대기 작업 {count}개',

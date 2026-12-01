@@ -170,6 +170,7 @@
   // 当弹窗打开时启动计时器，关闭时停止
   watch(isOpen, open => {
     if (open) {
+      currentTime.value = Date.now()
       // 启动每秒更新的计时器
       timerInterval = setInterval(() => {
         currentTime.value = Date.now()
@@ -266,12 +267,10 @@
 
   const waitingBlockers = computed(() => {
     const player = gameStore.player
-    return new Map(allWaitingQueue.value.map(item => [
-      item.id,
-      waitingQueueLogic.getWaitingItemBlocker(
-        item, gameStore.currentPlanet, player
-      )
-    ]))
+    return new Map(allWaitingQueue.value.map(item => {
+      const sourcePlanet = item.planetId ? player.planets.find(planet => planet.id === item.planetId) : gameStore.currentPlanet
+      return [item.id, waitingQueueLogic.getWaitingItemBlocker(item, sourcePlanet, player, currentTime.value)]
+    }))
   })
 
   // 获取剩余时间（使用响应式 currentTime 确保动态更新）
@@ -326,7 +325,7 @@
   const getStatusDotClass = (item: BuildQueueItem | WaitingQueueItem): string => {
     // 等待队列项根据资源是否足够显示不同颜色
     if (isWaitingItem(item)) {
-      return  !waitingBlockers.value.get(item.id) ? 'bg-green-500 dark:bg-green-400' : 'bg-yellow-500 dark:bg-yellow-400'
+      return !waitingBlockers.value.get(item.id) ? 'bg-green-500 dark:bg-green-400' : 'bg-yellow-500 dark:bg-yellow-400'
     }
     if (item.type === 'demolish') return 'bg-destructive'
     if (item.type === 'technology') return 'bg-blue-500 dark:bg-blue-400'

@@ -377,6 +377,7 @@ export default {
     darkMatterSpecialist: 'Verbessert Dunkle-Materie-Sammlungseffizienz'
   },
   queue: {
+    waitingPreviousResearch: 'Wartet auf die vorherige Forschungsstufe',
     waitingReady: 'Bereit für die aktive Warteschlange',
     waitingResearchLab: 'Forschungslabor erforderlich',
     waitingCount: '{count} wartende Aufträge',

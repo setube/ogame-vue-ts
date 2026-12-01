@@ -370,6 +370,7 @@ export default {
     darkMatterSpecialist: 'Mejora la eficiencia de recolección de materia oscura'
   },
   queue: {
+    waitingPreviousResearch: 'En espera del nivel de investigación anterior',
     waitingReady: 'Listo para pasar a la cola activa',
     waitingResearchLab: 'Se requiere un laboratorio de investigación',
     waitingCount: '{count} tareas en espera',

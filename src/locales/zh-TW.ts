@@ -371,6 +371,7 @@ export default {
     darkMatterSpecialist: '提升暗物質採集效率'
   },
   queue: {
+    waitingPreviousResearch: '等待上一級研究完成',
     waitingReady: '等待轉入正式佇列',
     waitingResearchLab: '需要研究實驗室',
     waitingCount: '已等待 {count} 項',
