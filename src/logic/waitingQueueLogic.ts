@@ -615,7 +615,6 @@ export const getWaitingResearchPlanets = (player: Player, item: WaitingQueueItem
 export const getWaitingItemBlocker = (item: WaitingQueueItem, planet: Planet | undefined, player: Player, now = Date.now()): string | undefined => {
   const { officers, technologies } = player
   if (item.type === 'technology') {
-    if (player.researchQueue.length >= publicLogic.getMaxResearchQueue(technologies)) return 'errors.researchQueueFull'
     const currentLevel = technologies[item.itemType as TechnologyType] || 0
     const targetLevel = item.targetLevel
     if (targetLevel !== undefined && targetLevel > currentLevel + 1) {
@@ -625,6 +624,7 @@ export const getWaitingItemBlocker = (item: WaitingQueueItem, planet: Planet | u
       )
       if (hasPreviousLevel) return 'queue.waitingPreviousResearch'
     }
+    if (player.researchQueue.length >= publicLogic.getMaxResearchQueue(technologies)) return 'errors.researchQueueFull'
     const sources = getWaitingResearchPlanets(player, item)
     if (!sources.length) return 'queue.waitingResearchLab'
     const checks = sources.map(source => validateResearchWaitingItem(source, item, player))
