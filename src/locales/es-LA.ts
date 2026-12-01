@@ -370,6 +370,7 @@ export default {
     darkMatterSpecialist: 'Mejora la eficiencia de recolección de materia oscura'
   },
   queue: {
+    waitingPreviousResearch: 'En espera del nivel de investigación anterior',
     waitingReady: 'Listo para pasar a la cola activa',
     waitingResearchLab: 'Se requiere un laboratorio de investigación',
     waitingCount: '{count} tareas en espera',
@@ -504,6 +505,7 @@ export default {
   defenseView: {
     queuedMissileCount: 'La cola de construcción reserva {count} espacios para misiles',
     missileCapacityExceeded: 'Capacidad del silo insuficiente. Hay espacio para un máximo de {count} misiles.',
+    shieldDomeWaiting: 'La cúpula de escudo ya está en la cola de espera',
     shieldDomeQueued: 'Cúpula de escudo en construcción',
     shieldDomeSingle: 'Solo se puede construir una cúpula de cada tipo.',
     title: 'Defensa',

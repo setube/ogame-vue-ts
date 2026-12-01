@@ -377,6 +377,7 @@ export default {
     darkMatterSpecialist: 'Verbessert Dunkle-Materie-Sammlungseffizienz'
   },
   queue: {
+    waitingPreviousResearch: 'Wartet auf die vorherige Forschungsstufe',
     waitingReady: 'Bereit für die aktive Warteschlange',
     waitingResearchLab: 'Forschungslabor erforderlich',
     waitingCount: '{count} wartende Aufträge',
@@ -514,6 +515,7 @@ export default {
   defenseView: {
     queuedMissileCount: 'Die Bauwarteschlange reserviert {count} Raketenplätze',
     missileCapacityExceeded: 'Nicht genug Silokapazität. Platz für höchstens {count} Raketen.',
+    shieldDomeWaiting: 'Schildkuppel ist bereits in der Warteschlange',
     shieldDomeQueued: 'Schildkuppel im Bau',
     shieldDomeSingle: 'Pro Typ kann nur eine Schildkuppel gebaut werden.',
     title: 'Verteidigung',

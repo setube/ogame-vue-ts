@@ -158,6 +158,16 @@ export const canAddToBuildWaitingQueue = (
     }
   }
 
+  if (item.type === 'defense') {
+    const defenseType = item.itemType as DefenseType
+    if (shipLogic.hasWaitingShieldDome(planet, defenseType)) {
+      return { canAdd: false, reason: 'defenseView.shieldDomeWaiting' }
+    }
+    if (!shipLogic.checkShieldDomeLimit(defenseType, planet.defense, item.quantity ?? 1, planet.buildQueue)) {
+      return { canAdd: false, reason: 'errors.shieldDomeLimit' }
+    }
+  }
+
   // 建筑允许多次排队（比如金属矿升级到2、3、4、5级）
   // 拆除类型：不允许重复排队
   if (item.type === 'demolish') {
@@ -513,7 +523,7 @@ const validateDefenseWaitingItem = (
   const quantity = item.quantity ?? 1
 
   // 验证建造条件
-  const validation = shipValidation.validateDefenseBuild(planet, defenseType, quantity, technologies)
+  const validation = shipValidation.validateDefenseBuild(planet, defenseType, quantity, technologies, true)
   if (!validation.valid) {
     return { success: false, message: validation.reason }
   }
@@ -602,10 +612,19 @@ export const getWaitingResearchPlanets = (player: Player, item: WaitingQueueItem
 }
 
 /** 返回等待项当前无法转入正式队列的原因。 */
-export const getWaitingItemBlocker = (item: WaitingQueueItem, planet: Planet | undefined, player: Player): string | undefined => {
+export const getWaitingItemBlocker = (item: WaitingQueueItem, planet: Planet | undefined, player: Player, now = Date.now()): string | undefined => {
   const { officers, technologies } = player
   if (item.type === 'technology') {
     if (player.researchQueue.length >= publicLogic.getMaxResearchQueue(technologies)) return 'errors.researchQueueFull'
+    const currentLevel = technologies[item.itemType as TechnologyType] || 0
+    const targetLevel = item.targetLevel
+    if (targetLevel !== undefined && targetLevel > currentLevel + 1) {
+      const previousLevel = targetLevel - 1
+      const hasPreviousLevel = [...player.researchQueue, ...(player.waitingResearchQueue || [])].some(entry =>
+        entry.type === 'technology' && entry.itemType === item.itemType && entry.targetLevel === previousLevel
+      )
+      if (hasPreviousLevel) return 'queue.waitingPreviousResearch'
+    }
     const sources = getWaitingResearchPlanets(player, item)
     if (!sources.length) return 'queue.waitingResearchLab'
     const checks = sources.map(source => validateResearchWaitingItem(source, item, player))
@@ -614,7 +633,7 @@ export const getWaitingItemBlocker = (item: WaitingQueueItem, planet: Planet | u
   }
 
   if (!planet) return 'errors.planetNotFound'
-  const bonuses = officerLogic.calculateActiveBonuses(officers, Date.now())
+  const bonuses = officerLogic.calculateActiveBonuses(officers, now)
   const buildingCount = planet.buildQueue.filter(entry => entry.type === 'building' || entry.type === 'demolish').length
   if (buildingCount >= publicLogic.getMaxBuildQueue(planet, bonuses.additionalBuildQueue)) return 'errors.buildQueueFull'
   switch (item.type) {

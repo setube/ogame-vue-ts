@@ -366,6 +366,7 @@ export default {
     darkMatterSpecialist: '암흑 물질 수집 효율 향상'
   },
   queue: {
+    waitingPreviousResearch: '이전 연구 레벨 완료 대기',
     waitingReady: '실행 대기열로 이동할 준비 완료',
     waitingResearchLab: '연구소가 필요합니다',
     waitingCount: '대기 작업 {count}개',
@@ -498,6 +499,7 @@ export default {
   defenseView: {
     queuedMissileCount: '건조 대기열이 미사일 {count}기 분량을 사용 중입니다',
     missileCapacityExceeded: '미사일 사일로 공간이 부족합니다. 최대 {count}기를 건조할 수 있습니다.',
+    shieldDomeWaiting: '실드 돔이 이미 대기열에 있습니다',
     shieldDomeQueued: '실드 돔 건설 중',
     shieldDomeSingle: '실드 돔은 종류마다 하나만 건설할 수 있습니다.',
     title: '방어 시설',

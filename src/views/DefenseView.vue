@@ -104,7 +104,7 @@
                 class="text-sm"
               />
               <p v-if="isShieldDomeUnavailable(defenseType)" class="text-xs text-muted-foreground">
-                {{ t(planet.defense[defenseType] > 0 ? 'defenseView.shieldDomeBuilt' : 'defenseView.shieldDomeQueued') }}
+                {{ t(getShieldDomeStatus(defenseType)!) }}
               </p>
             </div>
 
@@ -260,12 +260,16 @@
     [DefenseType.PlanetaryShield]: 0
   })
 
-  const isShieldDomeUnavailable = (defenseType: DefenseType): boolean => {
+  const getShieldDomeStatus = (defenseType: DefenseType): string | undefined => {
     const currentPlanet = planet.value
-    return currentPlanet
-      ? !shipLogic.checkShieldDomeLimit(defenseType, currentPlanet.defense, 1, currentPlanet.buildQueue)
-      : false
+    if (!currentPlanet || !shipLogic.isShieldDome(defenseType)) return
+    if (currentPlanet.defense[defenseType] > 0) return 'defenseView.shieldDomeBuilt'
+    if (!shipLogic.checkShieldDomeLimit(defenseType, currentPlanet.defense, 1, currentPlanet.buildQueue)) {
+      return 'defenseView.shieldDomeQueued'
+    }
+    if (shipLogic.hasWaitingShieldDome(currentPlanet, defenseType)) return 'defenseView.shieldDomeWaiting'
   }
+  const isShieldDomeUnavailable = (defenseType: DefenseType): boolean => !!getShieldDomeStatus(defenseType)
 
   const hasMissileCapacity = (defenseType: DefenseType): boolean => {
     const currentPlanet = planet.value
@@ -341,7 +345,7 @@
     const quantity = quantities.value[defenseType]
     if (quantity <= 0) return false
 
-    if (!shipLogic.checkShieldDomeLimit(defenseType, planet.value.defense, quantity, planet.value.buildQueue)) return false
+    if (isShieldDomeUnavailable(defenseType) || (shipLogic.isShieldDome(defenseType) && quantity > 1)) return false
 
     // 检查前置条件是否满足
     const config = DEFENSES.value[defenseType]

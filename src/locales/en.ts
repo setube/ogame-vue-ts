@@ -377,6 +377,7 @@ export default {
     darkMatterSpecialist: 'Improves dark matter collection efficiency'
   },
   queue: {
+    waitingPreviousResearch: 'Waiting for the previous research level',
     waitingReady: 'Ready to enter the active queue',
     waitingResearchLab: 'Research lab required',
     waitingCount: '{count} waiting tasks',
@@ -516,6 +517,7 @@ export default {
   defenseView: {
     queuedMissileCount: 'Construction queue reserves {count} missile slots',
     missileCapacityExceeded: 'Not enough silo capacity. There is room for up to {count} missiles.',
+    shieldDomeWaiting: 'Shield dome is already in the waiting queue',
     shieldDomeQueued: 'Shield dome under construction',
     shieldDomeSingle: 'Only one shield dome of each type can be built.',
     title: 'Defense',
