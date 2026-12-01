@@ -2265,6 +2265,9 @@ export default {
     allyDefenseDesc: '{npcName} está enviando una flota para ayudar a defender tu planeta',
     // Trade related
     trade: {
+      demandHelp: 'Al emitir la oferta, a {task} le faltaban {missing}. Esta oferta entrega {amount}.',
+      queuedTaskImpact: 'El intercambio podría dejar sin materiales a otra tarea lista.',
+      supplyUnavailable: 'El PNJ no tiene existencias suficientes para esta oferta.',
       receivingCapacityExceeded: 'No hay espacio suficiente para los recursos que recibirías.',
       title: 'Ofertas Comerciales',
       from: 'De',

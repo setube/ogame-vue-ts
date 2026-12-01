@@ -24,6 +24,8 @@ export type { TradeOffer, IntelReport, JointAttackInvite, IntelType, AidNotifica
 import * as fleetLogic from './fleetLogic'
 import * as diplomaticLogic from './diplomaticLogic'
 import * as resourceLogic from './resourceLogic'
+import { getResourceCapacity } from './publicLogic'
+import { calculateWaitingItemCost, getWaitingResearchPlanets, getWaitingItemBlocker } from './waitingQueueLogic'
 import { DIPLOMATIC_CONFIG, SHIPS, DEFENSES } from '@/config/gameConfig'
 
 // ========== 敌对NPC增强行为类型定义 ==========
@@ -2812,32 +2814,71 @@ export const createTradeOffer = (npc: NPC, player: Player): TradeOffer | null =>
   // 随机决定贸易量
   const tradeMultiplier = tradeConfig.TRADE_AMOUNT.min + Math.random() * (tradeConfig.TRADE_AMOUNT.max - tradeConfig.TRADE_AMOUNT.min)
 
-  // 随机选择交易类型
+  const home = player.planets[0]
+  if (!home) return null
+  const capacity = getResourceCapacity(home, player.officers)
   const tradeTypes: Array<{ offer: 'metal' | 'crystal' | 'deuterium'; request: 'metal' | 'crystal' | 'deuterium'; rate: number }> = [
     { offer: 'crystal', request: 'metal', rate: tradeConfig.EXCHANGE_RATES.metalToCrystal },
     { offer: 'deuterium', request: 'metal', rate: tradeConfig.EXCHANGE_RATES.metalToDeuterium },
     { offer: 'deuterium', request: 'crystal', rate: tradeConfig.EXCHANGE_RATES.crystalToDeuterium }
   ]
 
-  const selectedTrade = tradeTypes[Math.floor(Math.random() * tradeTypes.length)]
-  if (!selectedTrade) return null
+  const candidates = tradeTypes.map(trade => {
+    const unitPrice = trade.rate * (1 + tradeConfig.FEE_PERCENTAGE / 100)
+    const normalAmount = Math.floor(playerProduction[trade.request] * tradeMultiplier / trade.rate)
+    const referenceAmount = Math.min(normalAmount, Math.floor(capacity[trade.offer]), Math.floor(capacity[trade.request] / unitPrice))
+    const amount = Math.min(referenceAmount, Math.floor(npcPlanet.resources[trade.offer]))
+    return { ...trade, unitPrice, amount, referenceAmount }
+  }).filter(trade => Number.isFinite(trade.amount) && trade.amount > 0)
 
-  // 计算交易量（基于玩家产量和NPC资源）
-  const baseAmount = playerProduction[selectedTrade.request] * tradeMultiplier
-  const npcHas = Math.floor(npcPlanet.resources[selectedTrade.offer] || 0)
+  let selectedTrade = candidates[Math.floor(Math.random() * candidates.length)]
+  let offerAmount = selectedTrade?.amount ?? 0
+  let demand: TradeOffer['demand']
+  const nowForDemand = Date.now()
+  const pendingDemandIds = new Set((player.tradeOffers || [])
+    .filter(offer => offer.status === 'pending' && offer.expiresAt > nowForDemand)
+    .map(offer => offer.demand?.itemId))
 
-  // 验证基础数值有效性
-  if (!isFinite(baseAmount) || baseAmount <= 0 || !isFinite(npcHas) || npcHas <= 0) {
-    return null
+  const researchQueue = (player.waitingResearchQueue || []).filter(item => getWaitingResearchPlanets(player, item)[0]?.id === home.id)
+  for (const item of [...(home.waitingBuildQueue || []), ...researchQueue]) {
+    if (item.type === 'demolish' || item.type === 'scrap_ship' || pendingDemandIds.has(item.id)) continue
+    if (getWaitingItemBlocker(item, home, player) !== 'errors.insufficientResources') continue
+
+    const cost = calculateWaitingItemCost(item.type === 'building'
+      ? { ...item, targetLevel: (home.buildings[item.itemType as keyof Planet['buildings']] || 0) + 1 }
+      : item.type === 'technology'
+        ? { ...item, targetLevel: (player.technologies[item.itemType as TechnologyType] || 0) + 1 }
+        : item)
+    // 先补齐资源再校验，避免给仍被容量或前置条件卡住的任务发需求单。
+    const stockedHome = { ...home, resources: { ...home.resources } }
+    for (const key of ['metal', 'crystal', 'deuterium', 'darkMatter'] as const) {
+      stockedHome.resources[key] = Math.max(stockedHome.resources[key], cost[key])
+    }
+    const stockedPlayer = item.type === 'technology' ? { ...player, planets: [stockedHome, ...player.planets.slice(1)] } : player
+    if (getWaitingItemBlocker(item, stockedHome, stockedPlayer)) continue
+
+    const trade = candidates.map(candidate => {
+      const missing = Math.ceil(cost[candidate.offer] - home.resources[candidate.offer])
+      const surplus = Math.max(0, home.resources[candidate.request] - cost[candidate.request])
+      const amount = Math.min(candidate.amount, missing, Math.floor(surplus / candidate.unitPrice),
+        Math.floor(capacity[candidate.offer] - home.resources[candidate.offer]))
+      return { candidate, missing, amount }
+    }).filter(result => result.amount > 0).sort((a, b) => Number(b.amount >= b.missing) - Number(a.amount >= a.missing))[0]
+    if (!trade) continue
+    selectedTrade = trade.candidate
+    offerAmount = trade.amount
+    demand = {
+      itemId: item.id,
+      itemKind: item.type,
+      itemType: item.itemType,
+      missingAmount: trade.missing
+    }
+    break
   }
 
-  // NPC提供的资源量
-  const offerAmount = Math.min(Math.floor(baseAmount / selectedTrade.rate), npcHas)
-  if (!isFinite(offerAmount) || offerAmount <= 0) return null
-
-  // 玩家需要支付的资源量（含手续费）
-  const requestAmount = Math.floor(offerAmount * selectedTrade.rate * (1 + tradeConfig.FEE_PERCENTAGE / 100))
-  if (!isFinite(requestAmount) || requestAmount <= 0) return null
+  if (!selectedTrade) return null
+  const requestAmount = Math.floor(offerAmount * selectedTrade.unitPrice)
+  if (!Number.isFinite(requestAmount) || requestAmount <= 0) return null
 
   const now = Date.now()
   const offer: TradeOffer = {
@@ -2853,7 +2894,9 @@ export const createTradeOffer = (npc: NPC, player: Player): TradeOffer | null =>
       type: selectedTrade.request,
       amount: requestAmount
     },
-    expiresAt: now + 30 * 60 * 1000, // 30分钟后过期
+    ...(demand ? { demand } : {}),
+    reputationGain: Math.floor(10 * (offerAmount / selectedTrade.referenceAmount)),
+    expiresAt: now + (demand ? tradeConfig.DEMAND_OFFER_DURATION : tradeConfig.OFFER_DURATION) * 1000,
     status: 'pending'
   }
 
@@ -2879,63 +2922,59 @@ export const addTradeOffer = (player: Player, offer: TradeOffer, currentTime: nu
   player.tradeOffers = offers.filter(item => !removedOffers.has(item))
 }
 
-/**
- * 处理贸易接受
- */
-export const acceptTradeOffer = (
-  offer: TradeOffer,
-  npc: NPC,
-  player: Player,
-  playerPlanet: Planet
-): { success: boolean; reason?: string } => {
-  const { NEUTRAL_BEHAVIOR_CONFIG } = DIPLOMATIC_CONFIG
-  const tradeConfig = NEUTRAL_BEHAVIOR_CONFIG.TRADE
-
-  // 检查贸易是否过期
-  if (Date.now() > offer.expiresAt) {
-    offer.status = 'expired'
-    return { success: false, reason: 'errors.tradeExpired' }
+/** 读取报价资源，兼容旧存档中的资源对象。 */
+export const getTradeResource = (resource: unknown): TradeOffer['offeredResources'] | null => {
+  if (!resource || typeof resource !== 'object') return null
+  const data = resource as Record<string, unknown>
+  for (const type of ['metal', 'crystal', 'deuterium'] as const) {
+    const amount = 'type' in data ? (data.type === type ? data.amount : undefined) : data[type]
+    if (typeof amount === 'number' && Number.isFinite(amount) && amount > 0) return { type, amount }
   }
+  return null
+}
 
-  // 检查玩家是否有足够资源
-  const playerHas = playerPlanet.resources[offer.requestedResources.type]
-  if (playerHas < offer.requestedResources.amount) {
-    return { success: false, reason: 'errors.insufficientResources' }
+/** 核对整单报价当前能否成交。 */
+export const getTradeBlocker = (offer: TradeOffer, npc: NPC | undefined, player: Player, now = Date.now()): string | undefined => {
+  if (offer.expiresAt <= now) return 'npcBehavior.trade.expired'
+  const home = player.planets[0]
+  const supplier = npc?.planets[0]
+  const requested = getTradeResource(offer.requestedResources)
+  const offered = getTradeResource(offer.offeredResources)
+  if (offer.status !== 'pending' || !home || !requested || !offered) return 'npcBehavior.trade.acceptFailed'
+  if (!(home.resources[requested.type] >= requested.amount)) return 'errors.insufficientResources'
+  const capacity = getResourceCapacity(home, player.officers)
+  const sameResourcePayment = requested.type === offered.type ? requested.amount : 0
+  if (home.resources[offered.type] + offered.amount - sameResourcePayment > capacity[offered.type]) {
+    return 'npcBehavior.trade.receivingCapacityExceeded'
   }
+  if (!supplier || !(supplier.resources[offered.type] >= offered.amount)) return 'npcBehavior.trade.supplyUnavailable'
+}
 
-  // 获取NPC主星球
-  const npcPlanet = npc.planets[0]
-  if (!npcPlanet) {
-    return { success: false, reason: 'errors.npcPlanetNotFound' }
-  }
+/** 按报价整单结算，成交后移除报价。 */
+export const acceptTradeOffer = (offer: TradeOffer, npc: NPC | undefined, player: Player): { success: boolean; reason?: string } => {
+  const index = player.tradeOffers?.findIndex(item => item.id === offer.id) ?? -1
+  if (index < 0) return { success: false, reason: 'npcBehavior.trade.acceptFailed' }
+  const currentOffer = player.tradeOffers![index]!
+  if (npc?.id !== currentOffer.npcId) return { success: false, reason: 'npcBehavior.trade.supplyUnavailable' }
+  const reason = getTradeBlocker(currentOffer, npc, player)
+  if (reason) return { success: false, reason }
 
-  // 检查NPC是否还有足够资源
-  const npcHas = npcPlanet.resources[offer.offeredResources.type]
-  if (npcHas < offer.offeredResources.amount) {
-    return { success: false, reason: 'errors.npcInsufficientResources' }
-  }
+  const home = player.planets[0]!
+  const supplier = npc.planets[0]!
+  const requested = getTradeResource(currentOffer.requestedResources)!
+  const offered = getTradeResource(currentOffer.offeredResources)!
+  home.resources[requested.type] -= requested.amount
+  home.resources[offered.type] += offered.amount
+  supplier.resources[offered.type] -= offered.amount
+  supplier.resources[requested.type] += requested.amount
 
-  // 执行交易
-  // 从玩家扣除
-  playerPlanet.resources[offer.requestedResources.type] -= offer.requestedResources.amount
-
-  // 给玩家资源
-  playerPlanet.resources[offer.offeredResources.type] += offer.offeredResources.amount
-
-  // 从NPC扣除
-  npcPlanet.resources[offer.offeredResources.type] -= offer.offeredResources.amount
-
-  // 给NPC资源
-  npcPlanet.resources[offer.requestedResources.type] += offer.requestedResources.amount
-
-  // 增加好感度
   const relation = npc.relations?.[player.id]
   if (relation) {
-    relation.reputation = Math.min(DIPLOMATIC_CONFIG.MAX_REPUTATION, relation.reputation + tradeConfig.REPUTATION_GAIN)
+    const gain = currentOffer.reputationGain ?? 10
+    relation.reputation = Math.min(DIPLOMATIC_CONFIG.MAX_REPUTATION, relation.reputation + gain)
     relation.lastUpdated = Date.now()
   }
-
-  offer.status = 'accepted'
+  player.tradeOffers!.splice(index, 1)
   return { success: true }
 }
 

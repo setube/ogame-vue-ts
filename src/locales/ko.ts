@@ -1833,6 +1833,9 @@ export default {
     allyDefense: '동맹 방어',
     allyDefenseDesc: '{npcName}이(가) 당신의 행성 방어를 위해 함대를 보내고 있습니다',
     trade: {
+      demandHelp: '제안 당시 {task}에 {missing}이 부족했고 이 거래로 {amount}을 받을 수 있습니다.',
+      queuedTaskImpact: '거래 후 준비된 다른 대기 작업에 자원이 부족할 수 있습니다.',
+      supplyUnavailable: 'NPC의 공급 재고가 부족합니다.',
       receivingCapacityExceeded: '받을 자원을 저장할 공간이 부족합니다.',
       title: '거래 제안',
       from: '발신자',
