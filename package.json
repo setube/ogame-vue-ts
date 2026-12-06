@@ -36,7 +36,7 @@
     "@capacitor/app": "^8.1.2",
     "@capacitor/cli": "^8.6.3",
     "@capacitor/core": "^8.6.3",
-    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/filesystem": "^9.0.0",
     "@lucide/vue": "^1.84.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/vue-table": "^9.3.1",
